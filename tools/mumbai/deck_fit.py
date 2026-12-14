@@ -54,6 +54,27 @@ def fit(g,traces,width):
     gids=np.array(original)
     widths=np.array([width(g,g.parts[k][0])[0] for k in original])
     axes=geo.STRtree([geo.LineString(traces[k][:,[0,2]]) for k in original])
+    # The existing two-sided tunnel bores and the bespoke waterfront
+    # kerbs already fit one another. Do not raise a bore to ground level
+    # because a road runs along the top of it. Freeze the complete
+    # connected deck where it meets the hand-built Marine Drive section.
+    coast=geo.LineString(np.asarray(g.marine["rows"])[:,[1,3]])
+    reserved=set()
+    at_node=defaultdict(set)
+    for idx,k in enumerate(original):
+        line=traces[k]
+        if np.max(np.abs(line[:,1]))<.00001:continue
+        a,b=g.parts[k][1][0],g.parts[k][1][-1]
+        if abs(line[0,1])>.001:at_node[a].add(k)
+        if abs(line[-1,1])>.001:at_node[b].add(k)
+        if np.min(line[:,1])<-.001 or axes.geometries[idx].distance(coast)<38.:
+            reserved.add(k)
+    todo=list(reserved)
+    while todo:
+        seq=g.parts[todo.pop()][1]
+        for k in (at_node[seq[0]]|at_node[seq[-1]])-reserved:
+            todo.append(k)
+            reserved.add(k)
     paths={}
     groups=[]
     knots={}
@@ -65,6 +86,7 @@ def fit(g,traces,width):
     def pair(i,j,cost=0.):
         pipes[i].append((j,cost));pipes[j].append((i,cost))
     for idx,k in enumerate(original):
+        if k in reserved:continue
         line=traces[k]
         if np.max(np.abs(line[:,1]))<=.00001:continue
         d,p,corners=stations(line,2.23)
@@ -101,13 +123,14 @@ def fit(g,traces,width):
     mask=owners[i]!=j
     i,j=i[mask],j[mask]
     distance=geo.distance(samples[i],axes.geometries[j])
-    mask=distance<widths[owners[i]]+widths[j]-.57
+    mask=distance<widths[owners[i]]+widths[j]-.96
     i,j=i[mask],j[mask]
     near=geo.line_locate_point(axes.geometries[j],samples[i])
     ground=set()
     overlap=set()
     for a,b,station in zip(i.tolist(),gids[j].tolist(),near.tolist()):
         ka=original[groups[a]]
+        if b in reserved:continue
         if b not in paths:
             ground.add(a)
             continue
@@ -128,16 +151,16 @@ def fit(g,traces,width):
     sgn=np.sign(points[:,1])
     remaining=sorted(overlap)
     total=0
-    for round_id in range(80):
+    for round_id in range(240):
         cap(y,pipes)
         change=0
         for i in ground:
-            if 1.e-6<y[i]<3.04:
+            if 1.e-6<y[i]<2.75:
                 y[i]=0.
                 change+=1
         keep=[]
         for i,j in remaining:
-            if abs(y[i]*sgn[i]-y[j]*sgn[j])>=3.04:
+            if abs(y[i]*sgn[i]-y[j]*sgn[j])>=2.75:
                 keep.append((i,j))
                 continue
             if sgn[i]!=sgn[j]:y[i]=y[j]=0.

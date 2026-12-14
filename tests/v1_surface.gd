@@ -126,7 +126,9 @@ func run() -> void:
 					ray.to=centre-Vector3.UP*.26
 					var hit:=room.intersect_ray(ray)
 					dips+=1
-					if hit.is_empty() or absf(hit.position.y+pit[2])>.003:unseen+=1
+					if hit.is_empty() or absf(hit.position.y+pit[2])>.003:
+						unseen+=1
+						if unseen<=7:print("PIT_OBSCURED ",pit," got ","none" if hit.is_empty() else hit.position.y)
 		j+=1
 		if j%20==0:await process_frame
 	await coast()

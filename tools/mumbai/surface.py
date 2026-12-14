@@ -584,6 +584,7 @@ class Surface:
         thiscell=cell(q)
         bounds=tile.bound
         if thiscell!=tile.key or min(q[0]-bounds[0],bounds[2]-q[0],q[2]-bounds[1],bounds[3]-q[2])<1.2:return
+        if len(self.nonzero.tree.query(Point(xz(q)),predicate="dwithin",distance=1.27)):return
         self.cut_dips+=1
         return pothole(tile,q,w+129)
 
