@@ -25,7 +25,7 @@ fi
 python3 tests/check_map.py "$measurements"
 python3 tests/check_overlap.py tools/geo/way_ledger.json
 GODOT_BIN="$engine" bash cloud/import.sh "$measurements/import.log"
-"$engine" --headless --path . --quit-after 8 2>&1 | tee "$log"
+"$engine" --headless --path . res://src/game/drive.tscn --quit-after 8 2>&1 | tee "$log"
 "$engine" --headless --path . --script res://tests/cloud_check.gd --quit-after 600 2>&1 | tee -a "$log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$log"; then exit 1; fi
 grep -q '^AFTERGLOW_CHECK_OK' "$log"

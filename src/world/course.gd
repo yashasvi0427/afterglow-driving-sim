@@ -20,14 +20,17 @@ var gaps: Array[Vector2] = []
 var marks: Dictionary = {}
 var route_name := ""
 var start_at := 0.0
+var lower_place:=""
+var upper_place:=""
+var slope_name:=""
 var city := ""
 var slots: Array[float] = []
 
 func _init(key: String="marine") -> void:
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://data/roads/%s.json"%key))
-	mountain = key=="jibhi"
-	route_name = "NH 305" if mountain else "Marine Drive"
-	city = "HIMACHAL PRADESH" if mountain else "MUMBAI"
+	mountain = not info.has("northbound")
+	route_name = "" if mountain else "Marine Drive"
+	city = "" if mountain else "MUMBAI"
 	for v in info.rows:
 		metre.append(v[0])
 		points.append(Vector3(v[1],v[2],v[3]))
@@ -135,9 +138,9 @@ func in_gap(d:float, margin:float=0) -> bool:
 
 func place_name(d:float) -> String:
 	if mountain:
-		if d < 700: return "Jibhi"
-		if d > length-900: return "Shoja"
-		return "Jalori climb"
+		if d < 700: return lower_place
+		if d > length-900: return upper_place
+		return slope_name
 	if d<mark(137188112)-330: return "Nariman Point"
 	if d<mark(137188112)+344: return "Churchgate"
 	if d<2290: return "Marine Lines"

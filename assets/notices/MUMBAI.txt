@@ -1,0 +1,16 @@
+AFTERGLOW    /    MUMBAI
+An original driving game. The vehicles, shop identities, lights, game rules,
+sounds and artistic interpretation of streets and buildings are fictional.
+
+Map data © OpenStreetMap contributors. Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Western zone dated 13 December 2026 at 21.20.59 UTC courtesy of Geofabrik.
+https://download.geofabrik.de/asia/india.html
+The adapted OSM database is supplied under ODbL 1.0 with the project.
+See data/roads, data/mumbai and tools/mumbai in the project source.
+Locations and dimensions are approximations. Not for navigation.
+
+Godot Engine 4.7.2 under MIT. See GODOT-LICENSE.txt and GODOT-COPYRIGHT.txt.
+Barlow SemiBold, Barlow Condensed Bold Italic and Noto Sans Devanagari.
+See the SIL Open Font License 1.1 files accompanying these fonts.
