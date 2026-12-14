@@ -5,6 +5,7 @@ const Network=preload("res://src/v1/network.gd")
 const Archive=preload("res://src/v1/tile_archive.gd")
 const Grain=preload("res://src/presentation/grain.gd")
 const Asphalt=preload("res://src/v1/streets.gdshader")
+const Flow=preload("res://src/v1/traffic.gd")
 const Signals=preload("res://src/v1/junctions.gd")
 const District=preload("res://src/v1/district.gd")
 const CELL:=Network.CELL
@@ -45,7 +46,8 @@ var landmarks
 var lights:Signals
 var city_blocks:=District.new()
 var detail_wait:=0.
-var traffic_flow
+var traffic_flow:=Flow.new()
+var drives:=false
 var measure_only:=false
 var active_criteria:=false
 var focus_zone:=NA
@@ -66,6 +68,9 @@ func setup(session,graphics_on:bool) -> bool:
 		push_error("Cannot read city blocks")
 		return false
 	lights=Signals.new(streets,graphics)
+	add_child(traffic_flow)
+	drives=session is Node3D
+	if drives:traffic_flow.setup(session,streets,lights,graphics)
 	var route=game.course
 	material.shader=Asphalt
 	if graphics:
@@ -248,6 +253,9 @@ func stream() -> void:
 	city_blocks.foreground_step(cells,target,false)
 
 func teleport(p:Vector3) -> void:
+	if drives:
+		traffic_flow.clear()
+		traffic_flow.offset=tick_clock
 	focus(p,true)
 	streets.clear_history()
 	sampled={}
@@ -262,6 +270,7 @@ func coast_distance(p:Vector3) -> float:
 
 func tick(dt:float) -> void:
 	tick_clock+=dt
+	if drives and game.page=="drive":traffic_flow.tick(dt,tick_clock)
 	next_update-=dt
 	if next_update>0.:return
 	next_update=CONTROL_RATE

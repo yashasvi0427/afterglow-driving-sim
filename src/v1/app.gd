@@ -203,6 +203,7 @@ func set_lamps(value:bool) -> void:
 	if is_instance_valid(body):body.set("lamps_on",value)
 
 func staged() -> void:
+	urban.traffic_flow.clear()
 	cancel_test()
 	paused_game=false
 	get_tree().paused=false
@@ -358,6 +359,9 @@ func start_drive(pose:Dictionary={}) -> void:
 	taxi.visible=density>0
 	chase.mode=0
 	move_to(pose)
+	urban.traffic_flow.demand=urban.traffic_flow.LIMIT[density]
+	urban.traffic_flow.time=urban.tick_clock
+	urban.traffic_flow.prime(player.global_position,11)
 	hud.odometer=0.
 	descent_time=0.
 	enter("descent",[])
@@ -437,6 +441,7 @@ func adjust(key:String,n:int) -> void:
 			apply_quality()
 		"density":
 			density=posmod(density+n,4)
+			if density==0:urban.traffic_flow.clear()
 			if paused_game and challenge==0:
 				if density==0:
 					cab_active=false

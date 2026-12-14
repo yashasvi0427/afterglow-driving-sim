@@ -66,3 +66,21 @@ static func mesh(kind:int) -> ArrayMesh:
 	var built:=k.build(Kit.solid(.54,.135))
 	cache[kind]=built
 	return built
+
+static func beams(bus:bool,braking:bool) -> ArrayMesh:
+	var key:=31+int(bus)+2*int(braking)
+	if cache.has(key):return cache[key]
+	var kit:=Kit.new()
+	for side:float in [-1.,1.]:
+		var z:=(5.273 if bus else 2.042)*(1. if braking else -1.)
+		var p:=Vector3((.985 if bus else .592)*side,.782,z)
+		var colour:=Color("#ff3527") if braking else Color("#ffefca")
+		kit.box(p,Vector3(.324,.158 if braking else .11,.02),colour)
+		if braking:
+			kit.box(p+Y*.034,Vector3(.296,.053,.026),Color("#ffb668"))
+		else:kit.box(p,Vector3(.213,.072,.027),Color.WHITE)
+	if braking:
+		kit.box(Vector3(0.,2.801 if bus else 1.31,5.248 if bus else 1.436),Vector3(.529,.063,.034),Color("#ff6544"))
+	var built:=kit.build(Kit.solid(.48,.12,true))
+	cache[key]=built
+	return built
