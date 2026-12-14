@@ -28,6 +28,32 @@ func shot(key:String) -> void:
 	var w:=game.course
 	match key:
 		"launch": game.hud.run_age=0.
+		"nose","rim":
+			game.spawn(1075.,true)
+			var x:=w.lane(1075.,true)
+			if key=="nose":
+				pin(1069.8,x-3.55,1.01,1075.3,x+.03,.84,25.1)
+			else:
+				pin(1072.5,x-2.64,.50,1073.9,x-.66,.44,22.6)
+			game.hud.quiet=true
+		"rear":
+			game.spawn(862.,false,0.,-3.15)
+			var x:=w.lane(862.,false,-3.15)
+			pin(857.4,x+4.1,1.14,861.82,x,.81,26.1)
+			game.hud.quiet=true
+		"shore":
+			game.spawn(2319.)
+			pin(2327.,-3.,1.53,2417.,-26.,4.,61.)
+			game.hud.quiet=true
+		"ridgeview":
+			game.spawn(92.)
+			pin(100.,-1.53,1.53,153.,-4.2,5.4,56.)
+			game.hud.quiet=true
+		"hillpair":
+			game.spawn(42.,false,16.)
+			game.taxi.place(w.spawn(53.,true),4.5)
+			pin(35.,.45,2.05,52.,.35,1.38,41.)
+			game.hud.quiet=true
 		"hotel":
 			pin(242.,-3.3,1.53,334.,50.,40.,61.)
 			game.hud.quiet=true
@@ -72,6 +98,11 @@ func shot(key:String) -> void:
 		"impact": game.command(KEY_4)
 		"kerb": game.command(KEY_6)
 		"brake": game.command(KEY_5)
+		_:
+			printerr("FAIL unknown shot ",key)
+			quit(1)
+			await process_frame
+			return
 	for i in range(4): await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
