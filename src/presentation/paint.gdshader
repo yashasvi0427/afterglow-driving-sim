@@ -3,7 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec3 pigment : source_color = vec3(0.028,0.415,0.50);
 uniform float coat : hint_range(0.0,1.0) = 0.65;
 uniform bool window = false;
-uniform vec3 sunset_dir = vec3(-0.916,0.166,0.365);
+uniform vec3 sunset_dir = vec3(-0.861,0.117,-0.507);
 varying vec3 world_position;
 
 void vertex() {

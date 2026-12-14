@@ -1,0 +1,84 @@
+extends SceneTree
+## Run under a real display and supply an output directory followed by shot IDs.
+const Drive = preload("res://src/game/drive.gd")
+var game: Drive
+var folder: String
+var shots := ["launch","deco","bay","hill"]
+var count := 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func pin(s:float,x:float,y:float,to_s:float,to_x:float,to_y:float,fov:float) -> void:
+	var w:=game.course
+	var tr:=Transform3D(Basis.IDENTITY,w.at(s,x,y))
+	game.chase.fixed=true
+	game.chase.fixed_pose=tr.looking_at(w.at(to_s,to_x,to_y),Vector3.UP)
+	game.chase.fixed_fov=fov
+
+func shot(key:String) -> void:
+	if game.course.mountain != (key.begins_with("hill") or key.begins_with("ridge")):
+		game.command(KEY_1 if game.course.mountain else KEY_3)
+	game.hud.run_age=15.
+	game.hud.diagnostic=false
+	game.hud.quiet=false
+	game.set_pause(false)
+	game.chase.mode=0
+	game.spawn(game.course.start_at)
+	var w:=game.course
+	match key:
+		"launch": game.hud.run_age=0.
+		"hotel": pin(259.,-3.3,1.53,334.,50.,28.,58.)
+		"deco": game.command(KEY_2)
+		"soona":
+			game.spawn(1037.,true)
+			pin(1030.,-4.1,1.53,995.,35.,10.,43.)
+			game.hud.quiet=true
+		"book": game.set_pause(true)
+		"telemetry": game.hud.diagnostic=true
+		"study": game.command(KEY_G)
+		"seaside":
+			game.spawn(1475.)
+			game.chase.pinned=true
+			game.chase.orbit=.88
+		"bay": game.spawn(2358.)
+		"sun": game.spawn(3310.)
+		"water":
+			game.spawn(862.,false,0.,-3.15)
+			game.chase.pinned=true
+			game.chase.orbit=1.17
+			game.chase.elevation=-.8
+			game.hud.quiet=true
+		"hillturn": game.spawn(w.slots[2])
+		"hillhigh": game.spawn(w.length-546.,true)
+		"hilltop": game.spawn(w.length-125.)
+		"hillbridge": game.spawn(126.)
+		"hillroad": game.spawn(2577.)
+		"impact": game.command(KEY_4)
+		"kerb": game.command(KEY_6)
+		"brake": game.command(KEY_5)
+	for i in range(4): await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var path := folder.path_join(key+".jpg")
+	var err := image.save_jpg(path,.96)
+	print("SHOT ",key," ",image.get_size()," ",err," primitives=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," calls=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	if err: quit(1); return
+	count+=1
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty() or DisplayServer.get_name()=="headless":
+		print("Pass an output directory and run with a display")
+		quit(2)
+		return
+	folder=args[0]
+	DirAccess.make_dir_recursive_absolute(folder)
+	if args.size()>1: shots=Array(args.slice(1))
+	game = Drive.new()
+	game.initial_route="jibhi" if shots[0].begins_with("hill") else "marine"
+	root.add_child(game)
+	for key in shots:
+		await shot(key)
+	print("SHOTS_READY ",count)
+	quit()

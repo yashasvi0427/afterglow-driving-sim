@@ -25,6 +25,8 @@ func words(at: Vector2, content: String, size: int, colour: Color) -> void:
 	draw_string(ThemeDB.fallback_font, at, content, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 
 func _draw() -> void:
+	draw_rect(Rect2(-100,-100,1600,1000),Color("#101321"))
+	words(Vector2(1134, 58), "G   /   Drive", 16, PAPER)
 	if points.is_empty():
 		return
 	var region := "jibhi_shoja" if mountain else "marine_drive"
