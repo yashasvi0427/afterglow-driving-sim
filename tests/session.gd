@@ -143,6 +143,7 @@ func operator() -> void:
 	press(KEY_M)
 	press(KEY_P)
 	press(KEY_V)
+	await guardrail()
 	press(KEY_1)
 	metrics["camera_cycle"]=modes
 
@@ -165,7 +166,9 @@ func barrier(back:bool) -> void:
 		max_contacts=maxi(max_contacts,g.player.contact_count)
 		var remaining:=g.station if back else g.course.length-g.station
 		smallest=minf(smallest,remaining)
-	verify(g.hits>0 and g.player.impact_peak>1500.,"solid closure "+direction)
+	verify(g.hits==1 and g.player.impact_peak>1500.,"solid closure "+direction)
+	var momentum_change:=strongest_change*g.player.mass
+	verify(absf(g.player.impact_peak-momentum_change)<.1*momentum_change,"closure momentum "+direction)
 	verify(smallest>.65 and resets==0 and g.player.global_basis.y.y>.70,"contained at "+direction)
 	metrics[direction]={"min_distance_to_end_m":smallest,"peak_Ns":g.player.impact_peak,
 		"hits":g.hits,"automatic_resets":resets,"max_contacts":max_contacts,"max_speed_step_mps":strongest_change,
@@ -173,6 +176,28 @@ func barrier(back:bool) -> void:
 	press(KEY_T)
 	for i in range(4): await physics_frame
 	verify(g.on_return!=back and g.player.speed<.4,"manual return "+direction)
+
+func guardrail() -> void:
+	g.spawn(39.,false,35.)
+	var pose:=g.player.global_transform
+	pose.basis=pose.basis.rotated(pose.basis.y,deg_to_rad(22.))
+	g.player.place(pose,35./3.6)
+	resets=0
+	var outward:=0.
+	var changes:=0.
+	var prior:=g.player.linear_velocity
+	var touched:=0
+	for i in range(254):
+		await physics_frame
+		var now:=g.player.linear_velocity
+		changes=maxf(changes,(now-prior).length())
+		prior=now
+		outward=maxf(outward,-g.lateral)
+		touched=maxi(touched,g.player.contact_count)
+	verify(touched>0 and changes>.75,"oblique rail contact")
+	verify(outward<4.1 and g.player.global_basis.y.y>.6 and resets==0,"rail containment")
+	metrics["guardrail"]={"peak_Ns":g.player.impact_peak,"events":g.hits,
+		"max_change_mps":changes,"max_offset_m":outward,"max_contacts":touched,"resets":resets}
 
 func recovery() -> void:
 	g.spawn(352.)

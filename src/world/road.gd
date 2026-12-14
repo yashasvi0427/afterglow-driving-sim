@@ -49,13 +49,26 @@ func generate(route:Course, geometry:=true) -> void:
 		var a := -track.left[s]-(1.2 if track.mountain else PROMENADE)
 		var b := track.other[s]+track.right[s]+(1.2 if track.mountain else 5.8)
 		var axis := track.basis_at(end)
+		# A single box keeps a persistent manifold across the striped
+		# panels. A thin triangle mesh stopped the car but could report
+		# zero impulse for every point on a particular closure strike.
+		var stop_body:=StaticBody3D.new()
+		stop_body.name="Terminal"
+		stop_body.collision_layer=4
+		stop_body.collision_mask=2
+		var col:=CollisionShape3D.new()
+		var shape:=BoxShape3D.new()
+		shape.size=Vector3(b-a,.71,.47)
+		col.shape=shape
+		col.transform=Transform3D(axis,track.at(end,(a+b)*.5,.36))
+		stop_body.add_child(col)
+		collision_root.add_child(stop_body)
 		var amount := ceili((b-a)/1.6)
 		for i in range(amount):
 			var p := track.at(end,lerpf(a,b,(i+.5)/amount))
 			bars.box(p+UP*.36,Vector3((b-a)/amount,.71,.47),Color("#b4a99c"),axis)
 			bars.box(p+UP*.566,Vector3((b-a)/amount,.192,.483),Color("#c74a28") if i%2==0 else STRIPE,axis)
 	bars.bake(self,"End barriers",solid)
-	hit_mesh(bars,4,"End stops")
 
 func hit_mesh(batch: Kit, layer: int, label: String, coefficient:=1.0) -> void:
 	if batch.triangles.is_empty(): return

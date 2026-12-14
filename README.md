@@ -1,28 +1,57 @@
-# Afterglow | Cloud starter
+# Afterglow
 
-An original driving game set on the Mumbai waterfront and the road between Jibhi and Shoja in Himachal Pradesh. This is the project foundation for the first development chat. The existing browser game remains a separate visual reference.
+**Milestone 1 · The first two drives · Godot 4.7.2 · GDScript**
 
-## First run
+Start beside the hotels at Nariman Point. A teal Kiran 1.3 S is waiting with its footbrake on. The coast is on your left. Follow the shoreline towards Chowpatty, try a kerbside stop outside the rounded Soona Mahal block, or head for the hairpins above Jibhi. The two regions load separately and work offline.
 
-1. Extract the archive into a new workspace. Open the folder containing `project.godot`.
-2. Run `bash cloud/check.sh`. The script finds Godot 4 on PATH or uses the executable named by `GODOT_BIN`. It needs no downloads, account tokens, display or model API. Initial baseline tested on Linux with Godot 4.7.2.
-3. In a graphical Godot session, run the project and press Tab to alternate between the two location studies. Distances are shown at a different scale in each region. Each point represents a reference only.
-4. Read [the first task](FIRST_TASK.md) and [the design brief](docs/Afterglow-Design-Brief.md). Keep the design proposal distinct from actual completed capabilities.
+## Play
 
-## Contents
+* On a Mac, extract the packaged build and open **Afterglow.app**. The private build is ad-hoc signed and has no Apple notarization. If it is blocked, keep system security enabled and use the source project.
+* For source, extract the project ZIP into a fresh folder. Import `Afterglow/project.godot` in the standard build of Godot 4.7.2 and press **F5**. The main scene is `src/game/drive.tscn`. A first import needs time to build font and shader caches. An existing Godot executable can also launch it using `godot --path .` from this folder.
+* On Linux x86-64, extract the separate Linux ZIP and leave `Afterglow.pck` beside `Afterglow.x86_64`. Run `./Afterglow.x86_64` in a graphical session.
 
-| Item | Purpose |
+| Input | Action |
 | --- | --- |
-| `data/Afterglow-Locations.geojson` | Nine approximate map positions with source links and no verified vehicle access |
-| `src/reference_data.gd` | Offline loader and an approximate regional projection for the study view |
-| `src/locations.tscn` | Developer reference scene for both regions |
-| `tests/cloud_check.gd` | GeoJSON validation and two physical contact tests |
-| `cloud/check.sh` | Startup check and test command |
-| `docs/BASELINE.md` | Observed results, assumptions and limits |
-| `AGENTS.md` | Conventions for future coding sessions |
+| W / S or Up / Down | Throttle and brake. Holding brake after stopping selects reverse. Press throttle to return to forward drive. |
+| A / D or Left / Right | Steer with a speed-sensitive rack. |
+| Space | Rear handbrake. Hold this when stopping for pickup practice. |
+| C, Q, mouse | Cycle chase, low chase, bonnet and wide views. Hold Q for a rear view. Drag to orbit and scroll to zoom. |
+| R / T | Recover where you are or respawn on the other side facing back. |
+| Esc or F1 | Pause and read the Roadbook. |
+| 1 / 2 / 3 | Nariman Point, Soona Mahal approach, Jibhi towards Shoja. |
+| 4 / 5 / 6 | Coast into a second car, test a 60 km/h stop or cross the left kerb at 30 km/h. |
+| 7 | Stop in the marked practice box. Repeat with 7. |
+| H / F3 | Hide instruments or show suspension, speed, engine and impact telemetry. |
+| V / M | Wet grip and wet asphalt, or mute. |
+| P / F / B | Economy graphics, full screen or a 15-second performance sample on this device. |
+| G, then Tab | Open the original location study, then swap regions. G returns to driving. |
 
-Keep working in the same cloud task to retain its files. For a new task, bring in the latest project archive or use a private repository with the changes committed. A reusable environment holds setup configuration and its prepared starting state. See [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments).
+For gamepad mappings and the Mac launch notes see [Start here](docs/Start%20here.txt). On some Mac keyboards hold Fn with F1 or F3. Choose **P** before **B** to evaluate Economy. The most recent completed sample stays on the device at `user://Afterglow-last-run.json`. On a standard Mac build this is under `~/Library/Application Support/Godot/app_userdata/Afterglow/`. Starting another run and finishing it replaces the file.
 
-The default scene is a reference viewer. A playable car, street mesh, shops and missions are upcoming work. All controls and physical measurements in the brief are proposals except where the baseline reports a measured result.
+## A first session
 
-Map data © OpenStreetMap contributors, ODbL 1.0. Reference positions via Mapcarta. See [OpenStreetMap copyright](https://www.openstreetmap.org/copyright) and the per-feature sources in the GeoJSON.
+1. Hold **W**. Try short steering corrections with **A** and **D**. The black and yellow car makes one oncoming pass. At the far closures, **T** returns you to the other side.
+2. Press **2** for the landward carriageway, then **7** for a separate 104 m stopping exercise. Ease up to the amber marks, stop within the box and hold **Space** for 1.25 seconds. A pass on the other carriageway cannot satisfy the stop.
+3. Press **F3**, release the driving keys and press **5**. Read the stopping distance. Toggle **V** and repeat **5**. Try **4** and **6**. Driving input interrupts each demo. Press **V** again for dry grip.
+4. Press **3** to climb NH 305. Keep left, brake before the switchbacks and try the downhill return with **T**.
+
+## Scope
+
+Two bounded road sections, one original front-drive vehicle design, a second simulated vehicle, four independent suspension and tyre contacts, live instruments, procedural engine and tyre sound, a stop exercise and repeatable demos. Driving distances follow the mapped axes through the road network. Mumbai uses a 3.919 km outbound axis including the Nariman Point approach. The return axis measures 3.945 km. The hill road is 7.648 km in plan and 7.695 km along its estimated profile.
+
+Side streets and entrances are scenic. The pickup marker is fictional. The project has no fare economy, branching street network, full traffic system or tournament yet. The ride, impact and alignment models are game parameters. See [scope, measurements and known limits](docs/BASELINE.md) and [the evidence map](docs/EVIDENCE.md).
+
+## Develop and verify
+
+From this project folder, with a compatible Godot executable on PATH and Python 3.10 or later, run the following commands. Use a different results folder for each comparison. Baseline checks and gameplay are offline.
+
+```bash
+export GODOT_BIN=godot
+bash cloud/check.sh ../check
+CHECK_HANDLING=1 FULL_ROUTE=1 bash cloud/check.sh ../full
+python3 tests/audit_results.py ../full ../check
+```
+
+The complete run includes both directions on both roads. For wall-clock measurements, graphics, Movie Maker, export and recovery see the [reproduction guide](docs/REPRODUCE.md). Read the [system guide](docs/ARCHITECTURE.md) before adding new cities or vehicle types. [The design proposal](docs/Afterglow-Design-Brief.md), [starter task](FIRST_TASK.md), [conventions](AGENTS.md) and original nine reference points are retained in the project.
+
+Map data © OpenStreetMap contributors under [ODbL 1.0](https://www.openstreetmap.org/copyright). Modified Copernicus DEM GLO-30. See [credits and data terms](assets/notices/CREDITS.txt). Code and original art remain in private version control. Third-party materials retain their own terms.
