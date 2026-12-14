@@ -1,0 +1,297 @@
+{
+  "notice": "© OpenStreetMap contributors, Open Database License 1.0. https://www.openstreetmap.org/copyright",
+  "review": "Cross-check reported source IDs, order, coordinates and route attributes against the same database via another delivery path. No independent ground truth.",
+  "retrieved_utc_day": "2026-12-14",
+  "terminal_approach": "https://api.openstreetmap.org/api/0.6/way/40444798/full.json",
+  "terminal_osm_version": 35,
+  "marine": {
+    "geofabrik_osm_time": "2026-12-13T21:20:59Z",
+    "overpass_osm_time": "2026-12-14T11:41:41Z",
+    "compared_attributes": [
+      "ref",
+      "oneway",
+      "highway",
+      "name",
+      "motor_vehicle",
+      "vehicle",
+      "lanes",
+      "width",
+      "access",
+      "surface",
+      "maxspeed",
+      "turn:lanes",
+      "bridge",
+      "motorcar"
+    ],
+    "compared_ways": 44,
+    "node_references_including_shared_and_untrimmed": 224,
+    "hash_record": "Compact sorted-key ASCII JSON [node_ids,[[longitude_e7,latitude_e7],...],selected_tags]",
+    "matches": {
+      "22846055": {
+        "source": "Overpass",
+        "count": 4,
+        "sha256": "e2be055699c7fd60e52815061db8c7214c598109b981dc6b8e1d91151b0c0784"
+      },
+      "40444798": {
+        "source": "OSM API",
+        "count": 2,
+        "sha256": "b1db03be5f302f3cabbdb234038530db442b9623d5abacb41bd24dee4ba10c52"
+      },
+      "775900063": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "76432fe2c84468c37be11f0a3db81482feb9f7f00cbc1d6d0f6e505795b0eedc"
+      },
+      "1081145870": {
+        "source": "Overpass",
+        "count": 7,
+        "sha256": "ab01cc108ea36d256f6ebc427264feec362cd21a51d4894f27a8a74d9f140dc0"
+      },
+      "1136622916": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "7aa3c13c35b5ae82ef7ab964421f1041c195e82a486efc169f7b36c5b7e0b3dd"
+      },
+      "1136622918": {
+        "source": "Overpass",
+        "count": 33,
+        "sha256": "945f6253c3e83f53199e14c937e3d1eb8a22583a6e19eafc43d807d04ad37cb3"
+      },
+      "1136629033": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "f004eeb8bf1d54cc6464bd2212c8b01e986ed159757133748bafe36fa1066305"
+      },
+      "1136629034": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "2b30d558f7cf3f0f03a3a0f37a52a2a968cc9ff8041e4f3e560326d3ff7feb95"
+      },
+      "1136639104": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "916fdafc40ba404a1173a37b488865601649d915fe66433fba7165b8ce12769a"
+      },
+      "1136639105": {
+        "source": "Overpass",
+        "count": 5,
+        "sha256": "5931ff7bcd04b9b4806cbbbfc7aef498900a355d157bc52663cae5125e6b212b"
+      },
+      "1136639106": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "43a69d396c44d269aec14685bbb9e4d154df9d699b6d8ff26468e1881b851ffb"
+      },
+      "1136639107": {
+        "source": "Overpass",
+        "count": 7,
+        "sha256": "27a8b055b07c5f26c332ad5c86e75d4a3cdd19acddd8187f8ddafd3d1eb39208"
+      },
+      "1136654435": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "c7c8117a5b0c864daa0e39a2f205d83aaf88afac7a828c3661655173d9634d3c"
+      },
+      "1138675561": {
+        "source": "Overpass",
+        "count": 36,
+        "sha256": "f291675040a5a4b9b3633f75f4e934cb5f50748b0d1afcd1a49f43c51e188439"
+      },
+      "1178037696": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "c1529f6fc18de71ec2c039be7cb625b365fb6d1d35d84f0e228e80fbd83a984e"
+      },
+      "1178037700": {
+        "source": "Overpass",
+        "count": 4,
+        "sha256": "83760daca9ce1a54f16d767490e0e9de1e78fc902d10179129d60f94962b5c21"
+      },
+      "1190354053": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "a49a15c1b0cd994db26c9beef476c95949245f1a9358d0f85750e6d978cd007d"
+      },
+      "1240765606": {
+        "source": "Overpass",
+        "count": 4,
+        "sha256": "d107520708d0fccac32a537d817910b614dd4203c132484fdb494b6a82a79f9a"
+      },
+      "1240765607": {
+        "source": "Overpass",
+        "count": 4,
+        "sha256": "0e935b17c440f6968ff2facfd81ae0393283894159205595b761ab5ccf0379ce"
+      },
+      "1241557704": {
+        "source": "Overpass",
+        "count": 4,
+        "sha256": "7d6960bc8533f4d4ca5983bfad287975b4f4950e88b5475a2a74b2e0549e9384"
+      },
+      "1308550070": {
+        "source": "Overpass",
+        "count": 5,
+        "sha256": "0eb13927cf24f3a0a064785e1be0df776acd072cace7bfefa8ca4306c11c8a5a"
+      },
+      "1422597184": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "d3c8280b530797a745df1581b016e00441e2b45bb17c8f9c06e81a014c76a6c4"
+      },
+      "1422597186": {
+        "source": "Overpass",
+        "count": 6,
+        "sha256": "63a0d5d24a49dafaff3993aeca791e0d713d753ab9c9f35596609901c86dad2e"
+      },
+      "1430000529": {
+        "source": "Overpass",
+        "count": 18,
+        "sha256": "8f7341b3c54cd0ca276bc7a5c4fe1a8ee0705cd87de3b4af65ee12ef94403773"
+      },
+      "1444852905": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "9be731e4c572fe525e48dbea5d91c8c7ddef196052227ca6f8c2ea49245e50f7"
+      },
+      "1444852906": {
+        "source": "Overpass",
+        "count": 8,
+        "sha256": "759839bbc0e3f8d7613af55a1b03f6044c22cc927daf759257333b46068aa498"
+      },
+      "1444852907": {
+        "source": "Overpass",
+        "count": 4,
+        "sha256": "924912292ab0e62b3df99f82d54f46f924ce2d67e830a7d7c59534a9d35a5f06"
+      },
+      "1444852908": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "d13a96a67019f78a317910ea4c5885301326d20403510dc707b2e565abba9e27"
+      },
+      "1444852909": {
+        "source": "Overpass",
+        "count": 4,
+        "sha256": "3d266b1c3028d04fb5cc94630f033b370db4caadac355c45e5422524b76f5186"
+      },
+      "1444852910": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "1b0c5fc5682d6408b30080630bc07618a00069b1b2b47f66ad7cf935ca80ace0"
+      },
+      "1444852911": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "4983214335d23eb466be14c8c00d41c7de3d5efade6d791d181e3544bcef243c"
+      },
+      "1444853963": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "fffc099cae10fdec62930141013c3cdac8b934c173980ffc7527bdd7d394a115"
+      },
+      "1444853964": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "67ade7556232deddf6d2e01d93ebe4190b2a2c97544212e4b712bddd88980916"
+      },
+      "1444853965": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "4a6b37a49cff8345022c7cec3d8f7f6882080620627c6201886edef924ad887f"
+      },
+      "1444853966": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "0e35f1dc585164af03862622a161bcfc453af332d6b079db1342976e748b3123"
+      },
+      "1444853967": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "564105e59d2afc50774d025bf88d041c3caa6ca2a86bc95b6973370179b192a9"
+      },
+      "1452271231": {
+        "source": "Overpass",
+        "count": 6,
+        "sha256": "1bbdbaeaf9339254b0edacaebf8033f70d24ff06d1a6e8b9fe137a5347069e7b"
+      },
+      "1452271233": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "777c559df3caa151e1dfc7414ab710f81d83342b6e0ec8f0cd7c04846f8398cb"
+      },
+      "1452271235": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "f248698e1517a3d1071ee7d2ae19548567cc12a8d9aac959d4a16954c90945d5"
+      },
+      "1452271236": {
+        "source": "Overpass",
+        "count": 3,
+        "sha256": "4626e89b4dd11513cb8c0127626fc9eaa898204f66496043fca8ad24e26032c1"
+      },
+      "1453296553": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "9add1cbdee7de669648d84607e41fd4ea2d1e77a085ac09431e3bd9eb773b011"
+      },
+      "1558097377": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "1aca10114116ca3cf8a00612b4286bec87251554069227060407423edf072ed0"
+      },
+      "1558097378": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "897892b498a6e24712f75f5509a67f894bcb8f9a3821e9efa1158ff7e109f8ef"
+      },
+      "1558097379": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "690a945328b6f10d061fe43d6140b91e3b16388933921ecda945ec33a3e6ab25"
+      }
+    }
+  },
+  "jibhi": {
+    "geofabrik_osm_time": "2026-12-13T21:20:59Z",
+    "overpass_osm_time": "2026-12-14T11:43:48Z",
+    "compared_attributes": [
+      "ref",
+      "oneway",
+      "highway",
+      "name",
+      "motor_vehicle",
+      "vehicle",
+      "lanes",
+      "width",
+      "access",
+      "surface",
+      "maxspeed",
+      "turn:lanes",
+      "bridge",
+      "motorcar"
+    ],
+    "compared_ways": 4,
+    "node_references_including_shared_and_untrimmed": 666,
+    "hash_record": "Compact sorted-key ASCII JSON [node_ids,[[longitude_e7,latitude_e7],...],selected_tags]",
+    "matches": {
+      "45748779": {
+        "source": "Overpass",
+        "count": 385,
+        "sha256": "9c1d10836a34054326b67823a71a6a4eb93ff993bc319b442cf1e67aa9f7ad20"
+      },
+      "45748784": {
+        "source": "Overpass",
+        "count": 241,
+        "sha256": "d562fa3a14e86d4f7bdd966e74ad8ede9a3787a616f29a9083a9e471ceecd81d"
+      },
+      "526945822": {
+        "source": "Overpass",
+        "count": 2,
+        "sha256": "0ea173895247e468a6381a26968110f7eeb19c58e70bc848f27edb9336cd284f"
+      },
+      "526945823": {
+        "source": "Overpass",
+        "count": 38,
+        "sha256": "75b4ce5c948292ff044efdc90f7294ed1cc8e8e2699abafbeeb8a74b18add09f"
+      }
+    }
+  }
+}

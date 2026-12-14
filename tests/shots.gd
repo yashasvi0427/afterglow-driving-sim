@@ -17,12 +17,20 @@ func pin(s:float,x:float,y:float,to_s:float,to_x:float,to_y:float,fov:float) -> 
 	game.chase.fixed_fov=fov
 
 func shot(key:String) -> void:
-	if game.course.mountain != (key.begins_with("hill") or key.begins_with("ridge")):
-		game.command(KEY_1 if game.course.mountain else KEY_3)
+	# Leave the study view before using the driving shortcuts. The study
+	# consumes other keys while open. Check state before every capture.
+	game.set_pause(false)
+	var hill_shot:=key.begins_with("hill") or key.begins_with("ridge")
+	if game.course.mountain!=hill_shot:
+		game.command(KEY_3 if hill_shot else KEY_1)
+	if game.course.mountain!=hill_shot:
+		printerr("FAIL wrong region for ",key)
+		quit(1)
+		await process_frame
+		return
 	game.hud.run_age=15.
 	game.hud.diagnostic=false
 	game.hud.quiet=false
-	game.set_pause(false)
 	game.chase.mode=0
 	game.spawn(game.course.start_at)
 	var w:=game.course
@@ -77,7 +85,15 @@ func shot(key:String) -> void:
 			game.chase.orbit=1.17
 			game.chase.elevation=-.8
 			game.hud.quiet=true
-		"hill": pass
+		"hill": game.spawn(35.)
+		"hillcafe":
+			game.spawn(30.)
+			pin(34.,-1.31,1.53,59.,-7.65,3.85,49.)
+			game.hud.quiet=true
+		"hillalm":
+			game.spawn(w.length-493.,true)
+			pin(w.length-489.,1.47,1.53,w.length-541.,4.,2.6,60.)
+			game.hud.quiet=true
 		"hillturn": game.spawn(w.slots[2])
 		"hillhigh": game.spawn(w.length-546.,true)
 		"hilltop": game.spawn(w.length-125.)
