@@ -29,6 +29,7 @@ var chase := Chase.new()
 var hud := HUD.new()
 var ui := CanvasLayer.new()
 var lamps: Light
+var mountains: Hills
 var course: Course
 var road: Road
 var area: Node3D
@@ -81,6 +82,7 @@ func _ready() -> void:
 
 func load_road(key:String) -> void:
 	if area: area.free()
+	mountains=null
 	area=Node3D.new()
 	area.name=key.capitalize()
 	add_child(area)
@@ -101,9 +103,10 @@ func load_road(key:String) -> void:
 			area.add_child(boulevard)
 			boulevard.setup(road)
 		else:
-			var mountains:=Hills.new()
+			mountains=Hills.new()
 			area.add_child(mountains)
 			mountains.setup(road)
+			mountains.forest.economy(hud.economy)
 	else:
 		lamps.free()
 	hud.track=course
@@ -222,6 +225,7 @@ func command(k:Key) -> void:
 		KEY_P:
 			hud.economy=not hud.economy
 			if graphics: lamps.economy(hud.economy)
+			if mountains: mountains.forest.economy(hud.economy)
 			get_viewport().msaa_3d = Viewport.MSAA_DISABLED if hud.economy else Viewport.MSAA_2X
 			get_viewport().scaling_3d_scale=.78 if hud.economy else 1.
 			hud.display("Economy graphics" if hud.economy else "Quality graphics")

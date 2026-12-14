@@ -98,6 +98,14 @@ func attach(chassis: Car, taxi := false) -> void:
 	shade.material_override = shader
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shade)
+	if cab:
+		# At 45 metres a wheel is about ten pixels wide in the default view.
+		# Preserve the tyre centres, roof, lamps and body silhouette at distance.
+		for child in find_children("*","MeshInstance3D",true,false):
+			if child!=shade:
+				child.visibility_range_end=45.
+				child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_proxy()
 	update_pose()
 
 func _process(_dt: float) -> void:
@@ -389,16 +397,27 @@ func nose() -> void:
 		trim.box(Vector3(0,-.263+i*.037,-1.85),Vector3(.953,.016,.018),TYRE)
 	for s in [-1.0,1.0]:
 		trim.box(Vector3(s*.568,.072,-1.78),Vector3(.429,.133,.106),DEEP,Basis(Y,-s*.22))
-		lights.beam(Vector3(.376*s,.12,-1.875),Vector3(.757*s,.16,-1.787),.046,.025,IVORY,Z)
+		lights.beam(Vector3(.376*s,.105,-1.875),Vector3(.732*s,.111,-1.829),.025,.021,IVORY,Z)
 		for j in range(2):
-			var p := Vector3(s*(.509+j*.129),.053,-1.855+j*.026)
+			var p := Vector3(s*(.509+j*.129),.031,-1.855+j*.026)
 			polished.cylinder(p,p-Z*.02,.055,SATIN,14)
 			lights.cylinder(p-Z*.022,p-Z*.029,.04,IVORY,14)
 		trim.box(Vector3(.651*s,-.201,-1.828),Vector3(.157,.127,.033),DEEP)
 		lights.box(Vector3(.65*s,-.188,-1.848),Vector3(.122,.028,.014),IVORY)
 		polished.beam(Vector3(0,.013,-1.872),Vector3(s*.078,.082,-1.872),.012,.016,CHROME,Z)
 		polished.beam(Vector3(s*.078,.082,-1.872),Vector3(0,.065,-1.872),.009,.014,CHROME,Z)
-		polished.beam(Vector3(s*.61,.16,-1.649),Vector3(s*.498,.301,-1.079),.012,.009,SATIN)
+		# Tapered shut lines and rolled creases on either side of the bonnet.
+		for j in range(5):
+			var a:float=BODY[j][0]
+			var b:float=BODY[j+1][0]
+			var p0:Vector3=contour(a,s)[2]+Y*.001
+			var p1:Vector3=contour(b,s)[2]+Y*.001
+			trim.beam(p0,p1,.004,.003,BLACK)
+			var lower:=p0-X*s*.048
+			var upper:=p1-X*s*.048
+			var peak:=Y*.016+X*s*.023
+			body.patch(lower,upper,upper+peak,lower+peak,Color.WHITE,(Y-.69*s*X).normalized())
+			body.patch(lower+peak,upper+peak,p1,p0,Color.WHITE,(Y+.54*s*X).normalized())
 	trim.box(Vector3(0,-.338,-1.775),Vector3(1.456,.052,.182),BLACK)
 	night_piece = lights.bake(self,"Running lights",Kit.solid(.34,.0,true),false)
 	licence(false)
@@ -433,3 +452,34 @@ func wheel_geometry() -> ArrayMesh:
 	wheel.cylinder(X*.079,X*.108,.062,BLACK,20)
 	wheel.cylinder(X*.108,X*.115,.027,CHROME,16)
 	return wheel.build(Kit.solid(.51,.15))
+
+func add_proxy() -> void:
+	var kit:=Kit.new()
+	kit.box(Vector3(0,-.028,.14),Vector3(1.714,.565,3.898),Color("#191d24"))
+	for side:float in [-1.,1.]:
+		var base:=Vector3(side*.83,.24,-1.14)
+		var top:=Vector3(side*.661,.905,-.325)
+		var rear:=Vector3(side*.667,.864,1.585)
+		var end:=Vector3(side*.831,.288,1.985)
+		kit.patch(base,top,rear,end,Color("#1d3040"),X*side)
+		kit.box(Vector3(side*.571,.113,-1.826),Vector3(.451,.076,.056),IVORY)
+		kit.box(Vector3(side*.571,.125,2.102),Vector3(.482,.11,.046),RED)
+		for axle:float in [-car.spec.front_arm,car.spec.rear_arm]:
+			var at:=Vector3(side*.743,-.226,axle)
+			kit.cylinder(at-X*.074*side,at+X*.146*side,.314,TYRE,10)
+			kit.cylinder(at+X*.146*side,at+X*.152*side,.211,SATIN,8)
+	kit.patch(Vector3(-.831,.24,-1.14),Vector3(-.661,.905,-.325),Vector3(.661,.905,-.325),Vector3(.831,.24,-1.14),Color("#3b4a59"),-Z)
+	kit.patch(Vector3(-.831,.288,1.985),Vector3(-.667,.864,1.585),Vector3(.667,.864,1.585),Vector3(.831,.288,1.985),Color("#283544"),Z)
+	kit.box(Vector3(0,.901,.655),Vector3(1.37,.129,1.985),AMBER)
+	kit.box(Vector3(0,1.061,.25),Vector3(.577,.183,.27),AMBER)
+	var shape:=kit.build(Kit.solid(.36,.1,false,true))
+	var distant:=MeshInstance3D.new()
+	distant.mesh=shape
+	distant.visibility_range_begin=45.
+	distant.visibility_range_end=333.
+	add_child(distant)
+	var shadow:=MeshInstance3D.new()
+	shadow.mesh=shape
+	shadow.visibility_range_end=45.
+	shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(shadow)
