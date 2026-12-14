@@ -186,8 +186,9 @@ def blocks(g):
         if len(points)<2:raise RuntimeError(f"Zero points {group} {g.parts[group]}")
         traces[group]=points
     if g.region=="mumbai":
-        from deck_fit import fit
+        from deck_fit import fit,sea_link_transitions
         fit(g,traces,lanes)
+        sea_link_transitions(g,traces)
     return traces
 
 

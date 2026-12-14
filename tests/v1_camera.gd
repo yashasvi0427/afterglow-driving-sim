@@ -688,5 +688,8 @@ func link_movie(which:int,tier:int,seed1:int) -> void:
 	await wait_frames(145)
 	camera(5)
 	await wait_frames(60)
-	if pilot.distance<152. or game.player.speed*3.6<64.:flags+=1
+	if pilot.distance<152.:flags+=1
+	# The release shot must reach the speed cue. Alternate traffic tests
+	# can end behind slower vehicles and report their measured speeds.
+	if clip=="link" and game.player.speed*3.6<64.:flags+=1
 	stop_take()

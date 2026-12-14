@@ -179,3 +179,36 @@ def fit(g,traces,width):
     print("APPROACHES","groups",len(paths),"stations",len(y),"constraints",total,
           "iterations",round_id,"above 4m",before,"retained",int(np.sum(np.asarray(y)>4.)),flush=True)
     return traces
+
+def sea_link_transitions(g,traces):
+    """Replace the tangent break at the long Bandra abutments.
+
+    Ease from deck height to the level end with zero gradient on both
+    sides. Keep the surveyed plan view and the flat section at the end.
+    At a 6.18 m rise, a 155 m half-cosine limits grade to 6.3 percent.
+    """
+    for k,line in traces.items():
+        if g.parts[k][0] not in (56683663,289540742):continue
+        if abs(line[0,1]-line[-1,1])<5.98:continue
+        flip=line[0,1]<line[-1,1]
+        p=line[::-1] if flip else line
+        d=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(p[:,[0,2]],axis=0),axis=1))]
+        end=np.flatnonzero(p[:,1]<.001)
+        if not len(end):continue
+        last=d[end[0]]
+        if last<163 or len(p)<2:continue
+        span=155.
+        first=last-span
+        cosine=np.linspace(first,last,57)
+        # The OSM corner positions are retained. Only remove points
+        # introduced by the previous vertical solver on a straight run.
+        corners=[d[0],d[-1]]
+        for j in range(1,len(d)-1):
+            a=p[j,::2]-p[j-1,::2]
+            b=p[j+1,::2]-p[j,::2]
+            if abs(a[0]*b[1]-a[1]*b[0])>.008*max(np.linalg.norm(a),np.linalg.norm(b)):corners.append(d[j])
+        run=np.unique(np.r_[corners,cosine])
+        xyz=np.stack([np.interp(run,d,v) for v in p.T],axis=1)
+        xyz[:,1]=p[0,1]*.5*(1.+np.cos(np.clip((run-first)/span,0.,1.)*np.pi))
+        traces[k]=np.round(xyz[::-1] if flip else xyz,5)
+        print('BANDRA_CURVE',g.parts[k][0],round(first,1),round(last,1),flush=True)

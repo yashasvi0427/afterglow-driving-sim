@@ -89,6 +89,8 @@ func drive(id:int,north:bool) -> void:
 	var lo:=INF
 	var hi:=-INF
 	var actual:=PackedInt32Array()
+	var passed:={}
+	var missing:=0
 	while step<120*212 and not pilot.finished:
 		await physics_frame
 		pilot.update(1./120.)
@@ -103,6 +105,9 @@ func drive(id:int,north:bool) -> void:
 		if count<4:loss+=1
 		strikes=maxi(strikes,car.impact_count)
 		var p:=car.global_position
+		var tile:=net.cell(net.xz(p))
+		passed[tile]=true
+		if not game.urban.cells.has(tile):missing+=1
 		lo=minf(lo,p.y)
 		hi=maxf(hi,p.y)
 		var at:=net.last_edge
@@ -118,7 +123,7 @@ func drive(id:int,north:bool) -> void:
 	var record:={"vehicle":name1,"way":way,"planned_m":pilot.route.length,"travel_m":pilot.distance,"route_m":pilot.cursor,"seconds":step/120.,
 		"max_offset_m":pilot.peak,"peak_kmh":high,"end_kmh":car.speed*3.6,"impacts":strikes,"missing_tyre_ticks":loss,
 		"height_range_m":hi-lo,"out_of_area_ticks":unlabelled,"active_edges":Array(actual),"resets":game.world_resets-base,
-		"loaded":game.urban.loaded-base_cells,"evicted":game.urban.dropped-base_stream,"wall_s":elapsed}
+		"crossed_tiles":passed.size(),"missing_ticks":missing,"loaded":game.urban.loaded-base_cells,"evicted":game.urban.dropped-base_stream,"wall_s":elapsed}
 	trials.append(record)
 	print("BRIDGE_DRIVE ",JSON.stringify(record))
 	test(pilot.finished and pilot.cursor>pilot.route.length-2.,name1+" complete")
@@ -127,4 +132,7 @@ func drive(id:int,north:bool) -> void:
 	test(pilot.peak<1.8,name1+" hold lane")
 	test(high>=cap-6.0 and high<cap+5.,name1+" reach cruise")
 	test(unlabelled<25,name1+" street")
-	test(game.urban.dropped-base_stream>20 and game.urban.loaded>base_cells and game.urban.faults==0,name1+" streaming")
+	# Water cells need no assets. Validate every occupied cell and count
+	# evictions against the actual route, allowing for the retained ring.
+	test(passed.size()>=12 and missing==0,name1+" continuous tiles")
+	test(game.urban.dropped-base_stream>=passed.size()-5 and game.urban.loaded>base_cells and game.urban.faults==0,name1+" streaming")
