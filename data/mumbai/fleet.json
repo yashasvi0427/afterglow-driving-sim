@@ -816,8 +816,8 @@
     "nm": 11,
     "kg": 188,
     "layout": "Chain",
-    "sprint": 0,
-    "vmax": 95,
+    "sprint": 27.5,
+    "vmax": 104,
     "gearbox": "5-speed seq.",
     "clearance": 168,
     "tank": 10.4,
@@ -911,7 +911,9 @@
       "throttle_rise": 4.62,
       "bump_limit": 4888,
       "rolling_factor": 0.015
-    }
+    },
+    "sprint60": 6.0,
+    "validation": "runway"
   },
   {
     "id": "riva",
@@ -925,8 +927,8 @@
     "nm": 29,
     "kg": 265,
     "layout": "Chain",
-    "sprint": 0,
-    "vmax": 121,
+    "sprint": 14.3,
+    "vmax": 120,
     "gearbox": "5-speed seq.",
     "clearance": 172,
     "tank": 13.5,
@@ -1020,7 +1022,9 @@
       "throttle_rise": 3.76,
       "bump_limit": 6890,
       "rolling_factor": 0.015
-    }
+    },
+    "sprint60": 4.9,
+    "validation": "runway"
   },
   {
     "id": "vega",
@@ -1034,7 +1038,7 @@
     "nm": 42,
     "kg": 246,
     "layout": "Chain",
-    "sprint": 0,
+    "sprint": 4.8,
     "vmax": 192,
     "gearbox": "6-speed seq.",
     "clearance": 142,
@@ -1130,7 +1134,9 @@
       "throttle_rise": 4.75,
       "bump_limit": 6396,
       "rolling_factor": 0.015
-    }
+    },
+    "sprint60": 2.5,
+    "validation": "runway"
   },
   {
     "id": "ghat",
@@ -1144,8 +1150,8 @@
     "nm": 41,
     "kg": 277,
     "layout": "Chain",
-    "sprint": 0,
-    "vmax": 158,
+    "sprint": 6.9,
+    "vmax": 150,
     "gearbox": "6-speed seq.",
     "clearance": 230,
     "tank": 17,
@@ -1240,7 +1246,9 @@
       "throttle_rise": 4.12,
       "bump_limit": 7202,
       "rolling_factor": 0.015
-    }
+    },
+    "sprint60": 3.0,
+    "validation": "runway"
   },
   {
     "id": "kaze",
@@ -1254,8 +1262,8 @@
     "nm": 95,
     "kg": 271,
     "layout": "Chain",
-    "sprint": 0,
-    "vmax": 272,
+    "sprint": 2.9,
+    "vmax": 286,
     "gearbox": "6-speed seq.",
     "clearance": 135,
     "tank": 17,
@@ -1351,6 +1359,8 @@
       "throttle_rise": 5.63,
       "bump_limit": 7046,
       "rolling_factor": 0.015
-    }
+    },
+    "sprint60": 1.8,
+    "validation": "runway"
   }
 ]

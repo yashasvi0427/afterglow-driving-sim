@@ -139,20 +139,23 @@ func braking(key:String,wet:bool) -> Dictionary:
 	print("STOP ",code," ",test_name," m %.2f s %.2f pitch %.2f fork %.1f rear %.1f abs %d fall %s"%[m,t,pitch,fork*1000.,rear_drop*1000.,peak_abs,rider.fall_reason])
 	return {"m":m,"s":t,"pitch_deg":pitch,"fork_mm":fork*1000.,"rear_mm":rear_drop*1000.,"transfer_N":transfer,"abs_ticks":peak_abs,"front_pressure":ft,"rear_pressure":rt,"rider_shift_m":body_advance}
 
-func loss() -> Dictionary:
-	start("unassisted_lock",57.,true,false)
+func loss(overreach:=false) -> Dictionary:
+	start("unassisted_overreach" if overreach else "unassisted_lock",57.,true,false)
 	var slip:=0.
 	var fall_s:=.0
 	var roll:=0.
 	for j in range(642):
 		await physics_frame
 		record(j)
-		rider.controls(.0,.0,smoothstep(.367,.92,j/120.)*.84)
-		if j>161:rider.levers(1.,1.)
+		rider.controls(.0,.0,smoothstep(.367,.92,j/120.)*(1. if overreach else .455))
+		if not overreach and j>161:rider.levers(1.,1.)
 		slip=maxf(slip,absf(rider.wheels[0].slip))
 		roll=maxf(roll,absf(rad_to_deg(rider.bank)))
 		if rider.fallen and fall_s==.0:fall_s=j/120.
-	check(slip>.61 and rider.fallen,"wet lock leads to loss of balance")
+	if overreach:
+		check(rider.fallen and absf(roll)>35.,"rider exceeds wet lean envelope")
+	else:
+		check(slip>.61 and rider.fallen and fall_s>161./120.,"wet lock leads to loss of balance after braking")
 	var why:=rider.fall_reason
 	rider.place(Transform3D(Basis.IDENTITY,Vector3(2,rider.spec.cg_height,0)))
 	rider.controls(0,1,0)
@@ -197,6 +200,9 @@ func run() -> void:
 		data.rear=await braking("rear",false)
 		check(data.wet.m>data.dry.m*1.22 and data.rear.m>data.front.m,"longer wet and rear-only stops")
 		data.lock=await loss()
+		data.overreach=await loss(true)
+		data.maximum=await steering(67.,1.,false,true)
+		data.maximum_wet=await steering(67.,1.,true,true)
 		data.impact=await collision()
 		results[code]=data
 		var row:=PackedStringArray([code])
