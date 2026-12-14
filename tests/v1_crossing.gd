@@ -93,6 +93,11 @@ func drive(id:int,north:bool) -> void:
 	var missing:=0
 	var owned:={}
 	var adjacent_ticks:=0
+	var lost:={}
+	var absent:=0
+	var stale:=0
+	var unknown:=0
+	var peak_separation:=0
 	var layer:=car.get_world_3d().direct_space_state
 	var probe:=PhysicsRayQueryParameters3D.new()
 	probe.collision_mask=1
@@ -118,14 +123,24 @@ func drive(id:int,north:bool) -> void:
 		probe.from=p+Vector3.UP*.38
 		probe.to=p-Vector3.UP*1.25
 		var result:=layer.intersect_ray(probe)
-		if result.is_empty():missing+=1
+		if result.is_empty():
+			missing+=1
+			absent+=1
+			if lost.is_empty():lost={"step":step,"point":str(p),"issue":"no vertical deck contact"}
 		else:
 			var section:Node=result.collider.get_parent()
 			var key:Vector2i=section.get_meta(&"cell",Vector2i(-400,-400))
-			if game.urban.cells.get(key)!=section or (key-tile).length_squared()>2:missing+=1
+			peak_separation=maxi(peak_separation,(key-tile).length_squared())
+			if game.urban.cells.get(key)!=section or (key-tile).length_squared()>2:
+				stale+=1
+				missing+=1
+				if lost.is_empty():lost={"step":step,"point":str(p),"issue":"stale owner","owner":str(key),"tile":str(tile),"node":str(section.name)}
 			if key!=tile:adjacent_ticks+=1
 			owned[key]=true
-		if game.urban.atlas.sections.has(tile) and not game.urban.cells.has(tile):missing+=1
+		if game.urban.atlas.sections.has(tile) and not game.urban.cells.has(tile):
+			unknown+=1
+			missing+=1
+			if lost.is_empty():lost={"step":step,"point":str(p),"issue":"owner missing","tile":str(tile),"centre":str(game.urban.recent)}
 		lo=minf(lo,p.y)
 		hi=maxf(hi,p.y)
 		var at:=net.last_edge
@@ -141,6 +156,7 @@ func drive(id:int,north:bool) -> void:
 	var record:={"vehicle":name1,"way":way,"planned_m":pilot.route.length,"travel_m":pilot.distance,"route_m":pilot.cursor,"seconds":step/120.,
 		"max_offset_m":pilot.peak,"peak_kmh":high,"end_kmh":car.speed*3.6,"impacts":strikes,"missing_tyre_ticks":loss,
 		"height_range_m":hi-lo,"out_of_area_ticks":unlabelled,"active_edges":Array(actual),"resets":game.world_resets-base,
+		"first_issue":lost,"without_hit":absent,"stale":stale,"unknown":unknown,"max_owner_delta_sq":peak_separation,
 		"crossed_tiles":passed.size(),"deck_owners":owned.size(),"adjacent_ticks":adjacent_ticks,"missing_ticks":missing,"loaded":game.urban.loaded-base_cells,"evicted":game.urban.dropped-base_stream,"wall_s":elapsed}
 	trials.append(record)
 	print("BRIDGE_DRIVE ",JSON.stringify(record))
