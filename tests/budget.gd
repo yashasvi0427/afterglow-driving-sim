@@ -52,9 +52,40 @@ func scan(d:float) -> void:
 		if lines.size()<13: lines.append([entry,counts[entry]])
 	print("VISIBLE ",game.course.route_name," ",d," ",sum," ",JSON.stringify(lines))
 
+func timing(label:String) -> void:
+	for i in range(3): await RenderingServer.frame_post_draw
+	var t:=Time.get_ticks_usec()
+	for i in range(4): await RenderingServer.frame_post_draw
+	print("COST ",label," ms=",snappedf(.00025*(Time.get_ticks_usec()-t),.1)," tris=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," calls=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+
+func split() -> void:
+	var hills:=game.area.get_node("Kullu hills")
+	var forest:=hills.get_node("Deodar forest")
+	await timing("initial")
+	game.lamps.sun.shadow_enabled=false
+	await timing("unshadowed")
+	root.msaa_3d=Viewport.MSAA_DISABLED
+	await timing("single")
+	var groups:=forest.get_children()
+	for node in groups:
+		if node.visibility_range_begin==0. and node.visibility_range_end<200.: node.hide()
+	await timing("simple")
+	forest.hide()
+	await timing("bare")
+	hills.hide()
+	await timing("road")
+	game.area.hide()
+	await timing("sky")
+
 func run() -> void:
 	game=Drive.new()
 	root.add_child(game)
+	if OS.get_cmdline_user_args().has("split"):
+		game.command(KEY_3)
+		await scan(2774.)
+		await split()
+		quit()
+		return
 	await scan(813.)
 	await scan(276.)
 	game.command(KEY_3)
