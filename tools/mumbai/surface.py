@@ -672,6 +672,9 @@ class Surface:
         # Use the same water level as the original shoreline, and
         # remove the tunnel bores so the sea cannot flood a tunnel.
         cave=film(merge(self.trench),.45) if self.trench else EMPTY
+        if self.g.region=="mumbai":
+            from horizon import cover
+            cover(self,dest,cave)
         ocean=chop(box(-26500.,-65000.,54500.,22500.),cave,True)
         waves=triangle_coords(ocean,-2.55).astype('<f4').reshape(-1,3)
         (dest/'ocean.bin').write_bytes(struct.pack('<II',36,len(waves))+waves.tobytes())

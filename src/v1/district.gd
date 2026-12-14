@@ -67,6 +67,7 @@ func setup(net:Network,render:bool) -> bool:
 		plaster.set_shader_parameter("grain",Grain.get_texture())
 		build_kit()
 		if not read_skyline():return false
+		if net.meta.region=="mumbai" and not horizon():return false
 		var simple:=Kit.solid(.94,.0,false,true)
 		sky_res.material=simple
 	ready_for_drive=true
@@ -519,3 +520,54 @@ func skyline(centre:Vector2i,region:Dictionary) -> void:
 	sky_coverage=keep
 	sky_key=centre
 	sky_build_us+=Time.get_ticks_usec()-start
+
+# A shallow base beneath the high-detail tiles retains the far shore when
+# those tiles retire. Its coastline, lakes and tunnel holes come from the
+# same geometry. These meshes never supply driving or spawn collisions.
+func horizon() -> bool:
+	var f:=FileAccess.open("res://data/mumbai/horizon.bin",FileAccess.READ)
+	if not f or f.get_buffer(4).get_string_from_ascii()!="BG06":return false
+	var count:=f.get_32()
+	var trees:=f.get_32()
+	if count<3 or count>1500000 or count%3 or trees>30000:return false
+	var size:=count*12+trees*16
+	var body:=f.get_buffer(f.get_length()-12).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+	if body.size()!=size:return false
+	var xyz:=body.slice(0,count*12)
+	var header:=PackedByteArray()
+	header.resize(8)
+	header.encode_u32(0,TYPE_PACKED_VECTOR3_ARRAY)
+	header.encode_u32(4,count)
+	header.append_array(xyz)
+	var data:=[]
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX]=bytes_to_var(header)
+	var land:=ArrayMesh.new()
+	land.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	var pigment:=ShaderMaterial.new()
+	pigment.shader=preload("res://src/v1/horizon.gdshader")
+	pigment.set_shader_parameter("grain",Grain.get_texture())
+	land.surface_set_material(0,pigment)
+	var layer:=MeshInstance3D.new()
+	layer.name="Outer shore"
+	layer.mesh=land
+	layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(layer)
+	# A clustered MultiMesh avoids one draw per tree. Use just two simple
+	# crowns per instance at this distance. The nearby trees keep fronds.
+	var core:=Kit.new()
+	var leaves:=Kit.new()
+	core.cylinder(-Y*.55,Y*6.63,.29,Color("#5b4033"),6,.163,false)
+	planted.crown(core,leaves,Y*6.15,Vector3(5.12,4.81,4.2),Color("#436238"))
+	planted.crown(core,leaves,Y*4.92+X*2.1,Vector3(3.59,3.6,3.77),Color("#536c32"))
+	var plant:=core.build(Kit.solid(.97,.0,false,true))
+	var groups:={}
+	for k in range(count*12,size,16):
+		var p:=Vector3(body.decode_float(k),-.095,body.decode_float(k+4))
+		var scale1:=body.decode_float(k+8)
+		var t:=Transform3D(Basis(Y,body.decode_float(k+12)).scaled(Vector3.ONE*scale1),p)
+		var key:=Vector2i(floori(p.x/384.),floori(p.z/384.))
+		if not groups.has(key):groups[key]=[]
+		groups[key].append(t)
+	for key:Vector2i in groups:transform_batch(self,plant,groups[key],"Lake canopy",2780.,false)
+	return true

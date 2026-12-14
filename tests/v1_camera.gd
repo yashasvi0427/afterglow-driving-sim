@@ -52,6 +52,10 @@ func run() -> void:
 			game.day=false
 			game.twilight()
 			await city_art()
+			game.set_physics_process(true)
+			game.player.visible=true
+			game.player.freeze=false
+			await traffic_stills()
 		"south":await south_movie()
 		"link":await link_movie(6,1,241)
 		"probe-link":
@@ -616,7 +620,7 @@ func city_art() -> void:
 		["Bandra",Vector3(-532.,31.94,-12737.67),Vector3(-169.,12.4,-12631.),45.],
 		["Haji-Ali",Vector3(-1189.2,8.04,-5958.732),Vector3(-1277.,11.3,-6098.),29.],
 		["Worli",Vector3(-698.,27.17,-9241.),Vector3(0.,81.,-8799.),34.],
-		["Science",Vector3(-670.,22.91,-6957.7),Vector3(-658.,11.6,-6912.),40.],
+		["Science",Vector3(-675.,37.,-6971.7),Vector3(-658.,10.,-6912.),44.],
 		["BKC",Vector3(4556.,26.1,-15547.),Vector3(4822.,16.8,-15741.),48.],
 		["Lower-Parel",Vector3(285.,144.,-8889.),Vector3(866.,105.,-8302.),36.],
 		["Fountain",Vector3(1070.82,2.439,-540.1),Vector3(1102.9,3.85,-537.),34.],
