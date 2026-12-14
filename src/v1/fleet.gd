@@ -37,7 +37,9 @@ func paint() -> Color:
 	return Color(selected().colours[swatch()][1])
 
 func create_vehicle() -> Car:
-	return Car.new()
+	var chassis:=Car.new()
+	chassis.configure(selected())
+	return chassis
 
 func body(car:Car) -> Node3D:
 	var model:=Hatch.new()

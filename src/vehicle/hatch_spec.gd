@@ -40,3 +40,65 @@ func droop(front: bool) -> float:
 
 func arm(index: int) -> Vector3:
 	return Vector3(track * (-0.5 if index % 2 == 0 else 0.5), 0.0, -front_arm if index < 2 else rear_arm)
+
+# Optional parameters for production engines. An empty curve retains the original
+# 1.3-litre envelope used by the M1 telemetry fixtures.
+var front_drive:=1.
+var torque_points:=PackedVector2Array()
+var upshift:=5950.
+var shift:=.285
+var launch:=1020.
+var front_stiffness:=46400.
+var rear_stiffness:=50700.
+var steering_gain:=1.
+var steering_speed:=.0102
+var tcs:=1.018
+var speed_limit:=0.
+var dimensions:=Vector4(1.776,1.517,1.84,2.09)
+var clearance:=.165
+var moment:=Vector3(1410.,1610.,518.)
+var code:="kiran"
+var bike:=false
+var suspension_extra:=.116
+var throttle_rise:=4.2
+var primary_ratio:=1.
+var bump_limit:=17200.
+var rolling_factor:=.0135
+
+func configure(record:Dictionary) -> void:
+	code=record.id
+	mass_kg=record.kg
+	engine_nm=record.nm
+	bike=record.kind=="bike"
+	clearance=record.clearance/1000.
+	var dim:Array=record.dimensions
+	dimensions=Vector4(dim[0],dim[1],dim[2],dim[3])
+	if not record.has("physics"):return
+	var data:Dictionary=record.physics
+	for k in data:
+		match k:
+			"torque":
+				torque_points.clear()
+				for pair in data.torque:
+					torque_points.append(Vector2(pair[0],pair[1]))
+			"inertia":moment=Vector3(data.inertia[0],data.inertia[1],data.inertia[2])
+			"ratios":ratios=PackedFloat32Array(data.ratios)
+			_:
+				assert(k in self, "Unrecognised vehicle property "+str(k))
+				set(k,float(data[k]))
+	assert(absf(wheel_base())>1.0 and wheel_radius>.20 and ratios.size()>=2)
+	assert(front_drive>=0. and front_drive<=1. and cg_height>clearance)
+	assert(torque_points.size()>=2 and torque_points[-1].x>=redline)
+	assert(torque_points[0].x==0.)
+	for i in range(1,torque_points.size()):
+		assert(torque_points[i].x>torque_points[i-1].x)
+
+func torque_at(value:float) -> float:
+	if torque_points.is_empty():
+		return engine_nm*clampf(1.0 - 0.245 * pow((value - 3860.0)/2980.0,2.0), 0.47, 1.0)
+	for i in range(1,torque_points.size()):
+		var b:=torque_points[i]
+		if b.x>=value:
+			var a:=torque_points[i-1]
+			return lerpf(a.y,b.y,clampf((value-a.x)/(b.x-a.x),0.,1.))
+	return torque_points[-1].y

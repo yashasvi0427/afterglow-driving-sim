@@ -89,10 +89,44 @@ func _box(label: String, at: Vector3, extent: Vector3) -> void:
 	col.shape = shape
 	add_child(col)
 
+func configure(record:Dictionary) -> void:
+	# Called before insertion in the world. Only rebuild shapes for a new body.
+	spec.configure(record)
+	if spec.code=="kiran":return
+	for shape in get_children():
+		if shape is CollisionShape3D:shape.free()
+	wheels.clear()
+	mass=spec.mass_kg
+	inertia=spec.moment
+	rpm=spec.idle_rpm
+	if spec.bike:return
+	var d:=spec.dimensions
+	var bottom:=spec.clearance-spec.cg_height
+	var belt:=d.y*.589-spec.cg_height
+	var nose:=d.z-.16
+	var tail:=d.w-.16
+	_box("Sill",Vector3(0,(bottom+belt)*.5,(tail-nose)*.5),Vector3(d.x*.959,belt-bottom,tail+nose-.278))
+	_box("Front bumper",Vector3(0,lerpf(bottom,belt,.465),-nose),Vector3(d.x*.899,(belt-bottom)*.75,.32))
+	_box("Rear bumper",Vector3(0,lerpf(bottom,belt,.51),tail),Vector3(d.x*.909,(belt-bottom)*.795,.32))
+	var hull:=PackedVector3Array()
+	var cab:Dictionary=record.get("canopy",{})
+	var peak:=d.y-spec.cg_height
+	var glass_width:=d.x*.36
+	for side in [-1.,1.]:
+		for v in [Vector3(d.x*.443,belt-.08,cab.get("cowl",-.956)),Vector3(glass_width,peak-.054,cab.get("roof_f",-.18)),Vector3(glass_width,peak-.04,cab.get("roof_b",.818)),Vector3(d.x*.42,belt-.03,cab.get("deck",1.657))]:
+			hull.append(Vector3(v.x*side,v.y,v.z))
+	var glass:=CollisionShape3D.new()
+	var canopy:=ConvexPolygonShape3D.new()
+	canopy.points=hull
+	glass.shape=canopy
+	glass.name="Cabin"
+	add_child(glass)
+	for i in range(4):wheels.append(Wheel.new(spec,i))
+
 func add_payload(kg: float) -> void:
 	payload = clampf(kg, 0.0, 320.0)
 	mass = spec.mass_kg + payload
-	inertia = Vector3(1410, 1610, 518) * mass / spec.mass_kg
+	inertia = spec.moment * mass / spec.mass_kg
 
 func place(tr: Transform3D, velocity_mps: float = 0.0) -> void:
 	global_transform = tr
@@ -146,9 +180,41 @@ func controls(gas: float, foot_brake: float, right: float, parking: float = 0.0,
 
 func _geared_rpm(g: int) -> float:
 	var shaft := absf(wheels[0].omega + wheels[1].omega) * 0.5
-	return shaft * spec.ratios[g - 1] * spec.final_drive * (30.0 / PI)
+	if spec.bike:shaft=absf(wheels[1].omega)
+	elif spec.front_drive<1.:
+		var rear:=absf(wheels[2].omega+wheels[3].omega)*.5
+		shaft=lerpf(rear,shaft,spec.front_drive)
+	return shaft * spec.ratios[g - 1] * spec.final_drive * spec.primary_ratio * (30.0 / PI)
+
+func _production_engine(dt:float) -> float:
+	# Wet clutch launch, interpolated crank torque, shift cut and a coast drag.
+	# Gear selection uses driven-wheel speed, including slip. The governor only
+	# trims engine torque. Gravity, braking and contact impulses remain active.
+	throttle=move_toward(throttle,pedal*(1.-brake),dt*(spec.throttle_rise if pedal>throttle else 9.))
+	shift_time=maxf(0.,shift_time-dt)
+	var target:=lerpf(spec.upshift*.491,spec.upshift,throttle)
+	if shift_time<=0. and direction>0:
+		if gear<spec.ratios.size() and _geared_rpm(gear)>target:
+			gear+=1
+			shift_time=spec.shift
+		elif gear>1 and _geared_rpm(gear)<lerpf(maxf(spec.idle_rpm*1.27,spec.upshift*.207),spec.upshift*.495,throttle) and _geared_rpm(gear-1)<target*.914:
+			gear-=1
+			shift_time=spec.shift*.798
+	clutch=1.-smoothstep(0.,spec.shift*.692,shift_time)
+	var shaft:=_geared_rpm(gear)
+	var wanted:=maxf(spec.idle_rpm+spec.launch*throttle,shaft)
+	rpm=lerpf(rpm,minf(wanted,spec.redline+180.),1.-exp(-dt*20.))
+	var torque:=spec.torque_at(rpm)*throttle*(1.-smoothstep(spec.redline-180.,spec.redline,rpm))
+	if spec.speed_limit>0.:torque*=1.-smoothstep(spec.speed_limit-3.,spec.speed_limit,speed*3.6)
+	if direction<0:torque*=.58*(1.-smoothstep(4.,7.2,speed))
+	var overrun:=0.
+	if brake<.01 and speed>.4:
+		overrun=(1.-throttle)*spec.engine_nm*(.062+rpm/spec.redline*.087)*clampf(forward_speed/2.4,-1.,1.)
+	var ratio:=spec.ratios[gear-1]*spec.final_drive*spec.primary_ratio
+	return (direction*torque-overrun)*ratio*.9*clutch
 
 func _powertrain(dt: float) -> float:
+	if not spec.torque_points.is_empty():return _production_engine(dt)
 	throttle = move_toward(throttle, pedal * (1.0 - brake), dt * (4.2 if pedal > throttle else 9.0))
 	shift_time = maxf(shift_time - dt, 0.0)
 	if shift_time <= 0 and direction > 0:
@@ -273,9 +339,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	lateral_accel = lerpf(lateral_accel, clampf(tr.basis.x.dot(a),-36.0,36.0),0.135)
 	_read_impacts(state)
 	prev_vel = v
-	var rack_limit := spec.steer_limit / (1.0 + 0.0102 * speed * speed)
+	var rack_limit := spec.steer_limit / (1.0 + spec.steering_speed * speed * speed)
 	var desired := steer_target * rack_limit
-	var slew := maxf(0.25, 2.16 / (1.0 + speed * 0.215))
+	var slew := maxf(0.25, 2.16 / (1.0 + speed * 0.215))*spec.steering_gain
 	steer = move_toward(steer, desired, dt * (slew if absf(desired) > absf(steer) else slew * 1.52))
 	steer_kick *= exp(-10.5 * dt)
 	var angle := clampf(steer + steer_kick + alignment, -0.64, 0.64)
@@ -298,7 +364,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var torque := brake * spec.brake_torque * bias * 0.5
 		if not w.front:
 			torque += handbrake * 2350.0
-		w.resolve(state, dt, roll, 0.5 * axle_drive if w.front else 0.0, torque, mu_factor, w.front or handbrake <= 0.1)
+		var drive_share:=spec.front_drive if w.front else 1.-spec.front_drive
+		w.resolve(state, dt, roll, 0.5 * axle_drive * drive_share, torque, mu_factor, w.front or handbrake <= 0.1)
 		if w.front:
 			load_front += w.load
 			if w.edge > 0.0:

@@ -1,9 +1,868 @@
 [
   {
-    "id":"kiran", "kind":"car", "name":"Kiran 1.3 S", "shape":"Hatchback", "series":"Urban",
-    "engine":"1.3 L  /  Inline four", "tagline":"Light on its feet. At home in tight streets.",
-    "hp":96, "nm":136, "kg":1200, "layout":"FWD", "sprint":11.6, "vmax":171,
-    "gearbox":"5-speed auto", "clearance":165, "tank":40, "litres100":6.1, "cylinders":4, "timbre":1.0,
-    "colours":[["Malabar teal","#047988"],["Mogra","#ebe4d5"],["Chilli","#b2242c"],["Monsoon","#263043"],["Marigold","#efa234"],["Marine blue","#286ab4"]]
+    "id": "kiran",
+    "kind": "car",
+    "name": "Kiran 1.3 S",
+    "shape": "Hatchback",
+    "series": "Urban",
+    "engine": "1.3 L  /  Inline four",
+    "tagline": "Light on its feet. At home in tight streets.",
+    "hp": 101,
+    "nm": 136,
+    "kg": 1200,
+    "layout": "FWD",
+    "sprint": 11.6,
+    "vmax": 171,
+    "gearbox": "5-speed auto",
+    "clearance": 165,
+    "tank": 40,
+    "litres100": 6.1,
+    "cylinders": 4,
+    "timbre": 1.0,
+    "colours": [
+      [
+        "Malabar teal",
+        "#047988"
+      ],
+      [
+        "Mogra",
+        "#ebe4d5"
+      ],
+      [
+        "Chilli",
+        "#b2242c"
+      ],
+      [
+        "Monsoon",
+        "#263043"
+      ],
+      [
+        "Marigold",
+        "#efa234"
+      ],
+      [
+        "Marine blue",
+        "#286ab4"
+      ]
+    ],
+    "dimensions": [
+      1.776,
+      1.517,
+      1.84,
+      2.09
+    ],
+    "plate": "MH 01 AG 0427"
+  },
+  {
+    "id": "aara",
+    "kind": "car",
+    "name": "Aara GT",
+    "shape": "Sport sedan",
+    "series": "Touring",
+    "engine": "1.8 L  /  Turbo four",
+    "tagline": "Sharp on turn-in. Strong through the middle.",
+    "nm": 286,
+    "kg": 1455,
+    "layout": "FWD",
+    "sprint": 7.8,
+    "vmax": 226,
+    "gearbox": "6-speed auto",
+    "clearance": 149,
+    "tank": 53,
+    "litres100": 8.3,
+    "cylinders": 4,
+    "timbre": 1.17,
+    "colours": [
+      [
+        "Cardinal",
+        "#b32438"
+      ],
+      [
+        "Mogra",
+        "#e4ddd0"
+      ],
+      [
+        "Harbour",
+        "#25515e"
+      ],
+      [
+        "Deccan",
+        "#324981"
+      ],
+      [
+        "Cumin",
+        "#dd9347"
+      ],
+      [
+        "Graphite",
+        "#414450"
+      ]
+    ],
+    "physics": {
+      "front_drive": 1,
+      "torque": [
+        [
+          0,
+          83
+        ],
+        [
+          850,
+          119
+        ],
+        [
+          1560,
+          224
+        ],
+        [
+          2350,
+          286
+        ],
+        [
+          4300,
+          286
+        ],
+        [
+          5350,
+          265
+        ],
+        [
+          6200,
+          234
+        ],
+        [
+          6710,
+          190
+        ]
+      ],
+      "wheel_radius": 0.329,
+      "tyre_half_width": 0.109,
+      "track": 1.548,
+      "front_arm": 1.187,
+      "rear_arm": 1.545,
+      "cg_height": 0.509,
+      "front_spring": 43500,
+      "rear_spring": 38200,
+      "front_antiroll": 10200,
+      "rear_antiroll": 9100,
+      "damper_bump": 3060,
+      "damper_rebound": 4210,
+      "wheel_inertia": 1.46,
+      "friction": 1.091,
+      "front_brake_bias": 0.654,
+      "brake_torque": 5380,
+      "steer_limit": 0.57,
+      "ratios": [
+        3.85,
+        2.31,
+        1.57,
+        1.167,
+        0.934,
+        0.773
+      ],
+      "final_drive": 3.671,
+      "idle_rpm": 850,
+      "redline": 6710,
+      "drag_area": 0.639,
+      "inertia": [
+        1960,
+        2270,
+        602
+      ],
+      "upshift": 6310,
+      "shift": 0.189,
+      "front_stiffness": 64400,
+      "rear_stiffness": 69300,
+      "steering_gain": 1.249,
+      "steering_speed": 0.0101,
+      "tcs": 1.031,
+      "launch": 1410,
+      "speed_limit": 232
+    },
+    "dimensions": [
+      1.837,
+      1.458,
+      2.113,
+      2.521
+    ],
+    "plate": "MH 02 RA 1824",
+    "hp": 204
+  },
+  {
+    "id": "sahyadri",
+    "kind": "car",
+    "name": "Sahyadri X",
+    "shape": "Mid-size SUV",
+    "series": "All terrain",
+    "engine": "2.2 L  /  Turbo diesel",
+    "tagline": "Four-wheel traction. Composed over rough streets.",
+    "nm": 410,
+    "kg": 1940,
+    "layout": "AWD",
+    "sprint": 10.8,
+    "vmax": 184,
+    "gearbox": "6-speed auto",
+    "clearance": 224,
+    "tank": 66,
+    "litres100": 9.6,
+    "cylinders": 4,
+    "timbre": 0.783,
+    "colours": [
+      [
+        "Banyan",
+        "#285346"
+      ],
+      [
+        "Sandstone",
+        "#c2a376"
+      ],
+      [
+        "Coal",
+        "#222933"
+      ],
+      [
+        "Mogra",
+        "#eee9de"
+      ],
+      [
+        "Cliff",
+        "#944132"
+      ],
+      [
+        "Steel",
+        "#506777"
+      ]
+    ],
+    "physics": {
+      "front_drive": 0.518,
+      "torque": [
+        [
+          0,
+          107
+        ],
+        [
+          780,
+          159
+        ],
+        [
+          1300,
+          307
+        ],
+        [
+          1720,
+          410
+        ],
+        [
+          2680,
+          410
+        ],
+        [
+          3550,
+          361
+        ],
+        [
+          4110,
+          316
+        ],
+        [
+          4620,
+          248
+        ]
+      ],
+      "wheel_radius": 0.379,
+      "tyre_half_width": 0.124,
+      "track": 1.626,
+      "front_arm": 1.302,
+      "rear_arm": 1.524,
+      "cg_height": 0.729,
+      "front_spring": 39300,
+      "rear_spring": 35900,
+      "front_antiroll": 8240,
+      "rear_antiroll": 7200,
+      "damper_bump": 3390,
+      "damper_rebound": 4840,
+      "wheel_inertia": 2.04,
+      "friction": 0.981,
+      "front_brake_bias": 0.693,
+      "brake_torque": 7720,
+      "steer_limit": 0.576,
+      "ratios": [
+        3.68,
+        2.14,
+        1.43,
+        1.034,
+        0.838,
+        0.674
+      ],
+      "final_drive": 3.769,
+      "idle_rpm": 780,
+      "redline": 4620,
+      "drag_area": 1.06,
+      "inertia": [
+        3250,
+        3450,
+        1070
+      ],
+      "upshift": 4180,
+      "shift": 0.36,
+      "front_stiffness": 72800,
+      "rear_stiffness": 81800,
+      "steering_gain": 0.813,
+      "steering_speed": 0.0126,
+      "tcs": 1.014,
+      "launch": 790,
+      "speed_limit": 186
+    },
+    "dimensions": [
+      1.937,
+      1.821,
+      2.209,
+      2.559
+    ],
+    "plate": "MH 47 SK 2210",
+    "hp": 182
+  },
+  {
+    "id": "vayu",
+    "kind": "car",
+    "name": "Vayu RS",
+    "shape": "Sports coupe",
+    "series": "Track",
+    "engine": "3.0 L  /  Twin-turbo six",
+    "tagline": "Rear drive. Feed in the throttle as you unwind.",
+    "nm": 487,
+    "kg": 1510,
+    "layout": "RWD",
+    "sprint": 5.1,
+    "vmax": 275,
+    "gearbox": "7-speed DCT",
+    "clearance": 122,
+    "tank": 62,
+    "litres100": 11.4,
+    "cylinders": 6,
+    "timbre": 1.358,
+    "colours": [
+      [
+        "Solar",
+        "#f58b26"
+      ],
+      [
+        "Ice",
+        "#9ac2c8"
+      ],
+      [
+        "Indigo",
+        "#293c87"
+      ],
+      [
+        "Mulberry",
+        "#662445"
+      ],
+      [
+        "Pitch",
+        "#232329"
+      ],
+      [
+        "Pearl",
+        "#eaeae8"
+      ]
+    ],
+    "physics": {
+      "front_drive": 0,
+      "torque": [
+        [
+          0,
+          78
+        ],
+        [
+          960,
+          179
+        ],
+        [
+          1860,
+          356
+        ],
+        [
+          2890,
+          470
+        ],
+        [
+          3780,
+          487
+        ],
+        [
+          4960,
+          487
+        ],
+        [
+          6150,
+          445
+        ],
+        [
+          7130,
+          387
+        ],
+        [
+          7540,
+          337
+        ]
+      ],
+      "wheel_radius": 0.339,
+      "tyre_half_width": 0.132,
+      "track": 1.614,
+      "front_arm": 1.372,
+      "rear_arm": 1.297,
+      "cg_height": 0.443,
+      "front_spring": 56300,
+      "rear_spring": 60700,
+      "front_antiroll": 11500,
+      "rear_antiroll": 15400,
+      "damper_bump": 3670,
+      "damper_rebound": 4980,
+      "wheel_inertia": 1.411,
+      "friction": 1.176,
+      "front_brake_bias": 0.603,
+      "brake_torque": 6440,
+      "steer_limit": 0.531,
+      "ratios": [
+        3.65,
+        2.364,
+        1.731,
+        1.33,
+        1.071,
+        0.866,
+        0.713
+      ],
+      "final_drive": 3.68,
+      "idle_rpm": 960,
+      "redline": 7540,
+      "drag_area": 0.646,
+      "inertia": [
+        1890,
+        1950,
+        573
+      ],
+      "upshift": 7110,
+      "shift": 0.127,
+      "front_stiffness": 75300,
+      "rear_stiffness": 77400,
+      "steering_gain": 1.386,
+      "steering_speed": 0.00941,
+      "tcs": 1.097,
+      "launch": 2060,
+      "speed_limit": 278
+    },
+    "dimensions": [
+      1.903,
+      1.319,
+      2.286,
+      2.203
+    ],
+    "plate": "MH 01 VR 3006",
+    "hp": 388
+  },
+  {
+    "id": "meher",
+    "kind": "car",
+    "name": "Meher ’68",
+    "shape": "Vintage saloon",
+    "series": "Heritage",
+    "engine": "1.5 L  /  Pushrod four",
+    "tagline": "High seats and soft springs for a slow Sunday.",
+    "nm": 107,
+    "kg": 1195,
+    "layout": "RWD",
+    "sprint": 28,
+    "vmax": 124,
+    "gearbox": "4-speed auto",
+    "clearance": 174,
+    "tank": 47,
+    "litres100": 10.1,
+    "cylinders": 4,
+    "timbre": 0.68,
+    "colours": [
+      [
+        "Celadon",
+        "#77b3a5"
+      ],
+      [
+        "Cream",
+        "#f1dfbb"
+      ],
+      [
+        "Midnight",
+        "#172230"
+      ],
+      [
+        "Port",
+        "#68232e"
+      ],
+      [
+        "Bluebell",
+        "#5082af"
+      ],
+      [
+        "Champagne",
+        "#ba9062"
+      ]
+    ],
+    "physics": {
+      "front_drive": 0,
+      "torque": [
+        [
+          0,
+          52
+        ],
+        [
+          710,
+          68
+        ],
+        [
+          1700,
+          98
+        ],
+        [
+          2440,
+          107
+        ],
+        [
+          3260,
+          103
+        ],
+        [
+          4300,
+          94
+        ],
+        [
+          4890,
+          78
+        ],
+        [
+          5320,
+          61
+        ]
+      ],
+      "wheel_radius": 0.329,
+      "tyre_half_width": 0.078,
+      "track": 1.382,
+      "front_arm": 1.174,
+      "rear_arm": 1.312,
+      "cg_height": 0.608,
+      "front_spring": 26500,
+      "rear_spring": 26600,
+      "front_antiroll": 4050,
+      "rear_antiroll": 2250,
+      "damper_bump": 1510,
+      "damper_rebound": 2340,
+      "wheel_inertia": 1.25,
+      "friction": 0.862,
+      "front_brake_bias": 0.662,
+      "brake_torque": 3280,
+      "steer_limit": 0.602,
+      "ratios": [
+        3.68,
+        2.185,
+        1.39,
+        1
+      ],
+      "final_drive": 4.54,
+      "idle_rpm": 710,
+      "redline": 5320,
+      "drag_area": 1.08,
+      "inertia": [
+        1645,
+        1869,
+        553
+      ],
+      "upshift": 4770,
+      "shift": 0.454,
+      "front_stiffness": 35300,
+      "rear_stiffness": 37500,
+      "steering_gain": 0.718,
+      "steering_speed": 0.014,
+      "tcs": 1.032,
+      "launch": 547,
+      "speed_limit": 0
+    },
+    "dimensions": [
+      1.672,
+      1.596,
+      2.017,
+      2.389
+    ],
+    "plate": "BOM 1968",
+    "hp": 57
+  },
+  {
+    "id": "tara",
+    "kind": "car",
+    "name": "Tara ’74",
+    "shape": "Classic GT",
+    "series": "Heritage",
+    "engine": "2.4 L  /  Straight six",
+    "tagline": "Long bonnet, twin carburettors, light tail.",
+    "nm": 207,
+    "kg": 1090,
+    "layout": "RWD",
+    "sprint": 8.7,
+    "vmax": 197,
+    "gearbox": "5-speed auto",
+    "clearance": 146,
+    "tank": 52,
+    "litres100": 11.5,
+    "cylinders": 6,
+    "timbre": 0.936,
+    "colours": [
+      [
+        "Vermilion",
+        "#bb3522"
+      ],
+      [
+        "Ivory",
+        "#eee2c9"
+      ],
+      [
+        "Petrol",
+        "#134357"
+      ],
+      [
+        "Olive",
+        "#72793b"
+      ],
+      [
+        "Onyx",
+        "#22242e"
+      ],
+      [
+        "Sunflower",
+        "#f2b33f"
+      ]
+    ],
+    "physics": {
+      "front_drive": 0,
+      "torque": [
+        [
+          0,
+          90
+        ],
+        [
+          880,
+          118
+        ],
+        [
+          1920,
+          168
+        ],
+        [
+          3560,
+          201
+        ],
+        [
+          4210,
+          207
+        ],
+        [
+          5430,
+          191
+        ],
+        [
+          6210,
+          172
+        ],
+        [
+          6670,
+          141
+        ]
+      ],
+      "wheel_radius": 0.323,
+      "tyre_half_width": 0.097,
+      "track": 1.43,
+      "front_arm": 1.251,
+      "rear_arm": 1.164,
+      "cg_height": 0.493,
+      "front_spring": 34300,
+      "rear_spring": 32800,
+      "front_antiroll": 6580,
+      "rear_antiroll": 4550,
+      "damper_bump": 1960,
+      "damper_rebound": 2920,
+      "wheel_inertia": 1.095,
+      "friction": 0.921,
+      "front_brake_bias": 0.643,
+      "brake_torque": 3820,
+      "steer_limit": 0.579,
+      "ratios": [
+        3.321,
+        2.057,
+        1.417,
+        1,
+        0.852
+      ],
+      "final_drive": 3.973,
+      "idle_rpm": 880,
+      "redline": 6670,
+      "drag_area": 0.765,
+      "inertia": [
+        1494,
+        1702,
+        432
+      ],
+      "upshift": 6230,
+      "shift": 0.308,
+      "front_stiffness": 42400,
+      "rear_stiffness": 39900,
+      "steering_gain": 0.906,
+      "steering_speed": 0.0116,
+      "tcs": 1.074,
+      "launch": 1300,
+      "speed_limit": 0
+    },
+    "dimensions": [
+      1.731,
+      1.284,
+      2.227,
+      2.017
+    ],
+    "plate": "MEA 1974",
+    "hp": 150
+  },
+  {
+    "id": "agni",
+    "kind": "car",
+    "name": "Agni V8",
+    "shape": "Mid-engine supercar",
+    "series": "Track",
+    "engine": "4.2 L  /  Flat-plane V8",
+    "tagline": "A low, wide driveline built to rev.",
+    "nm": 563,
+    "kg": 1590,
+    "layout": "AWD",
+    "sprint": 3.4,
+    "vmax": 316,
+    "gearbox": "8-speed DCT",
+    "clearance": 106,
+    "tank": 74,
+    "litres100": 15.8,
+    "cylinders": 8,
+    "timbre": 1.528,
+    "colours": [
+      [
+        "Voltage",
+        "#c8d832"
+      ],
+      [
+        "Magenta",
+        "#952259"
+      ],
+      [
+        "Smoke",
+        "#3d4357"
+      ],
+      [
+        "Ceramic",
+        "#eeeee3"
+      ],
+      [
+        "Paprika",
+        "#e03d1b"
+      ],
+      [
+        "Deep blue",
+        "#1b49a1"
+      ]
+    ],
+    "physics": {
+      "front_drive": 0.349,
+      "torque": [
+        [
+          0,
+          126
+        ],
+        [
+          1190,
+          267
+        ],
+        [
+          2430,
+          379
+        ],
+        [
+          3450,
+          456
+        ],
+        [
+          4730,
+          525
+        ],
+        [
+          5890,
+          563
+        ],
+        [
+          7110,
+          551
+        ],
+        [
+          8280,
+          513
+        ],
+        [
+          8950,
+          401
+        ]
+      ],
+      "wheel_radius": 0.351,
+      "tyre_half_width": 0.144,
+      "track": 1.692,
+      "front_arm": 1.562,
+      "rear_arm": 1.151,
+      "cg_height": 0.395,
+      "front_spring": 71600,
+      "rear_spring": 88900,
+      "front_antiroll": 16800,
+      "rear_antiroll": 20300,
+      "damper_bump": 4160,
+      "damper_rebound": 5720,
+      "wheel_inertia": 1.52,
+      "friction": 1.289,
+      "front_brake_bias": 0.566,
+      "brake_torque": 7660,
+      "steer_limit": 0.483,
+      "ratios": [
+        3.88,
+        2.606,
+        1.866,
+        1.418,
+        1.134,
+        0.975,
+        0.843,
+        0.743
+      ],
+      "final_drive": 4.21,
+      "idle_rpm": 1190,
+      "redline": 8950,
+      "drag_area": 0.711,
+      "inertia": [
+        1960,
+        2120,
+        698
+      ],
+      "upshift": 8460,
+      "shift": 0.106,
+      "front_stiffness": 82800,
+      "rear_stiffness": 103400,
+      "steering_gain": 1.49,
+      "steering_speed": 0.00917,
+      "tcs": 1.043,
+      "launch": 3450,
+      "speed_limit": 316
+    },
+    "dimensions": [
+      2.013,
+      1.205,
+      2.462,
+      2.104
+    ],
+    "plate": "MH 04 AV 4208",
+    "hp": 596
   }
 ]

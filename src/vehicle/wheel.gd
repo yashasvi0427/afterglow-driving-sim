@@ -42,13 +42,14 @@ func _init(s: Spec, i: int) -> void:
 	front = i < 2
 	arm = spec.arm(i)
 	free_length = spec.cg_height - spec.wheel_radius + spec.droop(front)
-	max_travel = spec.droop(front) + 0.116
+	max_travel = spec.droop(front) + spec.suspension_extra
 	query.collision_mask = 1
 	query.collide_with_areas = false
 	query.hit_from_inside = false
 	# X follows the patch forward, Z crosses the tread and Y is the
 	# distance from hub to tyre surface, all in metres.
 	for along in [0.0, -0.095, 0.095, -0.17, 0.17, -0.234, 0.234, -0.281, 0.281]:
+		if absf(along)>=spec.wheel_radius:continue
 		var drop := sqrt(spec.wheel_radius * spec.wheel_radius - along * along)
 		tread.append(Vector3(along, drop, 0.0))
 		if absf(along) < 0.25:
@@ -135,7 +136,7 @@ func probe(space: PhysicsDirectSpaceState3D, tr: Transform3D, angle: float, dt: 
 		var damp := spec.damper_bump if rate > 0.0 else spec.damper_rebound
 		var slow := clampf(rate, -0.52, 0.52)
 		var damper := damp * (slow + 0.28 * clampf(rate - slow, -3.8, 5.5))
-		spring_load = clampf(spec.spring(front) * compression + damper + 2300000.0 * bump * bump, 0.0, 17200.0)
+		spring_load = clampf(spec.spring(front) * compression + damper + 2300000.0 * bump * bump, 0.0, spec.bump_limit)
 	tangent = fwd.slide(surface_normal).normalized()
 	lateral = tangent.cross(surface_normal).normalized()
 
@@ -158,16 +159,19 @@ func resolve(state: PhysicsDirectBodyState3D, dt: float, roll: float, drive: flo
 		var speed := absf(contact_speed)
 		var mu := spec.friction * mu_factor * local_mu * clampf(1.0 - 0.075 * (load / 3000.0 - 1.0), 0.80, 1.12)
 		var budget := load * mu
-		var f_lat := -(46400.0 if front else 50700.0) * sideways / (speed + 2.4)
+		var f_lat := -(spec.front_stiffness if front else spec.rear_stiffness) * sideways / (speed + 2.4)
 		# At high pedal pressure modulate each brake against available grip.
 		# Partial throttle allows slip. Traction control prevents endless wheelspin.
 		if use_abs and speed > 1.6 and brake > budget * r * 0.955:
 			brake = budget * r * 0.955
 			abs_active = true
-		if absf(drive) > budget * r * 1.018:
-			drive = signf(drive) * budget * r * 1.018
+		if absf(drive) > budget * r * spec.tcs:
+			drive = signf(drive) * budget * r * spec.tcs
 			drive_limited = true
-		var rolling := 0.0135 * load * r * clampf(contact_speed * 3.0, -1.0, 1.0)
+		if spec.tcs>1.02 and absf(omega*r-contact_speed)>maxf(1.12,speed*.137) and drive*omega>0.:
+			drive*=1.-.45*smoothstep(.13,.36,absf(omega*r-contact_speed)/maxf(4.,speed))
+			drive_limited=true
+		var rolling := spec.rolling_factor * load * r * clampf(contact_speed * 3.0, -1.0, 1.0)
 		var free_w := omega + (drive - rolling) * dt / iw
 		var brake_step := brake * dt / iw
 		# The contact force changes wheel speed within this same step. Solve
@@ -194,5 +198,6 @@ func resolve(state: PhysicsDirectBodyState3D, dt: float, roll: float, drive: flo
 		state.apply_force(surface_normal * load + tyre_force, off)
 	else:
 		omega = move_toward(omega + drive * dt / iw, 0.0, (brake + 1.4) * dt / iw)
-	omega = clampf(omega, -210.0, 210.0)
+	var ceiling:=210. if spec.code=="kiran" else 388.
+	omega = clampf(omega, -ceiling, ceiling)
 	spin = wrapf(spin - omega * dt, -PI, PI)
