@@ -1,5 +1,6 @@
 extends "res://src/world/site.gd"
 ## Local modelling and secondary scenery are separate from the drivable graph.
+const Coast=preload("res://src/world/coast.gd")
 const Soona = preload("res://src/world/soona.gd")
 const Hotel = preload("res://src/world/hotel.gd")
 const Blocks = preload("res://src/world/blocks.gd")
@@ -22,6 +23,9 @@ func generate(route:Course) -> void:
 	landmarks()
 	streets()
 	skyline()
+	var water:=Coast.new()
+	add_child(water)
+	water.setup(track)
 
 func land() -> void:
 	var yard:=Kit.new()

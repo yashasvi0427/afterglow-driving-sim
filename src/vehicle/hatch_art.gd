@@ -413,9 +413,9 @@ func nose() -> void:
 			var p0:Vector3=contour(a,s)[2]+Y*.001
 			var p1:Vector3=contour(b,s)[2]+Y*.001
 			trim.beam(p0,p1,.004,.003,BLACK)
-			var lower:=p0-X*s*.048
-			var upper:=p1-X*s*.048
-			var peak:=Y*.016+X*s*.023
+			var lower:Vector3=p0-X*s*.048
+			var upper:Vector3=p1-X*s*.048
+			var peak:Vector3=Y*.016+X*s*.023
 			body.patch(lower,upper,upper+peak,lower+peak,Color.WHITE,(Y-.69*s*X).normalized())
 			body.patch(lower+peak,upper+peak,p1,p0,Color.WHITE,(Y+.54*s*X).normalized())
 	trim.box(Vector3(0,-.338,-1.775),Vector3(1.456,.052,.182),BLACK)
