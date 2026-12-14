@@ -59,6 +59,12 @@ var release_delta:=.0
 var index:=0
 var near_signal:=-1
 
+static func front_extent(type:int) -> float:
+	if type==1:return 5.225
+	if type==Commuter.TRIKE:return 1.226
+	if type==Commuter.SCOOTER:return .881
+	return 2.006
+
 func setup(plan:Plan,type:int,number:int,render:bool,beams:bool,velocity:float) -> void:
 	ident=number
 	trip=plan
@@ -68,17 +74,15 @@ func setup(plan:Plan,type:int,number:int,render:bool,beams:bool,velocity:float) 
 	collision_layer=2
 	collision_mask=2
 	mass=11480. if bus else (1090. if type==0 else 1254.+(type-3)*81.)
-	half_length=5.225 if bus else 2.006
+	half_length=front_extent(type)
 	half_width=1.213 if bus else .857
 	height=1.556 if bus else .771
 	if type==Commuter.TRIKE:
 		mass=496.
-		half_length=1.226
 		half_width=.604
 		height=.887
 	elif type==Commuter.SCOOTER:
 		mass=191.
-		half_length=.881
 		half_width=.312
 		height=.829
 	max_contacts_reported=8

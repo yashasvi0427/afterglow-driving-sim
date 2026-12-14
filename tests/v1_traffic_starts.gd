@@ -1,6 +1,6 @@
 extends "res://tests/v1_camera.gd"
 ## Evaluate dynamic traffic coming up to the driver after the map hand-off.
-## Player remains parked on the brake, then repeats the renderer test.
+## Player stays hands off, then repeats the renderer test.
 var results:=[]
 var trace:FileAccess
 var faults:=0
@@ -10,12 +10,14 @@ func run() -> void:
 	dest=args[0]
 	var full:=args.size()>1 and args[1]=="all"
 	var smoke:=args.size()>1 and args[1]=="smoke"
+	var cases:=args.size()>1 and args[1]=="signals"
 	trace=FileAccess.open(dest.path_join("close-approaches.csv"),FileAccess.WRITE)
 	trace.store_csv_line(["place","seed","moving","tick","player_kmh","player_hits","id","kind","progress","actor_kmh","direction","to_right","ahead","alignment","gap","desired_mps","detached","event","edge_id","ddx","ddz","world_x","world_z","world_y","drop_age","front_obstacle"])
 	var locations:Array=["Lower Parel","Fort","Churchgate","Bandra","Chembur","Dadar","Powai","Juhu","Andheri","Borivali"]
 	if smoke:locations=["Lower Parel"]
 	if full:locations=[]
-	for number:int in [205,248505,92801] if full else [205]:
+	if cases:locations=["Haji Ali","Borivali"]
+	for number:int in [205,248505,92801] if full or cases else [205]:
 		if full and locations.is_empty():
 			var game1:=Game.new()
 			game1.testing=true
@@ -47,6 +49,7 @@ func scenario(number:int,place:String,moving:bool) -> void:
 	flow.rng.seed=number
 	var okay:=await interior_launch(1,place)
 	if not okay:
+		faults+=1
 		printerr("FAIL playing ",place)
 		root.remove_child(game)
 		game.queue_free()
@@ -84,7 +87,7 @@ func scenario(number:int,place:String,moving:bool) -> void:
 		"nearest_id":owner,"player_impacts":hits,"contacts":car.car_contacts,"zone":car.impact_zone,"peak_ns":worst,
 		"rickshaws":flow.three_wheels,"scooters":flow.scooters,"admitted":flow.index,"active":active,"traffic_incidents":flow.contact_count,"player_or_cab":flow.car_contact,"red":flow.red_passes,"forbidden":flow.illegal}
 	results.append(r)
-	if active<3 or game.driver.backwards or flow.illegal or hits>0 or car.car_contacts or (not moving and r.shift>.43) or (moving and r.shift<14.):
+	if active<3 or game.driver.backwards or flow.illegal or flow.red_passes or flow.contact_count or hits>0 or car.car_contacts or (not moving and r.shift>.43) or (moving and r.shift<14.):
 		faults+=1
 		print("WAIT_UNSAFE ",JSON.stringify(r))
 	else:print("WAIT ",JSON.stringify(r))

@@ -195,7 +195,7 @@ func populate(p:Vector3,eager:bool) -> bool:
 	pick=variety(route,pick)
 	if pick==Commuter.TRIKE:
 		for k in range(route.speed_limits.size()):route.speed_limits[k]=minf(9.3,route.speed_limits[k])
-	var velocity:=minf(rng.randf_range(5.84,11.52),route.limit(0.,0.,signals,time,5.225 if pick==1 else 2.01))
+	var velocity:=minf(rng.randf_range(5.84,11.52),route.limit(0.,0.,signals,time,Actor.front_extent(pick)))
 	var new_vehicle:=insert(route,pick,velocity)
 	new_vehicle.wanted=velocity
 	return true
@@ -284,18 +284,24 @@ func decide(car:Actor,p:Vector3) -> void:
 	elif car.waiting and plan.red_idx<0 and car.speed>.382:
 		car.waiting=false
 		restarts+=1
+	if old-target>.36:brake_changes+=1
+	car.wanted=target
+	if car.head_lamps and car.head_lamps.visible==game.day:car.head_lamps.visible=not game.day
+
+# Record the signal at bumper crossing on the 120 Hz step. Control
+# decisions for far traffic can be up to .183 s apart.
+func observe_stop(car:Actor) -> void:
+	var plan:=car.trip
 	while car.advanced<plan.stops.size():
 		var stop:=plan.stops[car.advanced]
 		if is_inf(stop):
 			car.advanced+=1
 			continue
-		if car.progress+car.half_length<=stop+.06:break
+		if car.progress+car.half_length<=stop:break
 		if stop>car.half_length and signals.aspect(plan.edges[car.advanced],time)==Signals.RED:
 			red_passes+=1
+			if game.testing:print("SIGNAL_CROSSING ",[car.ident,car.kind,plan.edges[car.advanced],time,stop,car.progress,car.speed,car.wanted,plan.next_stop,car.life])
 		car.advanced+=1
-	if old-target>.36:brake_changes+=1
-	car.wanted=target
-	if car.head_lamps and car.head_lamps.visible==game.day:car.head_lamps.visible=not game.day
 
 func icons() -> void:
 	var dots:=PackedVector3Array()
@@ -351,6 +357,7 @@ func tick(dt:float,now:float) -> void:
 			contact_count+=1
 			if car.contact_type=="vehicle":car_contact+=1
 		car.update(dt)
+		if not car.unpiloted and car.advanced<car.trip.stops.size():observe_stop(car)
 
 func report() -> Dictionary:
 	return {"active":residents.size(),"max_active":live,"near":near,"distant":sparse,"admitted":index,
