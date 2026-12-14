@@ -123,3 +123,8 @@ func _process(_dt:float) -> void:
 		var spread:=(air-n)*(.0038+.019*dist*dist+.042*crunch)+belt*slide*.065
 		samples[i]=Vector2(tanh(mono+bed+spread),tanh(mono+bed-spread))
 	playing_stream.push_buffer(samples)
+
+func _exit_tree() -> void:
+	stop()
+	playing_stream=null
+	stream=null

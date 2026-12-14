@@ -12,9 +12,36 @@ fi
 version="$("$engine" --version)"
 echo "Godot $version"
 [[ "$version" == 4.* ]] || { echo 'Godot 4 required' >&2; exit 2; }
-log="$(mktemp)"
-trap 'rm -f "$log"' EXIT
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+log="$tmp/check.log"
+measurements="${1:-$tmp}"
+mkdir -p "$measurements"
+measurements="$(cd "$measurements" && pwd)"
+if [[ "$measurements" == "$PWD" || "$measurements" == "$PWD/"* ]]; then
+  echo "Choose a results folder outside the game project." >&2
+  exit 2
+fi
+python3 tests/check_map.py "$measurements"
+if [[ ! -d ".godot/imported" ]]; then
+  "$engine" --headless --path . --import >"$tmp/import.log" 2>&1 || { tail "$tmp/import.log"; exit 1; }
+  if grep -E 'SCRIPT ERROR|^ERROR:' "$tmp/import.log"; then exit 1; fi
+fi
 "$engine" --headless --path . --quit-after 8 2>&1 | tee "$log"
 "$engine" --headless --path . --script res://tests/cloud_check.gd --quit-after 600 2>&1 | tee -a "$log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$log"; then exit 1; fi
 grep -q '^AFTERGLOW_CHECK_OK' "$log"
+
+grep -q '^AFTERGLOW_DRIVE_READY' "$log"
+run_suite(){
+  local suite="$1" limit="$2" marker="$3"
+  "$engine" --headless --path . --fixed-fps 120 --script "res://tests/$suite.gd" --quit-after "$limit" -- "$measurements" art 2>&1 | tee -a "$log"
+  grep -q "^$marker" "$log"
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
+}
+run_suite dynamics 31000 DYNAMICS_OK
+run_suite roadcheck 18000 ROAD_CHECK_OK
+if [[ "${FULL_ROUTE:-0}" == 1 ]]; then
+  run_suite routes 600000 ROUTES_OK
+fi
+echo "ALL_REQUESTED_CHECKS_OK"

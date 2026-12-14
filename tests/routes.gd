@@ -9,7 +9,6 @@ var recording:FileAccess
 var failed:=0
 var ticks:=0
 var reset_count:=0
-var called:=false
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -33,12 +32,10 @@ func trip(back:bool) -> void:
 	var no_contact:=0
 	var t:=0
 	var rms:=0.
-	var next:=200.
-	var offset:=0.
 	var wrong:=0
 	var stopped:=0
-	var highest:=0.
-	var lowest:=0.
+	var highest:=-INF
+	var lowest:=INF
 	var cases:=[]
 	reset_count=0
 	while t<(165000 if course.mountain else 54000):
