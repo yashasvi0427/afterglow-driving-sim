@@ -1,5 +1,6 @@
 extends "res://src/world/site.gd"
 ## Local modelling and secondary scenery are separate from the drivable graph.
+const Evening=preload("res://src/world/evening.gd")
 const Coast=preload("res://src/world/coast.gd")
 const Soona = preload("res://src/world/soona.gd")
 const Hotel = preload("res://src/world/hotel.gd")
@@ -26,6 +27,9 @@ func generate(route:Course) -> void:
 	var water:=Coast.new()
 	add_child(water)
 	water.setup(track)
+	var walkers:=Evening.new()
+	add_child(walkers)
+	walkers.setup(track)
 
 func land() -> void:
 	var yard:=Kit.new()
@@ -185,6 +189,15 @@ func skyline() -> void:
 				var above:=p+landward*random.randf_range(68.,238.)
 				var h:=38.+pow(random.randf(),2.63)*102.+side
 				spire(towers,above,h,random.randf_range(12.,35.),axes)
+	# Set the low northern strip behind the end of the course, leaving
+	# the sheltered water off Chowpatty free of apartment blocks.
+	for j in range(27):
+		var u:=j/26.
+		var x:=lerpf(-1420.,-814.,u)
+		var z:=lerpf(-3095.,-3238.,u)+random.randf_range(-88.,15.)
+		fringe.box(Vector3(x,-3.,z),Vector3(82.,18.,167.),Color("#536354"),Basis.IDENTITY)
+		spire(towers,Vector3(x,-1.,z),random.randf_range(17.,54.),random.randf_range(16.,41.),Basis.IDENTITY)
+		if j%3==0: spire(towers,Vector3(x+8.,-3.,z-162.),random.randf_range(61.,124.),28.,Basis.IDENTITY)
 	for j in range(61):
 		var s:=random.randf_range(-327.,172.)
 		var p:=track.at(s,random.randf_range(58.,179.),-5.)

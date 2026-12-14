@@ -27,6 +27,7 @@ var signs:=Kit.new()
 var collisions:=Kit.new()
 var halo:=Kit.new()
 var hedges:=Kit.new()
+var sprigs:=Kit.new()
 var id:=0
 
 func setup(road: Road) -> void:
@@ -69,7 +70,8 @@ func flush() -> void:
 	part(detail,"Trim",matte,158.,false)
 	part(halo,"Light spill",glow_air,365.,false)
 	part(bulbs,"LEDs",glow,680.,false)
-	part(hedges,"Median garden",both,348.)
+	part(hedges,"Median garden",both,283.)
+	part(sprigs,"Bougainvillea",grove.foliage,138.,false)
 	part(signs,"Enamel",matte,304.)
 	asphalt.hit_mesh(collisions,4,"Promenade furniture")
 	props=Kit.new()
@@ -79,6 +81,7 @@ func flush() -> void:
 	collisions=Kit.new()
 	halo=Kit.new()
 	hedges=Kit.new()
+	sprigs=Kit.new()
 
 func lining() -> void:
 	var s:=9.
@@ -139,23 +142,30 @@ func streetlight(s:float,x:float) -> void:
 
 func bed(start:float,end:float) -> void:
 	var s:=start
-	var tone:=Color("#485228")
+	var tone:=Color("#526629")
 	while s<end:
 		var m:=minf(s+1.,end)
 		var x:=track.value(track.left,s)+median_width(s)*.5
-		var p:=track.at(s,x,.169)
-		var axis:=track.basis_at(s)
+		var p:=track.at((s+m)*.5,x,.169)
+		var axis:=track.basis_at((s+m)*.5)
 		var w:=clampf(median_width(s)-.76,.625,1.423)
 		var h:=random.randf_range(.452,.656)
-		hedges.box(p+Y*.094,Vector3(w+.104,.198,m-s+.04),Color("#867360"),axis)
-		hedges.box(p+Y*.371,Vector3(w,h-.101,m-s+.062),tone,axis)
-		for k in range(4):
-			var delta:=axis.x*random.randf_range(-w*.33,w*.33)+axis.z*random.randf_range(-.346,.346)
-			var shade:=LEAF.lightened(random.randf_range(-.19,.093))
-			var q:=p+delta+Y*random.randf_range(.466,.654)
-			hedges.box(q,Vector3(w*.49,h*.584,.422),shade,axis*Basis.from_euler(Vector3(random.randf(),random.randf(),random.randf())))
-			if k%2==0 and id%3==1:
-				detail.box(q+Y*.183,Vector3(.107,.187,.201),PINK.lightened(random.randf()*.16),axis*Basis(Y,1.12))
+		hedges.box(p+Y*.119,Vector3(w+.025,.251,m-s+.041),Color("#8c7a66"),axis,false)
+		hedges.box(p+Y*.236,Vector3(w+.107,.081,m-s+.032),Color("#bca68b"),axis,false)
+		for j:float in [-1.,1.]:
+			var shade:=tone.lerp(LEAF,random.randf()).darkened(random.randf_range(-.042,.227))
+			var q:=p+axis.x*w*.226*j+axis.z*j*.169+Y*(.415+.097*random.randf())
+			grove.crown(hedges,sprigs,q,Vector3(.59*w,h*.592,.763),shade,true)
+			if id%3==1 or id%7==0:
+				var flower:=PINK if id%3==1 else Color("#ffb11e")
+				for k in range(5):
+					var u:=q+Y*random.randf_range(.138,.299)+axis.x*j*random.randf_range(.042,.29)+axis.z*random.randf_range(-.276,.276)
+					var a:=axis.x*j*.086
+					var b:=axis.z*.083
+					var c:=Y*random.randf_range(.071,.147)
+					var hue:=flower.lightened(.237*random.randf())
+					sprigs.patch(u-b-a,u+b-a,u+b+c,u-b+c,hue,Y)
+					sprigs.patch(u-a-b,u+a-b,u+a+c,u-a+c,hue,Y)
 		s=m
 
 func seat(s:float,x:float,city:=false) -> void:

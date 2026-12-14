@@ -35,6 +35,8 @@ func prepare() -> void:
 					sheet.set_pixel(int(pixel.x),int(pixel.y),colour)
 		sheet.generate_mipmaps()
 		leaf_sheet=ImageTexture.create_from_image(sheet)
+	# Mesh variation is independent of whether the shared leaf texture was cached.
+	random.seed=59693
 	foliage.shader=Leaf
 	foliage.set_shader_parameter("leaves",leaf_sheet)
 	for i in range(6):
