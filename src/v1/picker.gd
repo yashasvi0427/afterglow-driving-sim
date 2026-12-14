@@ -146,7 +146,7 @@ func open(retain_drive:bool) -> void:
 	map_only=-1
 	base.visible=true
 	reset_pending=false
-	zoom=.155
+	zoom=.151
 	if live:
 		centre=Guard.xz(game.player.global_position)
 		zoom=.65
@@ -155,7 +155,7 @@ func open(retain_drive:bool) -> void:
 		pick_at=centre
 	else:
 		favourite(game.launch_index,false)
-		centre=Vector2(-73.,-1434.)
+		centre=Vector2(-73.,-1552.)
 	filter_list(false)
 	game.enter("locations",keys(),"begin")
 	reframe()
@@ -316,8 +316,8 @@ func action(key:String) -> bool:
 				zoom=.734
 				invalidate()
 		"city_view":
-			zoom=.0152
-			centre=Vector2(4810,-16455)
+			zoom=.0144
+			centre=Vector2(3300,-17655)
 			invalidate()
 		"plus":zoom_at(1.)
 		"minus":zoom_at(-1.)
@@ -498,7 +498,7 @@ func road_labels(ui) -> void:
 		var col:Color=GOLD if on else SUB
 		if picked or ui.hot==token or ui.focus()==token:col=PAPER
 		ui.draw_circle(p,6.,INK,true,-1,true)
-		ui.draw_circle(p,4.3 if on else 3.,col,on,1.72,true)
+		ui.draw_circle(p,4.3 if on else 3.,col,on,-1. if on else 1.72,true)
 		ui.draw_rect(rect,Color(INK,.86 if on else .67))
 		if on:ui.fill(rect.position.x,rect.position.y,2.,28.,col)
 		ui.t(rect.position.x+10.,p.y+5.,title,15,col)
@@ -532,6 +532,24 @@ func vehicle(ui,p:Vector2,tr:Transform3D,demo:=false) -> void:
 func map_overlay(ui) -> void:
 	ui.shade(405,0,875,143,Color(INK,.52),Color(INK,0),true)
 	ui.shade(405,610,875,110,Color(INK,0),Color(INK,.81),true)
+	# Offline data ends at the crop. Fade the last cells into the frame
+	# so an extract boundary cannot be mistaken for a natural coastline.
+	var low:=point(chart.ground_bounds.position)
+	var high:=point(chart.ground_bounds.end)
+	var water:=Color(Chart.OCEAN,.978)
+	if high.x<1280:
+		ui.shade(high.x-100.,0,100.,720,Color(water,0.),water)
+		ui.fill(high.x,0,1280.-high.x,720,water)
+	if low.y>0.:
+		ui.fill(405,0,875.,low.y,water)
+		ui.shade(405,low.y,875.,105.,water,Color(water,0.),true)
+	if zoom>.071:
+		var bay:=point(Vector2(-1177,-1129))
+		if bay.x>545. and bay.x<1112. and bay.y>155 and bay.y<523:
+			ui.t(bay.x,bay.y,"B A C K     B A Y",14,Color("#6293a5"),false,1)
+	elif zoom<.047:
+		ui.t(512,350,"A R A B I A N",13,Color("#5d95a6"),false,1)
+		ui.t(512,374,"S E A",13,Color("#5d95a6"),false,1)
 	road_labels(ui)
 	if not current.is_empty() and map_only<0:
 		var p:=point(current.point)
@@ -630,7 +648,7 @@ func sidebar(ui) -> void:
 			ui.fill(35,y,334,38,DARK.lightened(.075) if on else DARK)
 			if on:ui.fill(35,y,3.,38,GOLD)
 		else:ui.rule(35,y,334,Color(EDGE,.38))
-		ui.draw_circle(p,4.2,GOLD if row.open else DIM,row.open,1.4,true)
+		ui.draw_circle(p,4.2,GOLD if row.open else DIM,row.open,-1. if row.open else 1.4,true)
 		ui.t(65,y+25,row.title,17,GOLD if chosen else PAPER,false,0,211)
 		var note:String=("Selected" if chosen else row.zone) if row.open else "Map only"
 		ui.t(360,y+24,note,13,MINT if row.open else DIM,false,2)
@@ -649,8 +667,11 @@ func sidebar(ui) -> void:
 		ui.t(36,516,"CURRENT LOCATION" if live and not changed else "STARTING LOCATION",13,GOLD)
 		ui.t(35,551,start_name,35,PAPER,true,0,332)
 		ui.t(36,586,current.street,16,SUB,false,0,162)
-		var label:String=current.heading+"  ↔" if current.can_flip else current.heading
-		tag(ui,"direction",218,561,151,38,label,15)
+		tag(ui,"direction",218,561,151,38,current.heading,15)
+		if current.can_flip:
+			var c:Color=INK if ui.focus()=="direction" else MINT
+			ui.arrow(233,580,c,-1.,4.)
+			ui.arrow(354,580,c,1.,4.)
 		button_label="Resume" if live and not changed else "Start Here"
 	ui.primary("begin",36,623,333,button_label)
 	ui.t(36,702,"D-pad    Browse     A    Select     B    Back" if ui.pad else "WASD    Pan     + −    Zoom     P    Pin     ← →    Turn",13,SUB,false,0,339.)

@@ -592,6 +592,13 @@ func write_options() -> void:
 	for id in fleet.colours:cfg.set_value("paint",id,fleet.colours[id])
 	cfg.save(PREFS)
 
+func _notification(event:int) -> void:
+	if event==NOTIFICATION_APPLICATION_FOCUS_OUT and picker:
+		picker.held_keys.clear()
+		picker.dragging=false
+		picker.joy=Vector2.ZERO
+		picker.joy_zoom=0.
+
 func _input(event:InputEvent) -> void:
 	if page=="boot" or page=="descent":return
 	if page=="locations" and picker.handle(event):return
@@ -617,7 +624,11 @@ func command(k:Key) -> void:
 	match k:
 		KEY_R,KEY_T:
 			var returning:=on_return if k==KEY_R else not on_return
-			spawn(clampf(station,13.,course.length-13.),returning,0,0,false)
+			var clear:=picker.guard.station(station,returning,player)
+			if clear.is_empty():
+				hud.display("Road occupied   ·   G    Change location")
+				return
+			spawn(clear.metre,returning,0,0,false)
 			hud.display("Turned around" if k==KEY_T else "Back on the road")
 		KEY_1,KEY_2,KEY_4,KEY_5,KEY_6,KEY_7:
 			if k==KEY_1:spawn(course.start_at)

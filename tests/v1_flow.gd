@@ -117,6 +117,38 @@ func go() -> void:
 	check(game.page=="city","Choose current vehicle")
 	pad(JOY_BUTTON_A)
 	check(game.page=="locations","Select Mumbai")
+	await frames(4)
+	var sheet:=game.picker
+	check(sheet.chart.loaded and sheet.dests.size()>=33 and sheet.base.visible,"Prepared citywide underlay")
+	if rendered:
+		check(sheet.chart.draw_batches>0 and sheet.frame.get_texture().get_size().x>380,"Chart and camera preview")
+		click(806,46)
+		check(sheet.zoom<.018,"Whole-city button")
+		await frames(3)
+		click(171,158)
+		for letter in "Churchgate":
+			var typed:=InputEventKey.new()
+			typed.pressed=true
+			typed.unicode=letter.unicode_at(0)
+			game._input(typed)
+		await frames(2)
+		click(177,249)
+		check(sheet.selected==1 and sheet.text_query=="Churchgate","Search and click result")
+		sheet.close_search()
+		await frames(2)
+		var backwards:=game.launch_back
+		click(293,579)
+		check(game.launch_back!=backwards,"Reverse on map")
+		click(293,579)
+		await frames(2)
+		var zoom:=sheet.zoom
+		click(1210,226)
+		check(sheet.zoom>zoom,"Zoom button")
+		var where:=sheet.world(Vector2(616,384))
+		click(616,384)
+		check(sheet.pick_at.distance_to(where)<.1 and not sheet.current.is_empty(),"Drop pin by mouse")
+	pad(JOY_BUTTON_X)
+	check(sheet.changed and sheet.guard.recheck(sheet.current,game.player),"Controller drop and safe sample")
 	for i in range(game.locations.size()):
 		game.action("point:%d"%i)
 		for side in range(2):
@@ -130,6 +162,11 @@ func go() -> void:
 	await frames(78)
 	check(game.page=="drive" and not game.player.freeze and game.chase.current and game.hud.visible,"Camera and HUD handoff")
 	check(game.player.speed<.15 and game.player.wheels.all(func(w):return w.touching),"Hold stationary")
+	pad(JOY_BUTTON_BACK)
+	await frames(2)
+	check(game.page=="locations" and game.picker.live and paused,"Controller opens map")
+	pad(JOY_BUTTON_B)
+	check(game.page=="drive" and not paused and not game.picker.base.visible,"Controller closes map")
 	game.driver.manual(1,0,0)
 	await frames(52)
 	check(game.player.speed>3. and game.station>game.locations[0][1]+1.,"Physical drive")

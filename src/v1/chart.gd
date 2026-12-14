@@ -7,9 +7,9 @@ const CHANNEL:=Color("#1d5262")
 const TONES:=[Color("#273b49"),Color("#123342"),Color("#6d6455"),Color("#254944"),
 	Color("#354956"),Color("#60a4ae"),Color("#42535f"),Color("#4c6371"),
 	Color("#5a7480"),Color("#687d8a"),Color("#87969b"),Color("#9ba49e")]
-const LOD:=[0.,0.,0.,.032,.196,0.,.185,.048,.032,.021,.0,.0]
+const LOD:=[0.,0.,0.,.032,.196,0.,.185,.048,.022,.014,.0,.0]
 const STROKE:=[0.,0.,0.,0.,0.,1.85,3.,4.37,5.53,5.83,6.31,7.42]
-const MIN_WIDTH:=[.0,.0,.0,.0,.0,1.36,.88,.96,1.015,1.15,1.35,1.73]
+const MIN_WIDTH:=[.0,.0,.0,.0,.0,1.36,.88,.95,1.015,.91,1.26,1.64]
 var metadata:Dictionary
 var groups:Array[Dictionary]=[]
 var places:Array=[]
@@ -104,7 +104,7 @@ func background(c:Control,rect:Rect2,origin:Vector2,zoom:float) -> void:
 			if style==5:
 				c.draw_multiline(pts,CHANNEL,maxf(4.7/zoom,12.3),false)
 			var thick:=maxf(MIN_WIDTH[style]/zoom,STROKE[style])
-			c.draw_multiline(pts,tint,thick,zoom>.061 or style in [5,10,11])
+			c.draw_multiline(pts,tint,thick,zoom>.061 or style in [5,9,10,11])
 		draw_batches+=1
 	c.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
 
