@@ -70,7 +70,9 @@ func edge(i:int) -> void:
 	for j in range(n):
 		var d:=length*(j+.5)/n
 		var off:=-net.lane_offset(i)
-		check(i,d,off,net.sample(i,d,off))
+		var at:=net.sample(i,d,off)
+		if length>150.:world.probe(at.origin)
+		check(i,d,off,at)
 
 func coast() -> void:
 	for k in range(1,1960):
@@ -137,6 +139,6 @@ func run() -> void:
 		var out:=FileAccess.open(path.path_join("surface-results.json"),FileAccess.WRITE)
 		if out:out.store_string(JSON.stringify(result,"\t"))
 		errors.close()
-	var success:=count>90000 and world.faults==0 and missing==0 and total<=count*.0005 and unseen==0
+	var success:=count>90000 and world.faults==0 and missing==0 and total==0 and unseen==0
 	print("SURFACE_OK " if success else "SURFACE_DEFECTS ",count," samples ",total," outside limits")
 	quit(0 if success else 1)

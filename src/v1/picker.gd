@@ -22,6 +22,11 @@ var game
 var chart:=Chart.new()
 var guard:=Guard.new()
 var dests:Array[Dictionary]=[]
+var num_sites:=0
+var open_sites:=0
+var names_done:=0
+var roads_cache:Array[Dictionary]=[]
+var word_mode:=0
 var matches:Array[int]=[]
 var current:Dictionary={}
 var selected:=-1
@@ -126,7 +131,25 @@ func catalogue() -> void:
 		dests.append({"title":title,"keywords":keywords,"zone":"Coast","id":i,"pos":Guard.xz(mat.origin),"open":true})
 	for site in chart.places:
 		if dests.any(func(d):return d.title==site.label):continue
-		dests.append({"title":site.label,"keywords":site.aliases+" "+site.osm+" "+site.zone,"zone":site.zone,"id":-1,"pos":Vector2(site.x,site.z),"open":false})
+		var playable:=false
+		if chart.network:
+			playable=site.zone=="South" or chart.network.meta.region=="mumbai"
+			if site.label.contains("Sea Link") and chart.network.mode==2:playable=false
+		dests.append({"title":site.label,"keywords":site.aliases+" "+site.osm+" "+site.zone,"zone":site.zone,"id":-1,"pos":Vector2(site.x,site.z),"open":playable})
+	num_sites=dests.size()
+	open_sites=0
+	for d in dests:
+		if d.open:open_sites+=1
+	if not chart.network:return
+	if word_mode!=chart.network.mode:
+		roads_cache.clear()
+		word_mode=chart.network.mode
+		for mark:Array in chart.network.meta.bookmarks:
+			var edge:=int(mark[1])
+			if not chart.network.permits(edge)&word_mode or chart.network.flags(edge)&chart.network.COAST:continue
+			var alias:String=chart.network.meta.native.get(str(int(mark[0])),"")
+			roads_cache.append({"title":chart.network.title(edge),"keywords":alias,"zone":"Road","id":-2,"edge":edge,"open":true})
+	dests.append_array(roads_cache)
 
 func open(retain_drive:bool) -> void:
 	chart.prepare(game.course)
@@ -150,8 +173,8 @@ func open(retain_drive:bool) -> void:
 	if live:
 		centre=Guard.xz(game.player.global_position)
 		zoom=.65
-		current=guard.nearest(centre,game.on_return,game.player)
-		start_name=game.course.place_name(game.station)
+		current=guard.nearest(centre,game.on_return,game.player,-game.player.global_basis.z,game.player.global_position.y-game.player.spec.cg_height)
+		start_name=game.course.place_name(game.station) if current.is_empty() else current.area
 		pick_at=centre
 	else:
 		favourite(game.launch_index,false)
@@ -178,7 +201,7 @@ func keys() -> Array:
 func filter_list(reset:=true) -> void:
 	var key:=text_query.to_lower().strip_edges()
 	matches.clear()
-	for i in range(dests.size()):
+	for i in range(num_sites if key.length()<2 else dests.size()):
 		var item:=dests[i]
 		var phrase:String=(item.title+" "+item.keywords).to_lower()
 		if key.is_empty() or phrase.contains(key):matches.append(i)
@@ -213,6 +236,7 @@ func install(item:Dictionary,word:String,i:=-1,focus:=true) -> void:
 	game.launch_back=item.back
 	start_name=word if word!="" else item.area
 	if not live:
+		if guard.city:guard.city.focus(item.transform.origin)
 		game.player.place(item.transform)
 		game.preview_frame()
 		reframe()
@@ -237,7 +261,22 @@ func landmark(index:int) -> void:
 	var dst:=dests[index]
 	searching=false
 	if dst.open:
-		favourite(dst.id)
+		if dst.id>=0:favourite(dst.id)
+		elif dst.id==-2:
+			var edge:=int(dst.edge)
+			var d:float=chart.network.length_of(edge)*.5
+			var choice:=guard.nearest_on(edge,d,game.player)
+			pick_at=Guard.xz(chart.network.sample(edge,d).origin)
+			zoom=maxf(.55,zoom)
+			if choice.is_empty():
+				drop(pick_at)
+				notify_player("Street obstructed   ·   Review nearby lane")
+			else:install(choice,choice.area,index)
+		else:
+			pick_at=dst.pos
+			var selected_place:=guard.nearest(pick_at,game.launch_back,game.player)
+			zoom=clampf(zoom,.423,1.31)
+			install(selected_place,dst.title,index)
 	else:
 		map_only=index
 		centre=dst.pos
@@ -259,7 +298,7 @@ func flip() -> void:
 	if not current.can_flip:
 		notify_player("One-way street")
 		return
-	var candidate:=guard.station(current.metre,not current.back,game.player)
+	var candidate:=guard.reverse(current,game.player)
 	if candidate.is_empty():
 		notify_player("Opposite lane unavailable")
 		return
@@ -468,7 +507,7 @@ func road_labels(ui) -> void:
 		busy.append(Rect2(car_pos-Vector2(51,45),Vector2(102,90)))
 	var order:=[]
 	if map_only>=0:order.append(map_only)
-	for i in range(dests.size()):
+	for i in range(num_sites):
 		if i!=map_only:order.append(i)
 	for i:int in order:
 		var dest:=dests[i]
@@ -606,9 +645,7 @@ func sidebar(ui) -> void:
 	ui.t(85,57,"AFTERGLOW",26,PAPER,true)
 	ui.t(368,54,"INDIA",14,GOLD,false,2)
 	ui.t(34,120,"Mumbai",57,PAPER,true)
-	var count:=0
-	for d in dests:
-		if d.open:count+=1
+	var count:=open_sites
 	ui.t(368,115,"FREE DRIVE" if live else "START MAP",13,MINT,false,2)
 	var entry:=Rect2(36,142,333,43)
 	var writing:bool=searching or ui.focus()=="search"
@@ -618,14 +655,14 @@ func sidebar(ui) -> void:
 	ui.draw_line(Vector2(62,166),Vector2(68,172),SUB,2.,true)
 	var value:=text_query
 	if searching and fmod(ui.elapsed,1.)<.54:value+="|"
-	if value=="" and not searching:value="Search places"
+	if value=="" and not searching:value="Search places or streets"
 	ui.t(78,170,value,17,PAPER if writing or text_query!="" else SUB,false,0,244.)
 	ui.target("search",36,142,327,43)
 	if not text_query.is_empty():
 		ui.t(348,170,"×",23,PAPER,false,1)
 		ui.target("clear",329,142,40,42)
 	else:ui.t(348,169,"/" if not ui.pad else "A",16,GOLD,false,1)
-	var help:="%d PLACES   /   %d STARTS"%[dests.size(),count] if text_query.is_empty() else "%d RESULTS"%matches.size()
+	var help:="%d PLACES   /   %d STARTS"%[num_sites,count] if text_query.is_empty() else "%d RESULTS"%matches.size()
 	ui.t(37,216,help,12,SUB)
 	if matches.size()>ROWS:
 		ui.t(286,216,"%d – %d"%[scroll+1,mini(scroll+ROWS,matches.size())],13,SUB,false,2)

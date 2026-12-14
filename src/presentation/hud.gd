@@ -38,6 +38,13 @@ var pickup := false
 var goal := Vector3.ZERO
 var filming := false
 var mini_zoom:=1.
+var map_centre:=Vector2.INF
+var map_scale:=0.
+var map_roads:Array[Dictionary]=[]
+var traffic_icons:=PackedVector3Array()
+var gps_path:=PackedVector3Array()
+var gps_distance:=-1.
+var gps_name:=""
 var seated:=false
 var fuel_ratio:=-1.
 var redline_rpm:=0.
@@ -145,7 +152,9 @@ func local_map() -> void:
 	var road := Color("#77818b")
 	var centreline := PackedVector2Array()
 	var return_line := PackedVector2Array()
-	if not track.mountain:
+	if track.network_active:
+		city_map(c)
+	elif not track.mountain:
 		var middle := mini_point(track.at(s,-12.9))
 		var delta := (mini_point(track.at(s+5,-12.9))-middle).normalized()
 		var across := Vector2(delta.y,-delta.x)
@@ -164,6 +173,7 @@ func local_map() -> void:
 		for i in range(3):
 			draw_arc(c+Vector2(-15,10),30.+17*i,2.4,5.26,36,Color(.41,.64,.5,.26),1.1,true)
 	for i in range(lo,hi+1):
+		if track.network_active:break
 		var a := mini_point(track.points[i])
 		var b := mini_point(track.points[i]+track.rights[i]*track.other[i])
 		if a.distance_to(c)<radius-3:
@@ -207,12 +217,22 @@ func emblem(at:Vector2) -> void:
 		draw_line(at+Vector2(-size1,5+i*4),at+Vector2(size1,5+i*4),Color(1.,.84,.57,.91-.16*i),2.0,true)
 
 func top() -> void:
-	box(Rect2(28,26,248,64),Color(.025,.046,.079,.76),12.0)
+	var street:String=track.route_name
+	var label := track.place_name(s).to_upper()
+	if track.network_active and track.streets.last_edge>=0:
+		street=track.streets.road
+		label=track.streets.place.to_upper()
+		if street=="Marine Drive":
+			label=track.place_name(s).to_upper() if s<3510. else "GIRGAON CHOWPATTY"
+	var px:=24
+	if street.length()>21:px=19
+	var width:=fonts[0].get_string_size(street,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	var panel_width:=clampf(106.+width,248.,391.)
+	box(Rect2(28,26,panel_width,64),Color(.025,.046,.079,.76),12.0)
 	emblem(Vector2(62,61))
 	draw_line(Vector2(94,39),Vector2(94,77),Color(1,1,1,.24),1.)
 	text(Vector2(110,50),track.city,12,SUN,0,0,false)
-	text(Vector2(109,76),track.route_name,24,BRIGHT,0,0,false)
-	var label := track.place_name(s).to_upper()
+	draw_string(fonts[0],Vector2(109,76),street,HORIZONTAL_ALIGNMENT_LEFT,panel_width-98.,px,BRIGHT)
 	text(Vector2(32,112),label,14,BRIGHT)
 	if wet: text(Vector2(32,134),"LOW GRIP",13,MINT)
 	if timing!="":
@@ -267,3 +287,83 @@ func _draw() -> void:
 		meter()
 		if seated:draw_set_transform(Vector2.ZERO)
 	if diagnostic: debug_draw()
+
+func radar_line(out:PackedVector2Array,a:Vector2,b:Vector2,r:=83.) -> void:
+	# Intersection with the dial, including lines whose endpoints both
+	# lie beyond the bezel. Coordinates here are relative to the car.
+	var ab:=b-a
+	var size:=ab.length_squared()
+	if size<.005:return
+	var mid:=-ab.dot(a)/size
+	var min2:=(a+ab*mid).length_squared()
+	if min2>r*r:return
+	var half:=sqrt(maxf(0.,(r*r-min2)/size))
+	var start:=maxf(0.,mid-half)
+	var end:=minf(1.,mid+half)
+	if start<end:
+		out.append(MAP_C+a+ab*start)
+		out.append(MAP_C+a+ab*end)
+
+func city_map(c:Vector2) -> void:
+	var net=track.streets
+	var p:=car.global_position
+	var origin:=Vector2(p.x,p.z)
+	var reach:=205./mini_zoom
+	if map_centre.distance_squared_to(origin)>29.*29. or mini_zoom!=map_scale:
+		map_centre=origin
+		map_scale=mini_zoom
+		map_roads.clear()
+		for i:int in net.candidates(origin,reach+35.):
+			var other:int=net.opposite(i)
+			if other>=0 and other<i:continue
+			var shape:Vector3=net.projection(i,p,false)
+			if shape.x>(reach+36.)*(reach+36.):continue
+			var points:PackedVector3Array=net.line(i)
+			var path2:=PackedVector2Array()
+			for point in points:path2.append(Vector2(point.x,point.z))
+			map_roads.append({"line":path2,"edge":i,"way":net.way(i),"primary":net.rank_of(i)>=9,"allowed":net.permits(i)})
+	var axis:=Vector2(car.global_basis.z.x,car.global_basis.z.z).normalized()
+	var transform2:=Transform2D(Vector2(axis.y,axis.x),Vector2(-axis.x,axis.y),Vector2.ZERO)
+	var factor:=.43*mini_zoom
+	if p.x<495. and p.x> -1080. and p.z> -3170. and p.z<349. and track.at(s).distance_to(p)<reach+22.:
+		var edge:=mini_point(track.at(s,-12.9))
+		var tangent:=(mini_point(track.at(s+8,-12.9))-edge).normalized()
+		var across:=Vector2(tangent.y,-tangent.x)
+		var water:=PackedVector2Array()
+		for i in range(64):
+			var v:=c+Vector2.from_angle(TAU*i/64.)*87
+			if (v-edge).dot(across)>0:water.append(v)
+		if water.size()>=3:draw_colored_polygon(water,Color("#245468"))
+	var batches:=[PackedVector2Array(),PackedVector2Array(),PackedVector2Array(),PackedVector2Array()]
+	var current:int=net.way(net.last_edge) if net.last_edge>=0 else -1
+	var signals:=PackedVector2Array()
+	for item in map_roads:
+		var cls:=0
+		if int(item.allowed)&net.mode:
+			cls=3 if current==int(item.way) else (2 if item.primary else 1)
+		var list:PackedVector2Array=batches[cls]
+		var pts:PackedVector2Array=item.line
+		var prior:=transform2*(pts[0]-origin)*factor
+		for j in range(1,pts.size()):
+			var q:=transform2*(pts[j]-origin)*factor
+			radar_line(list,prior,q)
+			prior=q
+		if prior.length()<78. and net.flags(item.edge)&net.SIGNAL:
+			signals.append(c+prior)
+	for i in range(4):
+		if not batches[i].is_empty():
+			draw_multiline(batches[i],[Color("#953e45"),Color("#637281"),Color("#94a3ab"),SUN][i],[1.4,2.1,3.3,3.7][i],true)
+	for pt in signals:
+		draw_circle(pt,2.3,INK,true,-1,true)
+		draw_circle(pt,1.48,BRIGHT,true,-1,true)
+	for actor in traffic_icons:
+		var point:=mini_point(actor)
+		if point.distance_to(c)<81.:draw_circle(point,2.13,BRIGHT,true,-1,true)
+	if gps_path.size()>1:
+		var route:=PackedVector2Array()
+		var a:=mini_point(gps_path[0])-c
+		for j in range(1,gps_path.size()):
+			var b:=mini_point(gps_path[j])-c
+			radar_line(route,a,b)
+			a=b
+		if route.size():draw_multiline(route,MINT,3.37,true)

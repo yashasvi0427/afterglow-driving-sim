@@ -205,6 +205,9 @@ func trial_step() -> void:
 		hold_taxi=true
 		hud.mode="FREE DRIVE"
 
+func street_position(_dt:float) -> bool:
+	return false
+
 func _physics_process(dt:float) -> void:
 	elapsed+=dt
 	if motor:
@@ -216,6 +219,8 @@ func _physics_process(dt:float) -> void:
 		trial_step()
 	else:
 		driver.apply(player,dt)
+	chase.rear_view=Input.is_physical_key_pressed(KEY_Q) or (driver.joystick>=0 and Input.is_joy_button_pressed(driver.joystick,JOY_BUTTON_RIGHT_SHOULDER))
+	if street_position(dt):return
 	var near := course.nearest(player.global_position,station)
 	station=near.x
 	lateral=near.y
@@ -235,7 +240,7 @@ func _physics_process(dt:float) -> void:
 		else:
 			hud.challenge=practice.prompt
 			hud.challenge_color=practice.colour
-	var remaining := station if on_return else course.length-station
+	var remaining := station if on_return else (INF if course.network_active else course.length-station)
 	if remaining<90 and not boundary_toast:
 		hud.display("End of section ahead    ·    T    Turn around",4.)
 		boundary_toast=true
@@ -247,4 +252,3 @@ func _physics_process(dt:float) -> void:
 		if flip_time>2.1 or difference>15.: command(KEY_R)
 	else:
 		flip_time=0.
-	chase.rear_view=Input.is_physical_key_pressed(KEY_Q) or (driver.joystick>=0 and Input.is_joy_button_pressed(driver.joystick,JOY_BUTTON_RIGHT_SHOULDER))

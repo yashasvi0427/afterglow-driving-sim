@@ -11,6 +11,13 @@ const Ambience=preload("res://src/v1/ambience.gd")
 const Picker=preload("res://src/v1/picker.gd")
 const Guard=preload("res://src/v1/spawn_guard.gd")
 const Shell=preload("res://src/v1/shell.gd")
+const Borough=preload("res://src/v1/borough.gd")
+const Network=preload("res://src/v1/network.gd")
+var urban:=Borough.new()
+var on_streets:=false
+var side_clock:=0.
+var world_resets:=0
+var last_safe:Dictionary={}
 const TITLE_STATION:=1516.
 const PREFS:="user://mumbai-v1.cfg"
 const NAMES:=["Economy","Balanced","High"]
@@ -52,7 +59,7 @@ var angle_time:=0.
 var launch_index:=0
 var launch_back:=false
 var descent_time:=0.
-var locations:=[["Nariman Point",276.7],["Churchgate",979.5],["Marine Lines",1723.],["Back Bay",3145.],["Girgaon Chowpatty",3828.],["Wankhede Stadium",1532.],["Marine Drive",359.]]
+var locations:=[["Nariman Point",276.7],["Churchgate",979.5],["Marine Lines",2473.],["Back Bay",3145.],["Girgaon Chowpatty",3828.],["Wankhede Stadium",1593.],["Marine Drive",378.]]
 var was_trial:=false
 
 func _init() -> void:
@@ -67,6 +74,11 @@ func _ready() -> void:
 	area.process_mode=PROCESS_MODE_PAUSABLE
 	add_child(area)
 	course=Course.new("marine")
+	area.add_child(urban)
+	if not urban.setup(self,graphics):
+		push_error("Mumbai world data unavailable")
+		get_tree().quit(1)
+		return
 	road=Road.new()
 	area.add_child(road)
 	road.generate(course,graphics)
@@ -135,6 +147,7 @@ func configure_player() -> void:
 	cabin=null
 	beam=null
 	current_record=fleet.selected()
+	urban.streets.mode=Network.MOTO if current_record.kind=="bike" else Network.AUTO
 	fuel_litres=current_record.tank
 	hud.fuel_ratio=1.
 	hud.redline_rpm=0.
@@ -229,6 +242,7 @@ func open_title(first:="start") -> void:
 	player.visible=true
 	player.place(course.spawn(TITLE_STATION,true,2.73,player.spec.cg_height))
 	angle_time=0.
+	urban.focus(player.global_position,true)
 	enter("title",["start","settings","garage","quit"],first)
 	title_frame()
 
@@ -266,6 +280,7 @@ func open_studio(first:="select",reset:=true) -> void:
 func open_city() -> void:
 	staged()
 	player.visible=false
+	urban.focus(course.at(734.),true)
 	enter("city",["city","light","wet"])
 	city_frame()
 
@@ -324,6 +339,8 @@ func position_cab(enabled:bool) -> void:
 		cab_active=false
 
 func spawn(m:float,back:=false,speed_kmh:=0.,extra:=0.,reset_other:=true) -> void:
+	on_streets=false
+	urban.teleport(course.at(m))
 	super.spawn(m,back,speed_kmh,extra,reset_other)
 	position_cab(density>0 or was_trial)
 
@@ -340,7 +357,7 @@ func start_drive(pose:Dictionary={}) -> void:
 	player.visible=true
 	taxi.visible=density>0
 	chase.mode=0
-	spawn(pose.metre,pose.back)
+	move_to(pose)
 	hud.odometer=0.
 	descent_time=0.
 	enter("descent",[])
@@ -369,7 +386,7 @@ func fly_in() -> void:
 	if u>=1.:
 		start_time=0.
 		player.freeze=false
-		taxi.freeze=density==0
+		taxi.freeze=density==0 or not taxi.visible
 		player.rpm=player.spec.idle_rpm
 		chase.snap()
 		chase.current=true
@@ -427,7 +444,7 @@ func adjust(key:String,n:int) -> void:
 					taxi.visible=false
 					taxi.freeze=true
 					taxi.global_position=Vector3(0,-250,0)
-				elif not taxi.visible:
+				elif not taxi.visible and not on_streets:
 					taxi.place(course.spawn(clampf(station+95.*(-1 if on_return else 1),13.,course.length-13.),not on_return,0.,taxi.spec.cg_height))
 					taxi.freeze=false
 					taxi.visible=true
@@ -519,6 +536,7 @@ func back() -> void:
 
 func apply_quality() -> void:
 	hud.economy=quality==0
+	urban.configure(quality,range_level,hud.wet)
 	if cabin:cabin.quality=quality
 	if player is Bike and body:body.quality=quality
 	if not graphics:return
@@ -623,13 +641,7 @@ func command(k:Key) -> void:
 	if page!="drive":return
 	match k:
 		KEY_R,KEY_T:
-			var returning:=on_return if k==KEY_R else not on_return
-			var clear:=picker.guard.station(station,returning,player)
-			if clear.is_empty():
-				hud.display("Road occupied   ·   G    Change location")
-				return
-			spawn(clear.metre,returning,0,0,false)
-			hud.display("Turned around" if k==KEY_T else "Back on the road")
+			restart_at_road(k==KEY_T)
 		KEY_1,KEY_2,KEY_4,KEY_5,KEY_6,KEY_7:
 			if k==KEY_1:spawn(course.start_at)
 			elif k==KEY_2:spawn(course.mark(137188112)+83.,true)
@@ -694,6 +706,7 @@ func _physics_process(dt:float) -> void:
 			chase.delay=.33
 
 func _process(dt:float) -> void:
+	urban.stream()
 	if page=="drive":
 		if cabin:cabin.visible=chase.mode==4 and not chase.rear_view
 		hud.seated=chase.mode in [2,4] and not chase.rear_view
@@ -756,3 +769,90 @@ func preview_frame() -> void:
 	view.fov=47.
 	view.global_position=base*Vector3(-4.53+sin(angle_time*.23)*.64,3.5,6.41)
 	view.look_at(base*Vector3(0,.18,-.62))
+
+func set_wet(on:bool) -> void:
+	super.set_wet(on)
+	urban.configure(quality,range_level,on)
+
+func move_to(item:Dictionary,speed_kmh:=0.,keep_cab:=false) -> void:
+	if item.kind=="marine":
+		spawn(item.metre,item.back,speed_kmh,0.,not keep_cab)
+	else:
+		cancel_test()
+		if is_instance_valid(practice):practice.free()
+		practice=null
+		position_cab(false)
+		driver.reset()
+		driver.still_holding=speed_kmh<.1
+		elapsed=0.
+		last_stop=0.
+		test_peak=0.
+		hits=0
+		challenge=0
+		hud.pickup=false
+		hud.mode="FREE DRIVE"
+		hud.challenge=""
+		hud.challenge_color=hud.SUN
+		hud.temporary=0.
+		boundary_toast=false
+		station=0.
+		lateral=0.
+		on_return=bool(item.back)
+		flip_time=0.
+		on_streets=true
+		urban.teleport(item.transform.origin)
+		player.place(item.transform,speed_kmh/3.6)
+		if driver.still_holding:player.controls(0,1,0)
+		if chase.target:chase.snap()
+		recovered.emit(station,on_return)
+	urban.tick(.0)
+	last_safe=item.duplicate()
+	side_clock=0.
+
+func restart_at_road(reverse_heading:bool) -> void:
+	var guard:=picker.guard
+	var clear:Dictionary={}
+	if on_streets or not urban.near_coast:
+		clear=guard.nearest(Guard.xz(player.global_position),on_return,player,-player.global_basis.z,player.global_position.y-player.spec.cg_height)
+		if clear.is_empty() and not last_safe.is_empty() and guard.recheck(last_safe,player):clear=last_safe
+		if not clear.is_empty() and reverse_heading:
+			if not clear.can_flip:
+				hud.display("One way   ·   Use G to choose another road")
+				return
+			clear=guard.reverse(clear,player)
+	else:clear=guard.station(station,not on_return if reverse_heading else on_return,player)
+	if clear.is_empty():
+		hud.display("Road occupied   ·   G    Change location")
+		return
+	world_resets+=1
+	move_to(clear,0.,true)
+	hud.display("Turned around" if reverse_heading else "Back on the road")
+
+func street_position(dt:float) -> bool:
+	urban.tick(dt)
+	if not urban.near_coast and challenge==0 and not practice:
+		on_streets=true
+		side_clock+=dt
+		hud.odometer+=player.speed*dt
+		var local:=urban.sampled
+		if not local.is_empty():
+			lateral=local.side
+			station=local.d
+			var edge:=int(local.edge)
+			on_return=urban.streets.opposite(edge)>=0 and edge>urban.streets.opposite(edge)
+		hud.s=station
+		hud.lateral=lateral
+		var floor_error:=absf(player.global_position.y)>24.
+		var stranded:=local.is_empty() or (local.distance>31.)
+		if player.global_basis.y.y<.17 or floor_error or stranded:
+			flip_time+=dt
+			if flip_time>2.5 or floor_error:
+				command(KEY_R)
+				flip_time=0.
+		else:flip_time=0.
+		return true
+	if on_streets:
+		station=course.nearest(player.global_position).x
+		on_streets=false
+		side_clock=0.
+	return false

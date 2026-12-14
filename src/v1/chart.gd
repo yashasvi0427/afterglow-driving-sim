@@ -10,6 +10,8 @@ const TONES:=[Color("#273b49"),Color("#123342"),Color("#6d6455"),Color("#254944"
 const LOD:=[0.,0.,0.,.032,.196,0.,.185,.048,.022,.014,.0,.0]
 const STROKE:=[0.,0.,0.,0.,0.,1.85,3.,4.37,5.53,5.83,6.31,7.42]
 const MIN_WIDTH:=[.0,.0,.0,.0,.0,1.36,.88,.95,1.015,.91,1.26,1.64]
+var network
+var legal:Array[Dictionary]=[]
 var metadata:Dictionary
 var groups:Array[Dictionary]=[]
 var places:Array=[]
@@ -68,6 +70,9 @@ func prepare(course) -> void:
 	ground_bounds=Rect2(b[0],b[1],b[2]-b[0],b[3]-b[1])
 	places=metadata.places
 	groups=read_groups("res://data/mumbai/chart.bin")
+	if course.network_active:
+		network=course.streets
+		legal=read_groups("res://data/mumbai/legal.bin")
 	var max_vertices:=0
 	for part in groups:
 		var num:int=part.points.size()
@@ -110,7 +115,19 @@ func background(c:Control,rect:Rect2,origin:Vector2,zoom:float) -> void:
 
 func corridor(c:Control,origin:Vector2,zoom:float,tone:Color) -> void:
 	c.draw_set_transform(origin,0.,Vector2.ONE*zoom)
-	var offset:=maxf(4.3/zoom,8.05)
+	if network:
+		var view:=Rect2((Vector2(405,0)-origin)/zoom,Vector2(875,720)/zoom).grow(32.)
+		for part in legal:
+			if not part.bounds.intersects(view,true):continue
+			var tag:int=part.style
+			if tag>=24 and network.mode!=2 or tag>=12 and tag<24 and network.mode!=1:continue
+			var cls:=tag%12
+			if zoom<[.214,.111,.048,.023,.0,.0][cls-6]:continue
+			var paint:=Color("#efaa5f") if cls>=9 else Color("#c98b5d")
+			if cls<8:paint=Color("#bf8054")
+			var w:=maxf((.935 if cls<9 else 1.52)/zoom,STROKE[cls])
+			c.draw_multiline(part.points,paint,w,zoom>.092)
+	var offset:=maxf(3.18/zoom,8.05)
 	for street in [active_a,active_b]:
 		c.draw_polyline(street,Color("#182934"),offset+3.8/zoom,true)
 	for street in [active_a,active_b]:
