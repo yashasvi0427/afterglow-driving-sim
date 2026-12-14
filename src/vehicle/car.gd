@@ -170,14 +170,29 @@ func _read_impacts(state: PhysicsDirectBodyState3D) -> void:
 	var strongest := 0.0
 	var p := Vector3.ZERO
 	var obj: Object = null
+	# A bumper makes a manifold of simultaneous contacts. Report the resultant
+	# vector per other body and its impulse-weighted centre, not one corner of it.
+	var manifolds := {}
 	for i in range(contact_count):
-		var impulse := state.get_contact_impulse(i).length()
-		if impulse > strongest:
-			strongest = impulse
-			p = state.get_contact_local_position(i)
-			obj = state.get_contact_collider_object(i)
-		if state.get_contact_collider_object(i) is RigidBody3D:
-			car_contacts += 1
+		var other := state.get_contact_collider_object(i)
+		if other is RigidBody3D: car_contacts += 1
+		var impulse := state.get_contact_impulse(i)
+		var amount := impulse.length()
+		if amount < .0001: continue
+		if not manifolds.has(other):
+			manifolds[other] = [Vector3.ZERO,Vector3.ZERO,0.]
+		var entry:Array = manifolds[other]
+		# Godot reports the local body's contact point in world coordinates.
+		entry[0] += impulse
+		entry[1] += state.get_contact_local_position(i) * amount
+		entry[2] += amount
+	for other in manifolds:
+		var entry:Array = manifolds[other]
+		var magnitude:float = entry[0].length()
+		if magnitude > strongest:
+			strongest = magnitude
+			p = entry[1] / entry[2]
+			obj = other
 	cooldown = maxf(0.0, cooldown - state.step)
 	if strongest > 50.0:
 		var local := state.transform.affine_inverse() * p
