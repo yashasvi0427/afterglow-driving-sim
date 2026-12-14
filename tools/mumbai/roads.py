@@ -153,6 +153,7 @@ def flags(g,group,idx):
     rank=zlayer(t)
     bits=0
     if w in g.marine_ids:bits|=COAST
+    elif g.region=='mumbai' and w==1308981121:bits|=UP
     elif rank:bits|=UP if rank>0 else DOWN
     if len(g.part_edges[group])==1:bits|=SPLIT
     if short_name(t):bits|=MARKED
@@ -169,6 +170,10 @@ def lanes(g,w):
     # in this merge. The original surveyed axis is never shifted.
     if w==22852916:half,n=1.937,1
     if w==1078682564:half,n=3.55,2
+    # Estimated usable pavement excluding the shoulder next to the
+    # parallel service roads at Marine Lines and the Godrej approach.
+    if g.region=='mumbai' and w==1308981121:half,n=2.36,1
+    if g.region=='mumbai' and w==1251973960:half,n=3.25,2
     # Exclude painted lane estimates that would make each lane implausibly
     # narrow. A single narrow two-way road uses a shared centre with a small
     # bias to the left when there is room.
@@ -186,9 +191,10 @@ def blocks(g):
         if len(points)<2:raise RuntimeError(f"Zero points {group} {g.parts[group]}")
         traces[group]=points
     if g.region=="mumbai":
-        from deck_fit import fit,sea_link_transitions
+        from deck_fit import fit,sea_link_transitions,marine_lines_east
         fit(g,traces,lanes)
         sea_link_transitions(g,traces)
+        marine_lines_east(g,traces)
     return traces
 
 

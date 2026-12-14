@@ -212,3 +212,39 @@ def sea_link_transitions(g,traces):
         xyz[:,1]=p[0,1]*.5*(1.+np.cos(np.clip((run-first)/span,0.,1.)*np.pi))
         traces[k]=np.round(xyz[::-1] if flip else xyz,5)
         print('BANDRA_CURVE',g.parts[k][0],round(first,1),round(last,1),flush=True)
+
+def marine_lines_east(g,traces):
+    """Model the western turn above the Coastal Road slip lane.
+
+    OSM 107607550 begins just 38 m from the under-crossing. Its preceding
+    one-way approach 1308981121 is part of the flyover by name but carries
+    no height. Continue the gradient along that approach. If a snapshot
+    splits it again, require a fresh review. No axis or permission changes.
+    """
+    ids=(1308981121,107607550)
+    groups=[k for k in traces if g.parts[k][0] in ids]
+    if not groups:return
+    assert len(groups)==2
+    for k in groups:
+        way,seq,_=g.parts[k]
+        axis=traces[k]
+        inbound=way==ids[0]
+        flip=(seq[-1] if inbound else seq[0])!=486320481
+        if flip:axis=axis[::-1]
+        assert (seq[0 if flip else -1] if inbound else seq[-1 if flip else 0])==486320481
+        d,xyz,corner=stations(axis,2.4)
+        # East rise has an 18 m flat lead-in. The western descent joins
+        # at the original elevation after a pair of parabolic transitions.
+        h=4.68
+        if inbound:
+            xyz[:,1]=h*.5*(1.-np.cos(np.pi*np.clip((d-18.)/(d[-1]-18.),0.,1.)))
+        else:
+            r=16.
+            span=80.
+            z=np.clip(d[-1]-d-7.,0.,span)
+            linear=np.where(z<r,z*z/(2.*r),z-.5*r)
+            distance=np.where(z>span-r,span-r-(span-z)**2/(2.*r),linear)
+            xyz[:,1]=h*distance/(span-r)
+        fitted=compact(d,xyz,corner)
+        traces[k]=np.round(fitted[::-1] if flip else fitted,5)
+    print("MARINE_LINES",ids,h,flush=True)

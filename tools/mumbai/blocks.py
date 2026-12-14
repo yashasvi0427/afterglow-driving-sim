@@ -368,6 +368,11 @@ class District:
                     mid=point+unit*(half+rng.uniform(3.37,6.89))
                     feature=point+unit*(half+1.48)
                     spot=Point(feature)
+                    # The owner is the midpoint of the segment. A long
+                    # segment can place its far-end trees hundreds of
+                    # metres beyond this tile's local clearance polygon.
+                    # Always consult the city index at the actual site.
+                    if not tile.frame.contains(spot) and self.surface.tree.query(spot,predicate='dwithin',distance=.94).size:continue
                     if kind>=7 and self.s.sea.contains(spot) and not clear.intersects(spot) and not self.structures.tree.query(spot,predicate='intersects').size:
                         # Trees and poles share the pavement, with a quiet
                         # interval at each turn. The nearest building gets

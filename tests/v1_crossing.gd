@@ -91,6 +91,11 @@ func drive(id:int,north:bool) -> void:
 	var actual:=PackedInt32Array()
 	var passed:={}
 	var missing:=0
+	var owned:={}
+	var adjacent_ticks:=0
+	var layer:=car.get_world_3d().direct_space_state
+	var probe:=PhysicsRayQueryParameters3D.new()
+	probe.collision_mask=1
 	while step<120*212 and not pilot.finished:
 		await physics_frame
 		pilot.update(1./120.)
@@ -107,7 +112,20 @@ func drive(id:int,north:bool) -> void:
 		var p:=car.global_position
 		var tile:=net.cell(net.xz(p))
 		passed[tile]=true
-		if not game.urban.cells.has(tile):missing+=1
+		# A 146 m strip can cross a cell boundary. Its actual owner is
+		# the midpoint's tile. Cast through the live deck and verify that
+		# owner remains in the active cache throughout the crossing.
+		probe.from=p+Vector3.UP*.38
+		probe.to=p-Vector3.UP*1.25
+		var result:=layer.intersect_ray(probe)
+		if result.is_empty():missing+=1
+		else:
+			var section:Node=result.collider.get_parent()
+			var key:Vector2i=section.get_meta(&"cell",Vector2i(-400,-400))
+			if game.urban.cells.get(key)!=section or (key-tile).length_squared()>2:missing+=1
+			if key!=tile:adjacent_ticks+=1
+			owned[key]=true
+		if game.urban.atlas.sections.has(tile) and not game.urban.cells.has(tile):missing+=1
 		lo=minf(lo,p.y)
 		hi=maxf(hi,p.y)
 		var at:=net.last_edge
@@ -123,7 +141,7 @@ func drive(id:int,north:bool) -> void:
 	var record:={"vehicle":name1,"way":way,"planned_m":pilot.route.length,"travel_m":pilot.distance,"route_m":pilot.cursor,"seconds":step/120.,
 		"max_offset_m":pilot.peak,"peak_kmh":high,"end_kmh":car.speed*3.6,"impacts":strikes,"missing_tyre_ticks":loss,
 		"height_range_m":hi-lo,"out_of_area_ticks":unlabelled,"active_edges":Array(actual),"resets":game.world_resets-base,
-		"crossed_tiles":passed.size(),"missing_ticks":missing,"loaded":game.urban.loaded-base_cells,"evicted":game.urban.dropped-base_stream,"wall_s":elapsed}
+		"crossed_tiles":passed.size(),"deck_owners":owned.size(),"adjacent_ticks":adjacent_ticks,"missing_ticks":missing,"loaded":game.urban.loaded-base_cells,"evicted":game.urban.dropped-base_stream,"wall_s":elapsed}
 	trials.append(record)
 	print("BRIDGE_DRIVE ",JSON.stringify(record))
 	test(pilot.finished and pilot.cursor>pilot.route.length-2.,name1+" complete")
@@ -134,5 +152,5 @@ func drive(id:int,north:bool) -> void:
 	test(unlabelled<25,name1+" street")
 	# Water cells need no assets. Validate every occupied cell and count
 	# evictions against the actual route, allowing for the retained ring.
-	test(passed.size()>=12 and missing==0,name1+" continuous tiles")
+	test(passed.size()>=12 and owned.size()>=10 and missing==0,name1+" continuous tiles")
 	test(game.urban.dropped-base_stream>=passed.size()-5 and game.urban.loaded>base_cells and game.urban.faults==0,name1+" streaming")
