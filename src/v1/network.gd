@@ -107,7 +107,7 @@ func area_at(p:Vector2) -> String:
 	var label:="Mumbai"
 	for row:Array in areas:
 		var q:Vector2=row[0]
-		var d:float=p.distance_squared_to(q)*row[3]
+		var d:float=p.distance_squared_to(q)*row[2]
 		if d<dist:
 			dist=d
 			label=row[1]

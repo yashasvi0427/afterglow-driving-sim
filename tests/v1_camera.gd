@@ -33,6 +33,7 @@ func run() -> void:
 		"collection":await collection()
 		"stills-bikes":await show_bikes()
 		"stills-map":await map_stills()
+		"stills-network":await road_stills()
 		"mapping":await map_movie()
 		"bikes":await bikes()
 		_:
@@ -338,3 +339,64 @@ func map_movie() -> void:
 	await wait_frames(78)
 	print("TAKE ",game.page," ",game.station," ",game.player.speed*3.6," ",game.player.impact_peak)
 	if game.page!="drive" or game.player.speed<6. or game.player.impact_peak>1200.:flags+=1
+
+func landmark_id(title:String) -> int:
+	for i in range(game.picker.num_sites):
+		if game.picker.dests[i].title==title:return i
+	flags+=1
+	return -1
+
+func select_point(title:String,angle:=0,drive:=true) -> bool:
+	if game.page!="locations":game.open_locations()
+	game.picker.landmark(landmark_id(title))
+	var pose:=game.picker.current
+	if pose.is_empty() or game.picker.map_only>=0:
+		flags+=1
+		print("MISSED ",title)
+		return false
+	if angle>0 and pose.can_flip:game.picker.flip()
+	pose=game.picker.current
+	print("POSITION ",title," ",pose.street," ",pose.point," ",pose.heading," shift=",pose.moved," edge=",pose.get("edge",-1))
+	if drive:
+		game.action("begin")
+		game.descent_time=2.51
+		game.fly_in()
+		game.hud.run_age=11.
+		await wait_frames(3)
+	return true
+
+func road_stills() -> void:
+	await shot("01-Coast")
+	game.action("start")
+	game.action("car")
+	game.change_model(3)
+	game.action("select")
+	game.action("city")
+	await wait_frames(2)
+	await shot("02-Districts")
+	await select_point("Gateway of India",0,false)
+	await shot("03-Apollo")
+	game.picker.zoom=.922
+	game.picker.invalidate()
+	await shot("04-Road-choice")
+	game.action("begin")
+	game.descent_time=.764
+	game.fly_in()
+	await shot("05-Overhead")
+	game.descent_time=2.54
+	game.fly_in()
+	game.hud.run_age=11.
+	await wait_frames(4)
+	await shot("06-Gateway")
+	var num:=7
+	for place in ["Fort","Kala Ghoda","Colaba","CSMT","Oval Maidan","Girgaon Chowpatty","Marine Lines","Churchgate"]:
+		if not await select_point(place,0):continue
+		await shot("%02d-%s"%[num,place.replace(" ","-")])
+		num+=1
+	game.open_locations()
+	game.picker.drop(Vector2(520.,-677.))
+	game.action("begin")
+	game.descent_time=.823
+	game.fly_in()
+	await shot("15-Side-street")
+	print("STREAMED ",JSON.stringify(game.urban.measurements()))

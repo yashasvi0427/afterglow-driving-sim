@@ -30,6 +30,8 @@ func run() -> void:
 		printerr("FAIL index")
 		quit(1)
 		return
+	expect(net.area_at(Vector2(269.23,60.99))=="Nariman Point","area at Nariman Point")
+	expect(net.area_at(Vector2(1426.,628.)).length()>1,"neighbourhood near Apollo Bunder")
 	expect(net.count>8000 and net.meta.names.size()>700,"South graph")
 	expect(net.meta.source.sha256==route.info.sha256,"projection source")
 	expect(net.inland.size()>12 and net.coast_ranges.size()>9 and net.seaward.size()>1,"portal groups")
