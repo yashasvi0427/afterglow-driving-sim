@@ -53,7 +53,20 @@ func configure(row:Dictionary) -> void:
 	wheels.append(Tyre.new(spec,2))
 	var dim:=spec.dimensions
 	var bottom:=spec.clearance-spec.cg_height
-	_box("Engine cradle",Vector3(0,bottom+.226,.04),Vector3(.318,.452,spec.wheel_base()-.354))
+	# Cast sump narrows below the crankcase. A square lower corner would
+	# become a third contact at normal sports-bike lean and unload both tyres.
+	var cases:=PackedVector3Array()
+	for side:float in [-1.,1.]:
+		for z:float in [-spec.front_arm+.20,spec.rear_arm-.171]:
+			cases.append(Vector3(.067*side,bottom,z))
+			cases.append(Vector3(.163*side,bottom+.138,z))
+			cases.append(Vector3(.163*side,bottom+.451,z))
+	var engine:=CollisionShape3D.new()
+	var casting:=ConvexPolygonShape3D.new()
+	casting.points=cases
+	engine.shape=casting
+	engine.name="Engine cradle"
+	add_child(engine)
 	_box("Tank",Vector3(0,.841-spec.cg_height,-.175),Vector3(.376,.248,.51))
 	_box("Front wheel core",Vector3(0,spec.wheel_radius+.093-spec.cg_height,-spec.front_arm),Vector3(.116,spec.wheel_radius*.82,2.*(dim.z-spec.front_arm-.009)))
 	_box("Rear wheel core",Vector3(0,spec.wheel_radius+.098-spec.cg_height,spec.rear_arm),Vector3(spec.tyre_half_width*1.72,spec.wheel_radius*.86,2.*(dim.w-spec.rear_arm-.014)))
