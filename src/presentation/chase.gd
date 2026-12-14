@@ -20,6 +20,7 @@ var fixed_pose := Transform3D.IDENTITY
 var fixed_fov := 52.0
 var zoom := 1.0
 var after_placement:=0
+var short_boom:=false
 
 func bind(car:Car) -> void:
 	target = car
@@ -105,6 +106,10 @@ func tick(delta:float, instant:=false) -> void:
 	var boom := [6.59,5.28,0.0,8.29]
 	var heights := [2.18,1.29,0.0,3.61]
 	var lenses := [56.,52.,69.,59.]
+	if short_boom:
+		boom=[4.83,3.42,0.,7.01]
+		heights=[1.877,1.061,0.,3.21]
+		lenses=[52.,49.,78.,59.]
 	var away := arm.rotated(up,orbit+(PI if rear_view else 0.0))
 	var fov_goal:float = lenses[mode]+blend*5.8
 	fov = lerpf(fov,fov_goal,settled)

@@ -15,6 +15,7 @@ func _init() -> void:
 func setup(chassis:Car,head:Vector3,motorcycle:bool) -> void:
 	eye=head
 	bike=motorcycle
+	short_boom=bike
 	mode_labels[2]="Handlebar" if bike else "Bonnet"
 	mode_labels[4]="Rider view" if bike else "Cockpit"
 	mode=0
@@ -24,6 +25,7 @@ func setup(chassis:Car,head:Vector3,motorcycle:bool) -> void:
 func tick(dt:float,instant:=false) -> void:
 	if not is_instance_valid(target):return
 	near=.033 if mode==4 or mode==2 else .084
+	set_cull_mask_value(3,not bike or mode not in [2,4] or rear_view)
 	set_cull_mask_value(2,mode!=4 or rear_view or bike)
 	if mode<2 or mode==3:
 		super.tick(dt,instant)
@@ -84,5 +86,5 @@ func tick(dt:float,instant:=false) -> void:
 	var h:=clampf(orbit,-1.194,1.194)
 	var dir:=forward.rotated(cf.y,h)
 	var y:=up.lerp(Y,.435 if bike else .079).normalized()
-	var pitch:=.158 if not bike else (.196 if mode==2 else .133)
+	var pitch:=.158 if not bike else (.232 if mode==2 else .191)
 	look_at(global_position+dir-y*(pitch+elevation*.093),y)

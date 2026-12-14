@@ -133,6 +133,7 @@ func handle(event:InputEvent) -> bool:
 					KEY_L:app.action("lamp")
 					KEY_Z:app.studio.home()
 					KEY_X:app.action("compare")
+					KEY_U:if app.fleet.filter_kind=="bike":app.action("rider")
 					KEY_P:app.adjust("colour",1)
 	return true
 
@@ -263,6 +264,26 @@ func stamp(x:float,y:float,header:String,body:String,w:=108.) -> void:
 	t(x,y,header,13,SUB)
 	t(x,y+35,body,32,PAPER,true,0,w)
 
+func categories() -> void:
+	rail("Choose a ride","FREE DRIVE      /      GARAGE",546.)
+	var bikes:int=app.fleet.entries("bike").size()
+	var cars:int=app.fleet.entries("car").size()
+	for i in range(2):
+		var kind:="bike" if i==1 else "car"
+		var selected:=focus()==kind
+		var y:=265.+139.*i
+		if selected:
+			shade(56,y,361,113,Color(.99,.77,.4,.18),Color(.99,.77,.4,.03))
+			fill(56,y,3,113,GOLD)
+			arrow(381,y+56,GOLD,1.,10.)
+		else:rule(56,y,354)
+		t(79,y+52,"Motorcycles" if i==1 else "Cars",42,GOLD if selected else PAPER,true)
+		t(80,y+86,"%02d models   ·   125 to 900 cc"%bikes if i==1 else "%02d models   ·   Classic to V8"%cars,16,SUB)
+		target(kind,55,y,361,119)
+	t(56,663,"D-pad    Browse       A    Select" if pad else "↑  ↓    Browse        Enter    Select",15,PAPER)
+	t(1226,642,app.fleet.selected().name,41,PAPER,true,2)
+	t(1226,675,"C U R R E N T   R I D E",13,GOLD,false,2)
+
 func showroom() -> void:
 	var spec:Dictionary=app.fleet.selected()
 	var many:bool=app.fleet.entries(spec.kind).size()>1
@@ -272,7 +293,7 @@ func showroom() -> void:
 	rule(56,242,340)
 	stamp(56,273,"POWER","%d hp"%spec.hp)
 	stamp(178,273,"TORQUE","%d Nm"%spec.nm)
-	stamp(299,273,"MASS","%d kg"%spec.kg,104)
+	stamp(299,273,"WITH RIDER" if spec.kind=="bike" else "MASS","%d kg"%spec.kg,104)
 	stamp(56,345,"0 – 100 KM/H","%.1f s"%spec.sprint)
 	stamp(178,345,"TOP SPEED","%d km/h"%spec.vmax,115)
 	stamp(313,345,"DRIVE",spec.layout,82)
@@ -306,6 +327,8 @@ func showroom() -> void:
 		chip("compare",1045,612,174,"Compare specs")
 	t(495,661,"Right stick    Orbit      Triggers    Zoom      LB / RB    Model" if pad else "Drag    Orbit      Scroll    Zoom      Z    Recenter"+("      [  ]    Model" if many else ""),16,PAPER)
 	t(495,690,"X    Lamps      Y    Rev      A    Select" if pad else "L    Lamps      R    Rev      P    Paint      Enter    Select",14,SUB)
+	if spec.kind=="bike":
+		chip("rider",1045,665,174,("Rider" if pad else "U   Rider")+"  ·  "+("On" if app.display_rider else "Off"),app.display_rider)
 	if app.rev_time>0.:
 		var level:float=app.player.rpm/app.player.spec.redline
 		fill(952,572,262,3,HAIR)
@@ -337,6 +360,7 @@ func compare() -> void:
 		for j in range(vals.size()):t(x,287+j*39,vals[j],16 if all.size()>5 else 18,PAPER,false,0,w-18)
 		target(key,x-13,189,w-12,469)
 	t(56,690,"←  →    Choose a vehicle        Enter    Inspect in garage",16,GOLD)
+	if app.fleet.filter_kind=="bike":t(1220,690,"Mass includes a 72 kg rider",15,SUB,false,2)
 
 func cities() -> void:
 	rail("Mumbai","FREE DRIVE      /      INDIA")
@@ -369,7 +393,7 @@ func preferences() -> void:
 	var i:=0
 	for key in actions:
 		var part:Array=app.setting(key)
-		item(key,part[0],217+i*47,part[1],449.,44.)
+		item(key,part[0],216+i*44,part[1],449.,42.)
 		i+=1
 	t(56,693,"←  →    Adjust        Esc    Return",15,SUB)
 
@@ -379,7 +403,7 @@ func controls() -> void:
 	back_btn()
 	t(55,161,"Behind the wheel",59,PAPER,true)
 	var keys:=[
-		["Accelerate","W  /  ↑","RT"],["Brake, hold to reverse","S  /  ↓","LT"],["Steer","A   D  /  ←  →","Left stick"],["Handbrake","Space","A"],
+		["Accelerate","W  /  ↑","RT"],["Brake, hold to reverse","S  /  ↓","LT"],["Steer","A   D  /  ←  →","Left stick"],["Handbrake / rear pedal","Space","A"],
 		["Cycle camera","C","X"],["Look behind","Hold Q","Hold RB"],["Orbit, zoom","Drag, scroll","Right stick"],
 		["Reset vehicle","R","Y"],["Turn around","T","B"],["Hide instruments","H","D-pad down"],["Light switch","L","D-pad right"],
 		["Change grip","V","Settings"],["Graphics preset","P","Settings"],["Pause, garage, location","Esc","Menu"]]
@@ -394,7 +418,8 @@ func controls() -> void:
 		t(x+257,y,keys[i][1],17,SUB)
 		t(x+412,y,keys[i][2],17,MINT)
 		rule(x,y+13,555.)
-	t(56,602,"Driver tests     4    Contact      5    Braking      6    Kerb      7    Stop practice      B    Frame sample      F3    Telemetry",17,SUB)
+	t(56,578,"Bike front brake     Shift  /  LB         Combined brakes     S  /  LT         Bike assists     Settings",16,GOLD)
+	t(56,609,"Driver tests     4    Contact      5    Braking      6    Kerb      7    Stop practice      B    Frame sample      F3    Telemetry",17,SUB)
 	chip("back",55,642,156,"Return")
 	t(1225,671,"© OpenStreetMap contributors    /    ODbL 1.0",14,SUB,false,2)
 
@@ -409,6 +434,7 @@ func _draw() -> void:
 	hits.clear()
 	match app.page:
 		"title":titles()
+		"kind":categories()
 		"studio":showroom()
 		"city":cities()
 		"locations":starts()

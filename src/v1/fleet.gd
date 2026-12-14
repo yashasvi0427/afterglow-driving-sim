@@ -3,6 +3,7 @@ extends RefCounted
 ## estimates. Measured simulation results are reported separately by the tests.
 const Car=preload("res://src/vehicle/car.gd")
 const Motorcycle=preload("res://src/vehicle/motorcycle.gd")
+const CycleArt=preload("res://src/v1/cycle_art.gd")
 const Coach=preload("res://src/v1/coach.gd")
 const Hatch=preload("res://src/vehicle/hatch_art.gd")
 var records:Array=[]
@@ -44,6 +45,10 @@ func create_vehicle() -> Car:
 	return chassis
 
 func body(car:Car) -> Node3D:
+	if car is Motorcycle:
+		var motorcycle:=CycleArt.new()
+		motorcycle.attach(car as Motorcycle)
+		return motorcycle
 	var model:Hatch
 	if selected().id=="kiran":model=Hatch.new()
 	else:

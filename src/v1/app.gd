@@ -4,6 +4,7 @@ extends "res://src/game/session.gd"
 const DriveCam=preload("res://src/v1/camera.gd")
 const Cabin=preload("res://src/v1/cockpit.gd")
 const Fleet=preload("res://src/v1/fleet.gd")
+const Bike=preload("res://src/vehicle/motorcycle.gd")
 const Studio=preload("res://src/v1/studio.gd")
 const TrafficArt=preload("res://src/v1/traffic_art.gd")
 const Ambience=preload("res://src/v1/ambience.gd")
@@ -36,6 +37,9 @@ var range_level:=1
 var day:=false
 var headlights:=true
 var assists:=true
+var display_rider:=false
+var choice:={"car":0,"bike":7}
+var alerted:=false
 var volume:=8
 var rev_time:=0.
 var start_time:=0.
@@ -128,7 +132,9 @@ func configure_player() -> void:
 	fuel_litres=current_record.tank
 	hud.fuel_ratio=1.
 	hud.redline_rpm=0.
+	choice[current_record.kind]=fleet.index
 	player=fleet.create_vehicle()
+	if player is Bike:(player as Bike).assist=assists
 	player.process_mode=PROCESS_MODE_PAUSABLE
 	player.name=fleet.selected().id
 	player.freeze=true
@@ -141,6 +147,8 @@ func configure_player() -> void:
 		beam.name="Dipped beam"
 		player.add_child(beam)
 		beam.position=Vector3(0,.16,-player.spec.dimensions.z-.045)
+		if player is Bike:
+			beam.position.y=current_record.cycle.bar-.052-player.spec.cg_height
 		beam.rotation.x=-.115
 		beam.spot_angle=31.
 		beam.spot_range=26.
@@ -163,6 +171,9 @@ func configure_player() -> void:
 		dash.paint(fleet.paint())
 		for m in body.find_children("*","VisualInstance3D",true,false):
 			m.layers=2
+	if player is Bike:
+		head=Vector3(0,current_record.cycle.seat+.603-player.spec.cg_height,.142)
+		if current_record.cycle.style in ["sport","super"]:head.z=.083
 	hud.redline_rpm=player.spec.redline
 	(chase as DriveCam).setup(player,head,current_record.kind=="bike")
 	apply_quality()
@@ -192,8 +203,10 @@ func staged() -> void:
 
 func enter(next:String,keys:Array,first:="") -> void:
 	page=next
+	if player is Bike and body:
+		body.show_rider=display_rider if page in ["studio","compare"] else true
 	studio.visible=page=="studio" or page=="compare"
-	traffic.visible=(page in ["title","settings","controls"]) and not paused_game
+	traffic.visible=(page in ["title","settings","controls","kind"]) and not paused_game
 	hud.visible=page=="drive"
 	if cabin:cabin.visible=(page=="drive" or paused_game) and chase.mode==4 and not chase.rear_view
 	shell.visible=not hud.visible
@@ -212,6 +225,21 @@ func open_title(first:="start") -> void:
 	enter("title",["start","settings","garage","quit"],first)
 	title_frame()
 
+func open_kind() -> void:
+	open_title()
+	enter("kind",["car","bike"],fleet.filter_kind)
+
+func pick_kind(kind:String) -> void:
+	var entries:=fleet.entries(kind)
+	var selected:int=choice.get(kind,-1)
+	if not entries.has(selected):selected=entries[0]
+	if selected!=fleet.index:
+		fleet.index=selected
+		fleet.filter_kind=kind
+		configure_player()
+		write_options()
+	open_studio()
+
 func open_studio(first:="select",reset:=true) -> void:
 	staged()
 	player.visible=true
@@ -222,6 +250,7 @@ func open_studio(first:="select",reset:=true) -> void:
 	if fleet.entries(fleet.filter_kind).size()>1:
 		options.insert(1,"model")
 		options.append("compare")
+	if player is Bike:options.append("rider")
 	enter("studio",options,first)
 	studio.frame(view,0.,fleet.filter_kind=="bike",fleet.index>0 and fleet.filter_kind=="car")
 	start_time=1.13
@@ -336,7 +365,7 @@ func resume() -> void:
 	enter("drive",[])
 
 func open_settings() -> void:
-	var options:=["quality","range","density","light","wet","sound","volume","fullscreen","controls"]
+	var options:=["quality","range","density","light","wet","assists","sound","volume","fullscreen","controls"]
 	enter("settings",options)
 
 func setting(key:String) -> Array:
@@ -346,6 +375,7 @@ func setting(key:String) -> Array:
 		"density":return ["Traffic",["Off","Light","Regular","Busy"][density]]
 		"light":return ["Lighting","Day" if day else "Sunset"]
 		"wet":return ["Road surface","Wet" if hud.wet else "Dry"]
+		"assists":return ["Bike assists","On" if assists else "Off"]
 		"sound":return ["Sound","Off" if hud.muted else "On"]
 		"volume":return ["Master volume","%d%%"%(volume*10)]
 		"fullscreen":return ["Display","Full screen" if full() else "Windowed"]
@@ -379,6 +409,12 @@ func adjust(key:String,n:int) -> void:
 		"light":
 			day=not day
 			twilight()
+		"assists":
+			assists=not assists
+			if player is Bike:(player as Bike).assist=assists
+		"rider":
+			display_rider=not display_rider
+			if player is Bike and body:body.show_rider=display_rider
 		"wet":set_wet(not hud.wet)
 		"sound":
 			hud.muted=not hud.muted
@@ -410,7 +446,8 @@ func action(key:String) -> void:
 		change_model(int(key.get_slice(":",1)),"select")
 		return
 	match key:
-		"start","garage":open_studio()
+		"start","garage":open_kind()
+		"car","bike":pick_kind(key)
 		"select":open_city()
 		"city","relocate":
 			from_locations=page
@@ -437,7 +474,8 @@ func action(key:String) -> void:
 func back() -> void:
 	match page:
 		"title":shell.pick("quit")
-		"studio":open_title("garage")
+		"studio":open_kind()
+		"kind":open_title("garage")
 		"compare":open_studio("compare",false)
 		"city":open_studio()
 		"locations":open_city()
@@ -582,6 +620,15 @@ func command(k:Key) -> void:
 
 func _physics_process(dt:float) -> void:
 	if page!="drive":return
+	if player is Bike:
+		var machine:=player as Bike
+		var front:=Input.is_key_pressed(KEY_SHIFT) or (driver.joystick>=0 and Input.is_joy_button_pressed(driver.joystick,JOY_BUTTON_LEFT_SHOULDER))
+		machine.levers(1. if front else 0.,0.)
+		if machine.fallen and not alerted:
+			hud.display("Bike down     ·     R / Y    Recover",3.5)
+			alerted=true
+		if not machine.fallen:alerted=false
+		elif machine.fall_time>3.73:command(KEY_R)
 	if motor:motor.monsoon=hud.wet
 	if cabin:cabin.visible=chase.mode==4 and not chase.rear_view
 	# Consumption estimate, not a progression or payment mechanic.
@@ -610,7 +657,7 @@ func _process(dt:float) -> void:
 	if paused_game:return
 	angle_time+=dt
 	match page:
-		"title","settings","controls":title_frame()
+		"title","settings","controls","kind":title_frame()
 		"studio":studio.frame(view,dt,fleet.filter_kind=="bike",fleet.index>0 and fleet.filter_kind=="car")
 		"city":city_frame()
 		"locations":preview_frame()
@@ -636,7 +683,10 @@ func title_frame() -> void:
 	view.far=4900.
 	view.near=.044
 	view.global_position=base*Vector3(-5.415+.089*sway,.796+.076*sin(angle_time*.32),-3.114-.085*sway)
-	view.look_at(base*Vector3(0,.36,.15))
+	if player is Bike:
+		view.h_offset=-.94
+		view.global_position=base*Vector3(-3.721+.089*sway,.579+.093*sin(angle_time*.32),-2.173-.085*sway)
+	view.look_at(base*Vector3(0,.30 if player is Bike else .36,.15))
 	for i in range(traffic.get_child_count()):
 		var actor:=traffic.get_child(i) as MeshInstance3D
 		actor.visible=i<density*4

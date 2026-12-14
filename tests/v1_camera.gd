@@ -31,6 +31,8 @@ func run() -> void:
 			await fleet_stills("car")
 			await cabin_stills()
 		"collection":await collection()
+		"stills-bikes":await show_bikes()
+		"bikes":await bikes()
 		_:
 			printerr("Unknown shot list")
 			flags+=1
@@ -62,6 +64,7 @@ func stills() -> void:
 	game.back()
 	game.back()
 	game.action("start")
+	game.action("car")
 	await shot("04-Showroom")
 	game.studio.turn(-1.81,.07)
 	game.action("paint:4")
@@ -91,6 +94,7 @@ func stills() -> void:
 func launch() -> void:
 	await wait_frames(32)
 	game.action("start")
+	game.action("car")
 	for i in range(61):
 		if i==9:game.action("rev")
 		if i==27:game.action("paint:4")
@@ -185,3 +189,75 @@ func collection() -> void:
 			await wait_frames(1)
 		print("TAKE ",game.fleet.selected().id," v=",game.player.speed*3.6," impact=",game.player.impact_peak)
 		if game.player.speed<7. or game.player.impact_peak>500.:flags+=1
+
+func show_bikes() -> void:
+	game.action("start")
+	await shot("01-Categories")
+	game.action("bike")
+	for i in game.fleet.entries("bike"):
+		game.change_model(i)
+		var code:String=game.fleet.selected().id
+		game.studio.touched=true
+		game.studio.pitch=.136
+		game.studio.zoom=.807
+		game.studio.angle=2.385
+		await shot("%02d-%s-front"%[i,code])
+		game.studio.angle=-.716
+		await shot("%02d-%s-back"%[i,code])
+		game.studio.angle=PI*.5
+		game.studio.pitch=.066
+		await shot("%02d-%s-side"%[i,code])
+		game.action("rider")
+		await shot("%02d-%s-rider"%[i,code])
+		game.action("rider")
+	game.open_compare()
+	await shot("20-Compare")
+	for i in game.fleet.entries("bike"):
+		bench_drive(i,i%2==1)
+		game.hud.run_age=14.
+		var code:String=game.fleet.selected().id
+		camera(4)
+		await shot("%02d-%s-cockpit"%[i,code])
+		camera(2)
+		await shot("%02d-%s-bars"%[i,code])
+		camera(0)
+		await wait_frames(6)
+		await shot("%02d-%s-drive"%[i,code])
+		game.driver.manual(.14,.0,.592)
+		await wait_frames(9)
+		camera(5)
+		await shot("%02d-%s-cinema"%[i,code])
+		camera(1)
+		await shot("%02d-%s-low"%[i,code])
+
+func bikes() -> void:
+	game.action("start")
+	game.shell.pick("bike")
+	await wait_frames(16)
+	game.action("bike")
+	for id in [8,10,11]:
+		game.change_model(id)
+		game.studio.angle=2.241 if id!=10 else -.863
+		game.studio.pitch=.103
+		game.studio.zoom=.797
+		game.studio.touched=true
+		game.action("rev")
+		if id==10:game.action("rider")
+		for j in range(23):
+			game.studio.turn(-.022 if id!=10 else .029,.0023)
+			await wait_frames(1)
+	for id in [8,10,11]:
+		bench_drive(id,false)
+		game.spawn(835.,false,35. if id==8 else 46.)
+		camera(0 if id!=10 else 4)
+		game.hud.run_age=14.
+		for j in range(94):
+			var right:=.33 if j>8 and j<21 else (-.34 if j>35 and j<52 else .0)
+			if j>60 and j<71:right=.115
+			game.driver.manual(.46 if id==11 else .78,0,right)
+			if id==8 and j==41:camera(5)
+			if id==10 and j==53:camera(1)
+			if id==11 and j==46:camera(2)
+			await wait_frames(1)
+		print("TAKE ",game.fleet.selected().id," v=",game.player.speed*3.6," impact=",game.player.impact_peak," bank=",game.player.bank," lateral=",game.lateral)
+		if game.player.speed<6. or game.player.impact_peak>480. or game.player.fallen:flags+=1
