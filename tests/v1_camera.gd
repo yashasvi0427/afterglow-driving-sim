@@ -24,7 +24,7 @@ func run() -> void:
 	game.testing=true
 	root.add_child(game)
 	game.driver.override_inputs=true
-	if not clip.begins_with("stills") and clip not in ["bikes","south","sample-south"]:
+	if not clip.begins_with("stills") and clip not in ["bikes","south","sample-south","link","probe-link"]:
 		game.quality=0
 		game.apply_quality()
 	await wait_frames(3)
@@ -45,6 +45,9 @@ func run() -> void:
 		"stills-skyline":await city_art()
 		"stills-sites":await locations_stills()
 		"south":await south_movie()
+		"link":await link_movie(6,1,241)
+		"probe-link":
+			for row in [[6,1,241],[3,1,312],[5,2,84],[6,2,954],[3,2,881]]:await link_movie(row[0],row[1],row[2])
 		"sample-south":await south_fixtures()
 		"probe-south":await traffic_options()
 		"mapping":await map_movie()
@@ -649,3 +652,41 @@ func locations_stills() -> void:
 			await shot("01-Cockpit")
 			camera(0)
 	print("STREAMED ",JSON.stringify(game.urban.measurements()))
+
+func link_movie(which:int,tier:int,seed1:int) -> void:
+	game.range_level=2
+	game.apply_quality()
+	game.density=0
+	game.staged()
+	game.fleet.index=which
+	game.fleet.filter_kind="car"
+	game.configure_player()
+	game.open_city()
+	game.open_locations()
+	game.picker.drop(Vector2(-396.,-11958.))
+	var at:=game.picker.current.duplicate()
+	pilot=Pilot.new()
+	if not pilot.bridge(game,at,80.):
+		flags+=1
+		print("NO_BRIDGE ",at)
+		pilot=null
+		return
+	var flow:=game.urban.traffic_flow
+	flow.rng.seed=seed1
+	flow.index=0
+	game.density=tier
+	game.action("begin")
+	game.descent_time=2.51
+	game.fly_in()
+	game.chase.snap()
+	game.chase.current=true
+	game.hud.run_age=13.
+	game.hud.odometer=0.
+	if not physics_frame.is_connected(follow_street):physics_frame.connect(follow_street)
+	await wait_frames(151)
+	camera(4)
+	await wait_frames(145)
+	camera(5)
+	await wait_frames(60)
+	if pilot.distance<152. or game.player.speed*3.6<64.:flags+=1
+	stop_take()

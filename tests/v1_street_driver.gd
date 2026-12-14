@@ -134,3 +134,44 @@ func spacing(pos:Vector3,v:float) -> float:
 		if ground.distance_to(here)<2.54:speed_allowed=.0
 		target_speed=minf(target_speed,speed_allowed)
 	return target_speed
+
+func bridge(session:Game,start:Dictionary,cap_kmh:=80.) -> bool:
+	game=session
+	car=session.player
+	bike=car.wheels.size()==2
+	if bike or start.get("kind","")!="street":return false
+	var net:=game.urban.streets
+	var first:=int(start.edge)
+	var way:=net.way(first)
+	if not way in [56683663,289540742] or net.permits(first)!=net.AUTO:return false
+	var prior:=PackedInt32Array([first])
+	var last:=first
+	while prior.size()<90:
+		var next:=-1
+		for k in net.choices(prior,net.AUTO):
+			if net.way(k)==way and not prior.has(k):
+				next=k
+				break
+		if next<0:break
+		prior.append(next)
+		last=next
+	route=Router.new(net)
+	var links:=route.join_edges(first,last,net.AUTO)
+	if links!=prior:return false
+	var distance:=.0
+	var trace:=PackedVector3Array()
+	for edge in links:
+		var a:=float(start.distance) if edge==first else .0
+		var b:=net.length_of(edge)-(19. if edge==last else .0)
+		var count:=maxi(1,ceili((b-a)/2.01))
+		for j in range(count+1):
+			var m:=lerpf(a,b,float(j)/count)
+			var f:=smoothstep(1.71,65.,distance+m-a)
+			var offset:=-lerpf(net.lane_offset(edge),net.half_width(edge)*.25,f)
+			var p:=net.sample(edge,m,offset).origin
+			if not trace.is_empty() and trace[-1].distance_to(p)<.15:continue
+			trace.append(p)
+		distance+=b-a
+	route.build(trace,6)
+	speed_cap=cap_kmh/3.6
+	return calibrate()
