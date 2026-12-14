@@ -115,8 +115,8 @@ func _steering(dt:float) -> void:
 	var running:=smoothstep(2.1,6.2,v) if direction>0 else .0
 	var ground_limit:=max_bank
 	if assist:
-		var safe:=atan(spec.friction*mu_factor*.868)
-		ground_limit=minf(ground_limit,safe)
+		var safe:=atan(spec.friction*mu_factor*.802)
+		ground_limit=minf(ground_limit*.952,safe)
 		ground_limit*=1.-.385*maxf(brake,front_only)
 	var low_angle:=spec.steer_limit/(1.+.027*v*v)
 	var rate:float=spec.steering_gain*lerpf(3.42,1.66,smoothstep(5.,30.,v))
@@ -125,13 +125,15 @@ func _steering(dt:float) -> void:
 	var available:=atan(v*v*tan(absf(low_angle))/(spec.wheel_base()*9.81))
 	var bank_cap:=minf(ground_limit,lerpf(available,ground_limit,running))
 	bank_request=bank_cap*commanded if direction>0 else .0
-	control_lean=move_toward(control_lean,bank_request,dt*(2.15+spec.steering_gain*.69))
+	var approach:float=(1.092+spec.steering_gain*.273) if assist else (2.15+spec.steering_gain*.69)
+	control_lean=move_toward(control_lean,bank_request,dt*approach)
 	var lean_error:=control_lean-bank
 	var balance_steer:=atan(spec.wheel_base()*9.81*tan(clampf(bank,-.975,.975))/maxf(5.,v*v))
 	# Push the bar opposite the initial turn. Steer into a developed bank to
 	# balance it. Feedback from roll rate damps the subsequent correction.
 	counter=clampf((-.214*lean_error+.046*roll_speed)*running,-.148,.148)
-	var rolling_steer:=balance_steer+counter
+	if assist:
+		counter=clampf((-.153*lean_error+.038*roll_speed)*running,-.099,.099)
 	var angle_limit:=lerpf(spec.steer_limit,.124,smoothstep(5.,30.,v))
 	bar_request=clampf(lerpf(direct,balance_steer,running)+counter,-angle_limit,angle_limit)
 	bar_angle=move_toward(bar_angle,bar_request,dt*lerpf(2.92,1.62,running))
@@ -214,9 +216,9 @@ func _forces(state:PhysicsDirectBodyState3D,tr:Transform3D,dt:float) -> void:
 			if w.touching:
 				var f:=w.surface_normal*w.load+w.tyre_force
 				natural+=(w.contact-tr.origin).cross(f).dot(axis)
-		var damping:=lerpf(17.1,10.87 if assist else 7.36,speed_factor)
-		var stiffness:=lerpf(96.,54. if assist else 31.,speed_factor)
-		var compensate:=lerpf(.938,.512 if assist else .179,speed_factor)
+		var damping:=lerpf(17.1,14.62 if assist else 7.36,speed_factor)
+		var stiffness:=lerpf(96.,51.5 if assist else 31.,speed_factor)
+		var compensate:=lerpf(.938,.643 if assist else .179,speed_factor)
 		var support:=clampf((load_front+load_rear)/(mass*9.81),.0,1.)
 		var target:=stiffness*(control_lean-bank)-damping*roll_speed
 		var feedback:=spec.moment.z*target-natural*compensate
