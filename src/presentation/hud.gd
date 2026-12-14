@@ -230,7 +230,7 @@ func debug_draw() -> void:
 		draw_line(Vector2(986,y-5),Vector2(1071,y-5),Color(.7,.73,.8,.3),6)
 		draw_line(Vector2(986,y-5),Vector2(986+85*wheel.compression/wheel.max_travel,y-5),MINT if wheel.touching else SALMON,6)
 		text(Vector2(1082,y),"%3d mm    %4d N"%[wheel.compression*1000,wheel.load],14,BRIGHT)
-	text(Vector2(954,249),"Impact   %d N·s   %s"%[car.impact_peak,car.impact_zone],14,SUB)
+	text(Vector2(954,249),"Impact   %s   %s"%[car.impact_text(),car.impact_zone],14,SUB)
 
 func book() -> void:
 	draw_rect(Rect2(0,0,1280,720),Color(.021,.035,.06,.57))

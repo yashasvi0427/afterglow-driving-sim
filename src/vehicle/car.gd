@@ -39,6 +39,9 @@ var lifetime := 0.0
 var driven_distance := 0.0
 var car_contacts := 0
 var impact_vector:=Vector3.ZERO
+var impact_estimated := false
+# Keep only one unconfirmed impulse for the next physics callback.
+var _pending_impact: Dictionary = {}
 var payload := 0.0
 var alignment := 0.0
 
@@ -122,6 +125,9 @@ func place(tr: Transform3D, velocity_mps: float = 0.0) -> void:
 	impact_zone = ""
 	car_contacts = 0
 	impact_vector = Vector3.ZERO
+	impact_estimated = false
+	_pending_impact.clear()
+	contact_count = 0
 	impact_position = Vector3.ZERO
 
 func controls(gas: float, foot_brake: float, right: float, parking: float = 0.0, reverse: bool = false) -> void:
@@ -167,6 +173,33 @@ func _powertrain(dt: float) -> float:
 		overrun = (1.0 - throttle) * (9.0 + rpm * 0.0016) * clampf(forward_speed/2.4, -1.0, 1.0)
 	return (direction * torque - overrun) * ratio * 0.895 * clutch
 
+func impact_text() -> String:
+	return ("~" if impact_estimated else "") + "%d N·s"%roundi(impact_peak)
+
+func _remember_change(state: PhysicsDirectBodyState3D) -> void:
+	# On some single-tick contacts the two bodies exchange momentum before
+	# a manifold impulse becomes readable. Only consider an isolated body,
+	# a large jump and a stable pre-impact history. Never apply another force.
+	if contact_count == 0 or lifetime < 2.5 * state.step: return
+	var delta := state.linear_velocity - prev_vel
+	if delta.length_squared() < 0.09: return
+	var other := state.get_contact_collider_object(0)
+	if not other is RigidBody3D: return
+	var centre := Vector3.ZERO
+	for i in range(contact_count):
+		if state.get_contact_collider_object(i) != other: return
+		centre += state.get_contact_local_position(i)
+	centre /= float(contact_count)
+	# The wheel data still describe the preceding step. Linear damping is
+	# zero. Subtract the external impulse from gravity, air and the tyres.
+	var external := state.total_gravity * mass - prev_vel * prev_vel.length() * (0.6125 * spec.drag_area)
+	for w in wheels:
+		if w.load > 0.5:
+			external += w.surface_normal * w.load + w.tyre_force
+	var residual := mass * delta - state.step * external
+	if residual.length() < 360.0: return
+	_pending_impact = {"other":other, "centre":centre, "impulse":residual, "pose":state.transform}
+
 func _read_impacts(state: PhysicsDirectBodyState3D) -> void:
 	contact_count = state.get_contact_count()
 	var strongest := 0.0
@@ -195,15 +228,32 @@ func _read_impacts(state: PhysicsDirectBodyState3D) -> void:
 			strongest = magnitude
 			p = entry[1] / entry[2]
 			obj = other
+	# A solver value on the next tick takes precedence. Use the estimate
+	# only if the collision has ended without a readable impulse.
+	var inferred := false
+	var pose := state.transform
+	var vector := Vector3.ZERO
+	if strongest > 0.0:
+		vector = manifolds[obj][0]
+	elif contact_count == 0 and not _pending_impact.is_empty() and is_instance_valid(_pending_impact.other):
+		obj = _pending_impact.other
+		vector = _pending_impact.impulse
+		p = _pending_impact.centre
+		pose = _pending_impact.pose
+		strongest = vector.length()
+		inferred = true
+	if not _pending_impact.is_empty(): _pending_impact.clear()
+	if contact_count > 0 and strongest < .0001: _remember_change(state)
 	cooldown = maxf(0.0, cooldown - state.step)
 	if strongest > 50.0:
-		var local := state.transform.affine_inverse() * p
+		var local := pose.affine_inverse() * p
 		var section := "front" if local.z < -1.38 else ("rear" if local.z > 1.58 else "door")
 		var corner := "left" if local.x < -0.36 else ("right" if local.x > 0.36 else "centre")
 		if strongest > impact_peak:
 			impact_peak = strongest
 			impact_position = p
-			impact_vector = manifolds[obj][0]
+			impact_vector = vector
+			impact_estimated = inferred
 			impact_zone = section + "-" + corner
 		if cooldown == 0.0:
 			impact_count += 1
@@ -219,10 +269,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	speed = Vector2(v.x, v.z).length()
 	driven_distance += speed * dt
 	var a := (v - prev_vel) / dt
-	prev_vel = v
 	forward_accel = lerpf(forward_accel, clampf(-tr.basis.z.dot(a),-36.0,36.0),0.135)
 	lateral_accel = lerpf(lateral_accel, clampf(tr.basis.x.dot(a),-36.0,36.0),0.135)
 	_read_impacts(state)
+	prev_vel = v
 	var rack_limit := spec.steer_limit / (1.0 + 0.0102 * speed * speed)
 	var desired := steer_target * rack_limit
 	var slew := maxf(0.25, 2.16 / (1.0 + speed * 0.215))

@@ -324,7 +324,7 @@ func _on_struck(_body:Object,_zone:String,impulse:float,_at:Vector3) -> void:
 func trial_step() -> void:
 	if challenge==4:
 		if hits:
-			hud.challenge="%d N·s   ·   %s"%[roundi(player.impact_peak),player.impact_zone]
+			hud.challenge="%s   ·   %s"%[player.impact_text(),player.impact_zone]
 			hud.challenge_color=hud.MINT
 		player.controls(0,float(elapsed>2.35),0)
 		taxi.controls(0,float(elapsed>2.35),0)
