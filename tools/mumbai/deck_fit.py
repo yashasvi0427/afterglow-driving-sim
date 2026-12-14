@@ -43,7 +43,7 @@ def cap(values,pipes):
                 heappush(queue,(t,j))
 
 
-def fit(g,traces,width):
+def fit(g,traces,width,locks=None):
     """Upper envelope for physically reachable grades, in metres.
 
     An extra zero-height constraint flattens a low shared approach. Decks
@@ -170,6 +170,14 @@ def fit(g,traces,width):
         remaining=keep
         if not change:break
     else:raise ValueError("Approach constraints did not converge")
+    # Expose every station where two ramp profiles were explicitly
+    # made equal. A later curve cannot move one of them on its own.
+    if locks is not None:
+        for pair0 in overlap.difference(remaining):
+            for loc in pair0:
+                owner=original[groups[loc]]
+                locks.setdefault(owner,set()).add(knots[owner][0][loc-starts[owner]])
+        for k,points1 in list(locks.items()):locks[k]=np.asarray(sorted(points1))
     for k,p in paths.items():
         i=starts[k]
         win=slice(i,i+len(p))
@@ -249,7 +257,7 @@ def marine_lines_east(g,traces):
         traces[k]=np.round(fitted[::-1] if flip else fitted,5)
     print("MARINE_LINES",ids,h,flush=True)
 
-def vertical_curves(g,traces):
+def vertical_curves(g,traces,locks):
     """Round tangent breaks with parabolic vertical curves.
 
     The envelope solver caps grades but can instantaneously change from
@@ -270,18 +278,25 @@ def vertical_curves(g,traces):
         if not len(bends):continue
         knots,p,initial=stations(source,1.32)
         adjusted=False
-        for i,k in enumerate(bends):
-            station=d[k]
-            altitude=abs(source[k,1])
-            if altitude<1.85:continue
-            reach=min(13.25,station-.1,d[-1]-station-.1,(altitude-.53)/.083)
-            if i:reach=min(reach,.493*(station-d[bends[i-1]]))
-            if i+1<len(bends):reach=min(reach,.493*(d[bends[i+1]]-station))
+        # Several close breakpoints can form a single crest where the
+        # slope first approaches zero, then flattens completely. Filter
+        # those together with one constant width. The derivative becomes
+        # a moving average of the original slopes inside the window.
+        clusters=np.split(bends,np.flatnonzero(np.diff(d[bends])>6.)+1)
+        guard=locks.get(key)
+        for i,cluster in enumerate(clusters):
+            a,b=d[cluster[0]],d[cluster[-1]]
+            low=min(abs(source[cluster,1]))
+            if low<1.85:continue
+            reach=min(13.25,a-.1,d[-1]-b-.1,(low-.53)/.083)
+            if i:reach=min(reach,.493*(a-d[clusters[i-1][-1]]))
+            if i+1<len(clusters):reach=min(reach,.493*(d[clusters[i+1][0]]-b))
+            if guard is not None:
+                reach=min(reach,np.min(np.maximum(a-guard,guard-b))-2.5)
             if reach<2.65:continue
-            # For either direction the derivative is a linear blend of
-            # the incoming and outgoing gradients. At +/- reach, change
-            # in height and in grade are exactly zero.
-            dy=changes[k-1]*np.maximum(0.,reach-np.abs(knots-station))**2/(4.*reach)
+            dy=np.zeros(len(knots))
+            for k in cluster:
+                dy+=changes[k-1]*np.maximum(0.,reach-np.abs(knots-d[k]))**2/(4.*reach)
             displacement=max(displacement,np.max(np.abs(dy)))
             p[:,1]+=dy
             sections+=1

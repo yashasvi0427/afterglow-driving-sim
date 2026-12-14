@@ -192,10 +192,11 @@ def blocks(g):
         traces[group]=points
     if g.region=="mumbai":
         from deck_fit import fit,sea_link_transitions,marine_lines_east,vertical_curves
-        fit(g,traces,lanes)
+        locks={}
+        fit(g,traces,lanes,locks)
         sea_link_transitions(g,traces)
         marine_lines_east(g,traces)
-        vertical_curves(g,traces)
+        vertical_curves(g,traces,locks)
     return traces
 
 
