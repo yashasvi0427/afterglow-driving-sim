@@ -8,7 +8,7 @@ var sky_material := ShaderMaterial.new()
 var sea_material := ShaderMaterial.new()
 var towards_sun: Vector3
 
-func setup(hill:bool) -> void:
+func setup(hill:bool,city_water:=false) -> void:
 	name = "Sunset"
 	towards_sun = Vector3(-.81,.157,.48).normalized() if hill else Vector3(-.861,.117,-.507).normalized()
 	world = WorldEnvironment.new()
@@ -57,8 +57,18 @@ func setup(hill:bool) -> void:
 		bay.name = "Arabian Sea"
 		var water := PlaneMesh.new()
 		water.size = Vector2(16500,16500)
-		bay.mesh = water
-		bay.position = Vector3(-1550,-2.55,-1810)
+		if city_water and FileAccess.file_exists("res://data/mumbai/ocean.bin"):
+			var raw:=FileAccess.get_file_as_bytes("res://data/mumbai/ocean.bin")
+			raw.encode_u32(0,TYPE_PACKED_VECTOR3_ARRAY)
+			var data:=[]
+			data.resize(Mesh.ARRAY_MAX)
+			data[Mesh.ARRAY_VERTEX]=bytes_to_var(raw)
+			var clipped:=ArrayMesh.new()
+			clipped.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+			bay.mesh=clipped
+		else:
+			bay.mesh = water
+			bay.position = Vector3(-1550,-2.55,-1810)
 		sea_material.shader = Sea
 		sea_material.set_shader_parameter("grain",Grain.get_texture())
 		sea_material.set_shader_parameter("sun_position",towards_sun)

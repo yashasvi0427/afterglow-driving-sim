@@ -276,11 +276,14 @@ def raised(tile,points,half,negative,rail_a,rail_b):
             d=edge[k]+(edge[k+1]-edge[k])*v
             j=back[k]+(back[k+1]-back[k])*u
             h=back[k]+(back[k+1]-back[k])*v
-            high=np.array([0.,5.23 if negative else .915,0.])
+            # Keep the wall crest at street level as the ramp sinks.
+            # Full-height concrete begins only at the enclosed portal.
+            high=np.array([0.,min(5.23,.754-c[1]) if negative else .915,0.])
+            top=np.array([0.,min(5.23,.754-d[1]) if negative else .915,0.])
             tone=WALL if not negative else DARK
-            tile.add(tone,panels(c,d,d+high,c+high))
-            tile.add(tone,panels(h,j,j+high,h+high))
-            tile.add(RIM,panels(c+high,d+high,h+high,j+high))
+            tile.add(tone,panels(c,d,d+top,c+high))
+            tile.add(tone,panels(h,j,j+high,h+top))
+            tile.add(RIM,panels(c+high,d+top,h+top,j+high))
             if not negative:
                 tile.add(RIM,panels(c+high*.65,d+high*.65,d+high*.79,c+high*.79))
     if negative:
@@ -610,6 +613,13 @@ class Surface:
                 print("Bake failure",key,flush=True)
                 raise
             if n%500==499:print("Terrain",n+1,len(keys),round(time.monotonic()-start,2),"s",flush=True)
+        # Use the same water level as the original shoreline, and
+        # remove the tunnel bores so the sea cannot flood a tunnel.
+        cave=film(merge(self.trench),.45) if self.trench else EMPTY
+        ocean=chop(box(-26500.,-65000.,54500.,22500.),cave,True)
+        waves=triangle_coords(ocean,-2.55).astype('<f4').reshape(-1,3)
+        (dest/'ocean.bin').write_bytes(struct.pack('<II',36,len(waves))+waves.tobytes())
+        print('WATER',len(waves)//3,'faces',len(self.trench),'trench parts',flush=True)
         info=dict(source=DATA_SHA,region=self.g.region,tagged_controls=len(self.signals),
             signal_approaches=len(self.beacons),estimated_grade_sections=len(self.raised),
             pits=self.cut_dips)

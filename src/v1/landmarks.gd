@@ -381,7 +381,7 @@ func clock_tower() -> void:
 			for q in range(3):
 				arch(trim,base+Y*h+m.x*2.24*(q-1),m,1.499,6.241,.264,.417,Pearl,Gap,8,.63)
 			trim.box(base+Y*(h+6.965),Vector3(10.93,.388,1.231),Pearl,m)
-	for level in [0,1]:
+	for level in range(2):
 		var span:=5.481 if level==0 else 4.284
 		var h:=41.363+15.655*level
 		shell.cylinder(Y*h,Y*(h+15.763),span,stone,8)

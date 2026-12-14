@@ -86,7 +86,7 @@ func _ready() -> void:
 	if graphics:
 		lamps=Light.new()
 		area.add_child(lamps)
-		lamps.setup(false)
+		lamps.setup(false,true)
 		var city:=Marine.new()
 		area.add_child(city)
 		city.generate(course)
