@@ -32,7 +32,7 @@ func shot(key:String) -> void:
 		"deco": game.command(KEY_2)
 		"soona":
 			game.spawn(1037.,true)
-			pin(1037.,-6.12,1.53,993.,34.,11.87,42.)
+			pin(1036.,-6.4,1.53,993.,34.,13.65,46.)
 			game.hud.quiet=true
 		"book": game.set_pause(true)
 		"telemetry": game.hud.diagnostic=true
