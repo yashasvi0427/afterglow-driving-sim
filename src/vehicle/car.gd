@@ -1,0 +1,242 @@
+extends RigidBody3D
+## The model is independent of player input, artwork and the test driver.
+## Local axes: +X right, +Y up, -Z forward. Origin at the loaded centre of mass.
+const Spec = preload("res://src/vehicle/hatch_spec.gd")
+const Wheel = preload("res://src/vehicle/wheel.gd")
+signal struck(other: Object, region: String, impulse_ns: float, position_world: Vector3)
+var spec := Spec.new()
+var wheels: Array[Wheel] = []
+var mu_factor := 1.0
+var detailed := true
+var contact_count := 0
+var impact_count := 0
+var impact_position := Vector3.ZERO
+var impact_peak := 0.0
+var impact_zone := ""
+var cooldown := 0.0
+var grip := 0.0
+var forward_speed := 0.0
+var speed := 0.0
+var direction := 1
+var gear := 1
+var rpm := 900.0
+var clutch := 1.0
+var steer := 0.0
+var steer_kick := 0.0
+var steer_target := 0.0
+var throttle := 0.0
+var pedal := 0.0
+var brake := 0.0
+var handbrake := 0.0
+var load_front := 0.0
+var load_rear := 0.0
+var abs_active := false
+var lateral_accel := 0.0
+var forward_accel := 0.0
+var prev_vel := Vector3.ZERO
+var shift_time := 0.0
+var lifetime := 0.0
+var driven_distance := 0.0
+var car_contacts := 0
+var payload := 0.0
+var alignment := 0.0
+
+func _init() -> void:
+	mass = spec.mass_kg
+	linear_damp_mode = DAMP_MODE_REPLACE
+	angular_damp_mode = DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp = 0.15
+	collision_layer = 2
+	collision_mask = 1 | 2 | 4
+	can_sleep = false
+	continuous_cd = true
+	center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3.ZERO
+	inertia = Vector3(1410.0, 1610.0, 518.0)
+	max_contacts_reported = 16
+	contact_monitor = true
+	physics_material_override = PhysicsMaterial.new()
+	physics_material_override.friction = 0.37
+	physics_material_override.bounce = 0.055
+	# Bumpers and cabin are separately dimensioned. The bottom clears normal kerbs.
+	_box("Sill", Vector3(0, -0.055, 0.14), Vector3(1.695, 0.647, 3.485))
+	_box("Bonnet", Vector3(0, 0.004, -1.65), Vector3(1.574, 0.45, 0.34))
+	_box("Hatch", Vector3(0, -0.015, 1.925), Vector3(1.603, 0.49, 0.34))
+	var cabin := ConvexPolygonShape3D.new()
+	var hull := PackedVector3Array()
+	for side in [-1.0, 1.0]:
+		for v in [Vector3(.825,.232,-1.085),Vector3(.623,.925,-.242),Vector3(.64,.948,.875),Vector3(.645,.898,1.405),Vector3(.78,.273,1.878)]:
+			hull.append(Vector3(side*v.x, v.y, v.z))
+	cabin.points = hull
+	var glass := CollisionShape3D.new()
+	glass.name = "Roof"
+	glass.shape = cabin
+	add_child(glass)
+	for i in range(4):
+		wheels.append(Wheel.new(spec, i))
+
+func _box(label: String, at: Vector3, extent: Vector3) -> void:
+	var col := CollisionShape3D.new()
+	col.name = label
+	col.position = at
+	var shape := BoxShape3D.new()
+	shape.size = extent
+	col.shape = shape
+	add_child(col)
+
+func add_payload(kg: float) -> void:
+	payload = clampf(kg, 0.0, 320.0)
+	mass = spec.mass_kg + payload
+	inertia = Vector3(1410, 1610, 518) * mass / spec.mass_kg
+
+func place(tr: Transform3D, velocity_mps: float = 0.0) -> void:
+	global_transform = tr
+	linear_velocity = -tr.basis.z * velocity_mps
+	angular_velocity = Vector3.ZERO
+	prev_vel = linear_velocity
+	for w in wheels:
+		w.clear(velocity_mps)
+	reset_physics_interpolation()
+	forward_speed = velocity_mps
+	speed = absf(velocity_mps)
+	direction = -1 if velocity_mps < 0 else 1
+	gear = 1
+	shift_time = 0.0
+	while gear < spec.ratios.size() and _geared_rpm(gear) > 4560.0:
+		gear += 1
+	rpm = maxf(spec.idle_rpm, _geared_rpm(gear))
+	clutch = 1.0
+	steer = 0.0
+	steer_kick = 0.0
+	lifetime = 0.0
+	driven_distance = 0.0
+	forward_accel = 0.0
+	lateral_accel = 0.0
+	controls(0.0,0.0,0.0)
+	throttle = 0.0
+	cooldown = 0.0
+	impact_count = 0
+	impact_peak = 0.0
+	impact_zone = ""
+	car_contacts = 0
+	impact_position = Vector3.ZERO
+
+func controls(gas: float, foot_brake: float, right: float, parking: float = 0.0, reverse: bool = false) -> void:
+	pedal = clampf(gas, 0.0, 1.0)
+	brake = clampf(foot_brake, 0.0, 1.0)
+	steer_target = clampf(right, -1.0, 1.0)
+	handbrake = clampf(parking, 0.0, 1.0)
+	if (reverse and direction > 0) or (not reverse and direction < 0):
+		if speed < 0.65:
+			direction = -1 if reverse else 1
+			gear = 1
+			throttle = 0.0
+		else:
+			brake = maxf(brake, pedal)
+			pedal = 0.0
+
+func _geared_rpm(g: int) -> float:
+	var shaft := absf(wheels[0].omega + wheels[1].omega) * 0.5
+	return shaft * spec.ratios[g - 1] * spec.final_drive * (30.0 / PI)
+
+func _powertrain(dt: float) -> float:
+	throttle = move_toward(throttle, pedal * (1.0 - brake), dt * (4.2 if pedal > throttle else 9.0))
+	shift_time = maxf(shift_time - dt, 0.0)
+	if shift_time <= 0 and direction > 0:
+		if gear < spec.ratios.size() and _geared_rpm(gear) > lerpf(2970.0, 5950.0, throttle):
+			gear += 1
+			shift_time = 0.285
+		elif gear > 1 and _geared_rpm(gear) < lerpf(1350.0, 2450.0, throttle) and _geared_rpm(gear-1) < 5150.0:
+			gear -= 1
+			shift_time = 0.21
+	clutch = 1.0 - smoothstep(0.0, 0.19, shift_time)
+	var crank := _geared_rpm(gear)
+	var wanted := maxf(spec.idle_rpm + 1020.0 * throttle, crank)
+	rpm = lerpf(rpm, wanted, 1.0 - exp(-18.0*dt))
+	var curve := clampf(1.0 - 0.245 * pow((rpm - 3860.0)/2980.0,2.0), 0.47, 1.0)
+	var limiter := (1.0 - smoothstep(spec.redline - 220.0, spec.redline, rpm))
+	var torque := spec.engine_nm * throttle * curve * limiter
+	var ratio := spec.ratios[gear-1] * spec.final_drive
+	if direction < 0:
+		torque *= 0.62 * (1.0 - smoothstep(6.3, 8.0, speed))
+	var overrun := 0.0
+	if brake < 0.01 and speed > 0.4:
+		overrun = (1.0 - throttle) * (9.0 + rpm * 0.0016) * clampf(forward_speed/2.4, -1.0, 1.0)
+	return (direction * torque - overrun) * ratio * 0.895 * clutch
+
+func _read_impacts(state: PhysicsDirectBodyState3D) -> void:
+	contact_count = state.get_contact_count()
+	var strongest := 0.0
+	var p := Vector3.ZERO
+	var obj: Object = null
+	for i in range(contact_count):
+		var impulse := state.get_contact_impulse(i).length()
+		if impulse > strongest:
+			strongest = impulse
+			p = state.get_contact_local_position(i)
+			obj = state.get_contact_collider_object(i)
+		if state.get_contact_collider_object(i) is RigidBody3D:
+			car_contacts += 1
+	cooldown = maxf(0.0, cooldown - state.step)
+	if strongest > 50.0:
+		var local := state.transform.affine_inverse() * p
+		var section := "front" if local.z < -1.38 else ("rear" if local.z > 1.58 else "door")
+		var corner := "left" if local.x < -0.36 else ("right" if local.x > 0.36 else "centre")
+		if strongest > impact_peak:
+			impact_peak = strongest
+			impact_position = p
+			impact_zone = section + "-" + corner
+		if cooldown == 0.0:
+			impact_count += 1
+			struck.emit(obj, section+"-"+corner, strongest, p)
+		cooldown = 0.24
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	var tr := state.transform
+	var dt := state.step
+	var v := state.linear_velocity
+	lifetime += dt
+	forward_speed = -tr.basis.z.dot(v)
+	speed = Vector2(v.x, v.z).length()
+	driven_distance += speed * dt
+	var a := (v - prev_vel) / dt
+	prev_vel = v
+	forward_accel = lerpf(forward_accel, clampf(-tr.basis.z.dot(a),-36.0,36.0),0.135)
+	lateral_accel = lerpf(lateral_accel, clampf(tr.basis.x.dot(a),-36.0,36.0),0.135)
+	_read_impacts(state)
+	var rack_limit := spec.steer_limit / (1.0 + 0.0102 * speed * speed)
+	var desired := steer_target * rack_limit
+	var slew := maxf(0.25, 2.16 / (1.0 + speed * 0.215))
+	steer = move_toward(steer, desired, dt * (slew if absf(desired) > absf(steer) else slew * 1.52))
+	steer_kick *= exp(-10.5 * dt)
+	var angle := clampf(steer + steer_kick + alignment, -0.64, 0.64)
+	var space := state.get_space_state()
+	for w in wheels:
+		var turn := 0.0
+		if w.front:
+			# The inside wheel describes the smaller circle.
+			turn = -atan(tan(angle) / (1.0 - w.arm.x * tan(angle) / spec.wheel_base()))
+		w.probe(space, tr, turn, dt, detailed)
+	var axle_drive := _powertrain(dt)
+	grip = 0.0
+	abs_active = false
+	load_front = 0.0
+	load_rear = 0.0
+	for w in wheels:
+		var other := wheels[w.index ^ 1]
+		var roll := (w.compression - other.compression) * (spec.front_antiroll if w.front else spec.rear_antiroll)
+		var bias := spec.front_brake_bias if w.front else 1.0 - spec.front_brake_bias
+		var torque := brake * spec.brake_torque * bias * 0.5
+		if not w.front:
+			torque += handbrake * 2350.0
+		w.resolve(state, dt, roll, 0.5 * axle_drive if w.front else 0.0, torque, mu_factor, w.front or handbrake <= 0.1)
+		if w.front:
+			load_front += w.load
+			if w.edge > 0.0:
+				steer_kick = clampf(steer_kick + w.arm.x * w.edge * w.load * dt * 0.00021, -0.073, 0.073)
+		else:
+			load_rear += w.load
+		grip = maxf(grip, w.grip_use)
+		abs_active = abs_active or w.abs_active
+	state.apply_central_force(-v * v.length() * (0.6125 * spec.drag_area))
