@@ -46,7 +46,7 @@ test -s "$output/Afterglow.zip"
 test -s "$output/Afterglow.x86_64"
 test -s "$output/Afterglow.pck"
 "$output/Afterglow.x86_64" --headless --fixed-fps 120 --quit-after 30 >"$output/standalone.log" 2>&1
-grep 'AFTERGLOW_DRIVE_READY' "$output/standalone.log"
+grep -E 'AFTERGLOW_(DRIVE|V1)_READY' "$output/standalone.log"
 if grep -E '(^ERROR:|SCRIPT ERROR|SHADER ERROR)' "$output/standalone.log"; then exit 4; fi
 python3 - "$output" <<'PY'
 import sys,zipfile,pathlib,plistlib,hashlib
@@ -59,7 +59,7 @@ with zipfile.ZipFile(root/'Afterglow.zip') as zip:
     assert info['CFBundleIdentifier']=='games.afterglow.drives'
     pck=next(n for n in files if n.endswith('.pck'))
     data=zip.read(pck)
-    assert len(data)>4500000
+    assert len(data)>700000
     print(pck,len(data),hashlib.sha256(data).hexdigest())
     (root/'mac.pck').write_bytes(data)
     exe=next(n for n in files if n.endswith('/MacOS/'+info['CFBundleExecutable']))

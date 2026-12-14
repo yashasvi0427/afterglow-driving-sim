@@ -63,3 +63,10 @@ if [[ "${FULL_ROUTE:-0}" == 1 ]]; then
   run_suite routes 600000 ROUTES_OK
 fi
 echo "ALL_REQUESTED_CHECKS_OK"
+
+if [[ -f tests/v1_flow.gd ]]; then
+  "$engine" --headless --path . --fixed-fps 30 --script res://tests/v1_flow.gd --quit-after 560 -- "$measurements" 2>&1 | tee -a "$log"
+  grep -q '^V1_FLOW_OK' "$log"
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
+fi
+echo "V1_REQUESTED_CHECKS_OK"

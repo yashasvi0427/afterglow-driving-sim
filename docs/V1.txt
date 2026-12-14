@@ -1,0 +1,32 @@
+AFTERGLOW   /   MUMBAI                                            V1.1
+A playable development build. Unzip the archive before opening Afterglow.
+The universal Mac build is ad hoc signed and has no Apple notarization.
+This game uses no network connection or paid resources.
+
+Select Start or Garage. Click a paint chip, drag to orbit, scroll to zoom.
+R revs the engine, L toggles the lights, A and D orbit, + and − zoom,
+Z returns to the initial view. Enter selects. In the city screen, choose
+light and road conditions. Pick a location, direction and Start here.
+
+WASD or arrow keys drive. Brake to a stop and hold S to reverse.
+Space operates the handbrake. C cycles views, Q looks back. Drag and
+scroll to explore the chase view. R resets, T turns around, Esc pauses.
+V changes grip, P cycles graphics, H hides the HUD, F changes display,
+M mutes, F3 opens telemetry, B runs a local frame sample.
+1 and 2 jump to coastal starts. 4, 5, 6 and 7 start the original contact,
+braking, kerb and stopping practice activities.
+
+Use the D-pad or left stick for menus. A confirms, B returns, X toggles
+lights and Y revs in the garage. The right stick orbits, triggers zoom.
+Drive with the left stick and triggers. Use A for handbrake, X for camera,
+Y to recover, B to turn around, RB to look behind and Menu to pause.
+
+V1.1 covers one vehicle and four starting points on the 3.919 km coastal
+section. Title traffic is animated. A physical oncoming taxi uses a single
+pass in free drive. Open intersections and the wider city remain in work.
+Catalogue figures and unverified geometry are estimates. Vehicle dynamics
+are simulations and cannot be used for real driving or safety decisions.
+
+Map data © OpenStreetMap contributors, ODbL 1.0.
+Credits, licences and map provenance are in the Notices directory.
+Input and frame-rate testing on a real Mac are separate from Cloud tests.

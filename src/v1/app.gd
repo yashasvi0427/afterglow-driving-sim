@@ -140,6 +140,7 @@ func configure_player() -> void:
 	hud.car=player
 	set_wet(hud.wet)
 	chase.bind(player)
+	apply_quality()
 
 func set_lamps(value:bool) -> void:
 	headlights=value
@@ -582,7 +583,7 @@ func title_frame() -> void:
 	view.h_offset=-1.41
 	view.far=4900.
 	view.near=.044
-	view.global_position=base*Vector3(-3.62+.42*sway,.755+.22*sin(angle_time*.32),-4.54-.26*sway)
+	view.global_position=base*Vector3(-4.95+.19*sway,.863+.19*sin(angle_time*.32),-3.64-.19*sway)
 	view.look_at(base*Vector3(0,.36,.15))
 	for i in range(traffic.get_child_count()):
 		var actor:=traffic.get_child(i) as MeshInstance3D

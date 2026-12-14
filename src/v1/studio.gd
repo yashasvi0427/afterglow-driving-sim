@@ -63,12 +63,12 @@ func home() -> void:
 
 func frame(cam:Camera3D,dt:float,small:bool,long_car:=false) -> void:
 	if not touched:angle+=dt*.088
-	var r:=(5.34 if not small else 3.62)*zoom*(1.145 if long_car else 1.)
+	var r:=(6.41 if not small else 4.15)*zoom*(1.145 if long_car else 1.)
 	var aim:=ORIGIN+Y*(.838 if small else .732)
 	cam.fov=39.5
 	cam.near=.035
 	cam.far=4800.
-	cam.h_offset=-.197*r
+	cam.h_offset=-.201*r
 	var shift:=Vector3(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))*r
 	cam.global_position=aim+shift
 	cam.look_at(aim,Y)
