@@ -86,8 +86,8 @@ func meter() -> void:
 		draw_line(dial_point(t,75),dial_point(t,67 if major else 71),hue,1.85 if major else 1.0,true)
 	draw_line(dial_point(amount,78),dial_point(amount,89),BRIGHT,3,true)
 	var speed := int(round(car.speed*3.6))
-	text(c+Vector2(0,13),str(speed),72,BRIGHT,1,1,false)
-	text(c+Vector2(0,35),"K M / H",12,SUB,0,1,false)
+	text(c+Vector2(0,17),str(speed),67,BRIGHT,1,1,false)
+	text(c+Vector2(0,36),"K M / H",12,SUB,0,1,false)
 	var g := "R" if car.direction<0 else "D"+str(car.gear)
 	var tint := SUN if car.direction>0 else SALMON
 	box(Rect2(c.x-19,c.y-54,38,22),tint,6)

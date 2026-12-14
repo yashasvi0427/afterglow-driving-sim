@@ -18,7 +18,7 @@ func update_pad(_id:int,_on:bool) -> void:
 
 func _input(event:InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var k := event.physical_keycode if event.physical_keycode!=0 else event.keycode
+		var k:Key = event.physical_keycode if event.physical_keycode!=0 else event.keycode
 		shortcut.emit(k)
 	elif event is InputEventMouse:
 		drag.emit(event)
