@@ -1,6 +1,8 @@
 # Development baseline
 
-For the V1 branch, see [V1 engineering and checkpoint results](V1-ENGINEERING.md). The original reference data, measured results and regional limitations remain archived below.
+The current branch opens **Afterglow V1.6 · Mumbai**. The [driver’s guide](V1.txt) covers the twelve vehicles, controls and map. See [V1 engineering and checkpoint results](V1-ENGINEERING.md) for the data model, instrumentation and reproducible tests. The `v1.1` through `v1.6` tags hold separate playable snapshots. Use `milestone-1` for the original two-region release. This branch keeps the Himachal sources in the project archive and excludes that region from the exported game.
+
+The following December 14 reference describes the original Milestone 1 build.
 
 # Afterglow Milestone 1
 

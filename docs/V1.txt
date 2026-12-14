@@ -25,6 +25,8 @@ Choose Guide me or press N to resume driving with turn cues. The map
 shows the remaining route in mint when you reopen it. R recentres.
 Miss a turn and the guide will look for another way. Open G and choose
 End route to cancel. Start Here moves the vehicle to the selected pin.
+On a dead-end street the guide can finish when you first reach the pin.
+Flip the heading to request a particular side for your arrival.
 
 WASD or arrow keys drive. Brake to a stop and hold S to reverse.
 Space operates the handbrake. C cycles views, Q looks back. Drag and
@@ -62,9 +64,9 @@ and a live right mirror. Fuel use is an estimate with no progression costs.
 The showroom's acceleration and maximum speeds were sampled on a flat
 simulated runway. Engine and body parameters are fictional estimates.
 The moving vehicles on the launch screen are animated. In free drive,
-local cars, taxis and buses follow short paths. Traffic density caps
-the additional vehicles at 0, 7, 16 or 28. A second fully simulated
-car still runs the original coastal encounter. Try Economy, Near and
+local cars, taxis, buses, scooters and auto-rickshaws follow short paths.
+Traffic density caps the extra vehicles at 0, 7, 16 or 28. A second
+fully simulated car runs the coastal encounter. Try Economy, Near and
 Light if needed. Junction timings and traffic are illustrative.
 
 Artist-built landmarks follow approximate mapped positions. Height,

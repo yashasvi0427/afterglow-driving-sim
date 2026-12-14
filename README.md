@@ -1,6 +1,19 @@
-# Afterglow · Mumbai V1
+# Afterglow · Mumbai V1.6
+
+**Start → Car or Bike → Vehicle → India / Mumbai → Map → Start Here**. All seven cars and five motorcycles are unlocked. On the map, search with / or drop a pin on a gold line. Use G during a drive to pick a destination, then N for directions. Return to the map to change route or end guidance.
+
+| Try this drive | What to look for |
+| --- | --- |
+| Meher ’68 or Tara ’74 from Churchgate towards the Gateway | The two vintage cars have very different gearing, grip and acceleration. |
+| Agni V8 or Vayu RS on the Bandra–Worli Sea Link | Switch from the chase view to the right-hand cockpit with C. |
+| Ghat 450 from Juhu towards Powai | Watch the front forks work over the flyover approaches. |
+| Kaze 900R from Worli towards Bandra | Try the inland route and compare it with a car. Bikes cannot use the Sea Link. |
+
+WASD or arrows drive. Space is the handbrake in cars and the rear brake on bikes. Shift applies the motorcycle front brake, S applies both, Q looks back, R recovers and Esc pauses. Open Settings to adjust traffic, road grip, bike assists or graphics. B measures frame times on the current device.
 
 The private `v1/mumbai` branch continues the original build. The normal entry point is now **src/v1/afterglow.tscn**. Use Godot 4.7.2 and F5 or `godot --path .`. See [current controls](docs/V1.txt), [V1 checkpoints](docs/V1-ENGINEERING.md) and the [production export script](cloud/v1_export.sh). Only Mumbai is packaged for V1.
+
+Run the full Cloud suite with `FLEET_SPEEDS=1 FRAME_SAMPLES=1 bash cloud/check.sh ../results` in a clean checkout with the documented tools. The [build and test notes](docs/V1-ENGINEERING.md) describe what was measured, the estimated parameters and how to regenerate the city. The physical map is a game interpretation of a dated extract. Use it only for play.
 
 The earlier release is preserved at `milestone-1`. To use its development scene from this source tree, run `godot --path . res://src/game/drive.tscn`. Press G within that scene for the two-region study viewer. The following original guide describes that earlier scene and its associated release only.
 

@@ -92,3 +92,58 @@ The map and dynamics checks run along with the earlier regression suite. The net
 The traffic fixture compares a stationary taxi with a stationary bus on a selected road. A Kiran starts 16 m behind at 51 km/h. The trace includes velocity, contact event and model mass, plus a displacement measured at the end of 314 solver ticks. The driver starts braking 33 ticks after guide release. The tests also log an approach through a red-to-green cycle and exercise four density settings. AI vehicles have box collision proxies, no deformation and approximate mass properties.
 
 The Churchgate loop uses A* over directed ways and the ordinary player controls. Inputs are computed at 120 Hz with a curve-dependent target bounded by 50 km/h. The test starts at 699 m, leaves the waterfront, follows Dinshaw Wachha Road, Jamshedji Tata Road and Veer Nariman Road, and rejoins Marine Drive on the return carriageway. Traffic is off to isolate steering and road contact. Reports record resets, contacts, peak tracking error, street names, streaming, speed, lean and wheel loss. The gameplay recording uses the same controller over a shorter route with traffic enabled. A fixed film cadence reports playback speed. Measure interactive frame rate separately on target hardware.
+
+## V1.6 · Mumbai
+
+The production scene covers the connected Mumbai crop. Search includes the coast, South Mumbai, central districts, the Sea Link, western suburbs and eastern suburbs. All vehicles are available from launch. There are 34 named positions for a car and 33 for a bike. The Sea Link is the car-only selection. Seven of the positions are coastal shortcuts. A bookmark can identify a district instead of the exact destination of a street entrance.
+
+### Which roads are available
+
+The chart uses the December 13, 2026 OpenStreetMap extract. Roads displayed for orientation can be outside the playable graph. The gold layer uses the selected vehicle class. The driving graph filters access, unconnected components and blocked road classes. It retains 29,583 mapped ways, split into 65,515 physical parts and 104,898 directed edges with 248,451 joins. The 4,427.82 km figure counts a two-way part once and counts separately mapped carriageways separately. The city contains 26,132 one-way edges. Of 244 candidate turn restrictions the compiler resolves 235. Eight had conditional, filtered or unresolved parts and one lacked members. The detailed counts, restrictions and exclusions accompany the source in `tools/mumbai/mumbai-audit.json`.
+
+Real data supplies plan-view alignments, available street names, selected land use, water outlines, crossings, tags and footprint geometry. The runtime searches 3,148 street entries and uses 695 mapped place records for neighbourhood estimates. Width, lateral line, absolute height, slope, bridge structure, deck profile, pavement transitions, kerbs, local surface noise, 1,028 depressions, signal phases and untagged materials are authored or inferred. The original Marine Drive section retains its denser, separately fitted alignment. The game simplifies grade separation. An ambiguous crossing can be flattened to keep the two roads accessible. Only graph connections admit legal turns.
+
+The grade solver uses a bounded slope and shared height constraints at junctions and on overlapping ramps. Inside spans, the compiler rounds changes in slope with parabolic profiles. It retains horizontal corners, endpoint elevations and intersection locks. Special treatment covers the Sea Link approaches, Marine Lines and the matching twin Gokhale ramps. An early pass produced a 75 ms loss of both tyre contacts on the Kaze at a sharp transition. Two short ramps also unloaded the tyres on cars. The final comparison uses the same unmodified controller limits and measures contact on every physics tick.
+
+### City and traffic
+
+The 192 m tile archives separate roads and buildings. This bake contains 11,160 road cells and 9,880 architecture cells. The ledger records 91,838 adapted footprints and 75,909 procedural buildings. Collision loads extend beyond the near visual ring. Instanced facades, roofs, trim, roadside objects, simplified distant towers and a low ground horizon serve different distance ranges. The waterfront silhouettes, Haji Ali, Sea Link pylons and cables, Nehru Centre, skyline, railway platforms and Powai shoreline are artistic interpretations. The southern core uses more mapped architectural detail. Outer streets rely more heavily on procedural infill. `mumbai-footprints.json` records the architectural source ledger. No imagery, interiors, brands or city services are fetched at runtime.
+
+The coastal taxi encounter still has four physical wheels. Simplified local cars, taxis, buses, scooters and auto-rickshaws populate nearby streets when traffic is on. Local drivers check permitted turns, yield at conflicts, follow the shared light cycle, avoid a stopped player and release their rigid bodies on impact. These behaviours are approximations. Their routes are local, and a busy intersection can jam. `v1_traffic_starts.gd` repeats all named positions and a moving Lower Parel run with three seeds. There are 1,200 physics ticks per run. The stationary phase leaves the controls released. Holding the combined brake/reverse input would actually select reverse.
+
+### Directions
+
+G or the minimap opens the map during a drive. Pick a location and press N or Guide me. The session resumes without moving the vehicle. A worker uses its own read-only network view and private cache. The routing state retains approach history for turn restrictions. The cost favours higher-class roads and accounts for short, sharp returns across medians. A car can use different roads from a bike. A dead-end destination can be reached on entry at the requested pin unless the player specifically turns the arrival direction. A missed turn requests a fresh path. The GPS ribbon, next cue and mint map line update from the remaining route. Signals and the route are game aids only.
+
+### Rebuild without network access
+
+Use the pinned cropped data in `tools/mumbai/source` with the Python packages listed under V1.5. Generate the complete chart, roads and architecture into a new directory. The game already includes the built files.
+
+```sh
+mkdir ../bake-mumbai
+python3 tools/mumbai/cartography.py ../bake-mumbai
+python3 tools/mumbai/blocks.py ../bake-mumbai mumbai
+```
+
+Retain the generated `*.bin`, `chart.json`, `roads.json`, `blocks.json`, `network.json` and `skyline.json` together. Compare the archives, counts and audit ledgers before replacing a data set. Keep `fleet.json` when updating the map. The game reads its archives by filename.
+
+### Reproduce this checkpoint
+
+Use Godot 4.7.2 stable, Python 3, Git, Bash and separate output folders. Linux video capture uses a display or Xvfb, Mesa and FFmpeg with H.264, AAC and ffprobe. Use the matching Godot export templates for packaging. The export script requires the release signing and archive dependencies described in the build scripts.
+
+```sh
+CHECK_HANDLING=1 CHECK_CORNERING=1 FULL_ROUTE=1 FLEET_SPEEDS=1 FRAME_SAMPLES=1 bash cloud/check.sh ../results
+python3 tests/audit_results.py ../results
+bash cloud/display.sh godot --path . --resolution 640x360 --fixed-fps 30 --audio-driver Dummy --script res://tests/v1_flow.gd --quit-after 1400 -- ../results
+bash cloud/v1_capture.sh ../screen stills-finish 1280x720
+bash cloud/v1_capture.sh ../screen stills-garage 1280x720
+bash cloud/v1_capture.sh ../screen link 1280x720
+bash cloud/compare.sh ../comparison
+bash cloud/v1_export.sh /path/to/godot-4.7.2-templates.tpz ../build
+```
+
+* The optional handling, cornering and full-route runs check the old test fixtures and the two-region development scene. They use the archived Himachal files in the source tree. Packaging uses the separate Mumbai-only production stage.
+* `v1_surface` casts against the actual game collision tiles. `v1_clearance` searches along the default line at two-metre intervals for obstacles extending into a roughly 1.8 m by 1.87 m envelope. It probes both tyre tracks on elevated or submerged links. The Sea Link test adds 891,744 rays on 74,312 cross sections, including approaches. Gaps between probes remain possible.
+* `v1_crossing` drives the seven cars across the Sea Link in both directions. `v1_tour` drives six trips through the normal player controls with the guide running. The trips run from Churchgate to the Gateway, Worli to Bandra in two different vehicles, Juhu to Powai, Nariman Point to Borivali and Chembur to Mulund. Their caps are 44, 54, 62, 55, 68 and 61 km/h respectively. The test controller slows for bends, short returns and the destination. No traffic is enabled for these contact and streaming checks. Inspect `tour.json`, `tour-edges.csv` and the corresponding vehicle traces. A partial tyre unloading and complete loss of support are separate counters. The player can exceed the speeds tested.
+* The speed card in the garage rounds the independent runway results. `v1_launch` starts the same vehicles at rest at station 189 m on dry Marine Drive with no surrounding traffic. The test holds full throttle for seven seconds through the real session. `compare_launch.py` checks matching speeds at 35 times per vehicle against `powertrain.csv`. The 1.1 km/h tolerance covers the ordinary driver input update and the change of tyre fixture. The side-by-side clip has 12 frames of pre-roll followed by 210 frames from each run, with the four original audio tracks mixed. The titles are a capture overlay.
+* `cloud/frames.sh` takes a fresh process for each graphics preset, 23 warm-up frames after spawn and 60 uncapped samples in Lower Parel at 1280 × 720 with normal traffic and the middle draw distance. It records time between actual completed draws, render counts, physics ticks, Linux resident memory samples and Godot memory counters. Use `render-*.json` for summaries. Cloud uses software rendering. A 30 fps film is exported at a fixed cadence. Neither result predicts Apple Silicon performance. B starts an in-game hardware sample on a real device.
