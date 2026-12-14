@@ -4,9 +4,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:?Use a results directory outside the project}"
 n="${2:-120}"
+resolution="${3:-1280x720}"
+case "$resolution" in
+  640x360|960x540|1280x720|1600x900|1920x1080) ;;
+  *) echo "Choose 640x360, 960x540, 1280x720, 1600x900 or 1920x1080."; exit 2;;
+esac
 [[ "$n" =~ ^[0-9]+$ ]] && (( n>=5 && n<=12000 )) || { echo "Use 5 to 12000 frames per sample."; exit 2; }
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
+if [[ "$out" == "$PWD" || "$out" == "$PWD/"* ]]; then echo "Keep results outside the checkout."; exit 2; fi
 engine="${GODOT_BIN:-godot}"
 {
   "$engine" --version
@@ -21,7 +27,8 @@ engine="${GODOT_BIN:-godot}"
   fi
 } >"$out/platform.txt"
 log="$out/performance.log"
-bash cloud/display.sh "$engine" --audio-driver Dummy --path . --disable-vsync --resolution 1280x720 \
+bash cloud/display.sh "$engine" --audio-driver Dummy --path . --disable-vsync --resolution "$resolution" \
   --script res://tests/perf.gd --quit-after "$((4*n+180))" -- "$out" "$n" >"$log" 2>&1 || { tail "$log"; exit 1; }
 grep -E 'Godot Engine|Using Device|^PROFILE |PERFORMANCE_OK' "$log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:|SHADER ERROR|^FAIL ' "$log" || ! grep -q PERFORMANCE_OK "$log"; then exit 3; fi
+python3 tests/display_audit.py "$out" "$resolution" "$n"
