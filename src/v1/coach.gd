@@ -118,13 +118,15 @@ func strip(z:float,side:float) -> PackedVector3Array:
 	if code=="agni":
 		over=maxf(over,rim_over+.006)
 		shoulder=maxf(shoulder,rim_over-.013)
+	var inner:=bonnet-(.02 if old else .007)
+	if sport:inner=maxf(inner,rim_over-.018)
 	var border:=maxf(shoulder-.023,base+.006)
 	var bevel:=.83 if old else .881
 	var x0:=.51 if old else .556
 	var seam:=.13 if truck else .059
 	return PackedVector3Array([
 		at_ground(0,bonnet,z),
-		at_ground(half*x0*side,bonnet-(.02 if old else .007),z),
+		at_ground(half*x0*side,inner,z),
 		at_ground(half*(bevel-.121)*side,upper_a,z),
 		at_ground(half*bevel*side,over+(flare*.041 if sport else .0),z),
 		at_ground(half*.968*side,lerpf(shoulder,over,.56),z),
@@ -186,7 +188,16 @@ func lower_body() -> void:
 					else:body.cylinder(last,p,.013,Color.WHITE,8,-1,false)
 				last=p
 			var centre:=at_ground(side*(car.spec.track*.5-car.spec.tyre_half_width-.041),radius,axle)
-			trim.cylinder(centre-n*.036,centre,crown,DEEP,30)
+			# Keep the liner behind the tyre and above the undertray.
+			var lower:=sills+.017-radius
+			for j in range(36):
+				var a:=j*TAU/36.
+				var b:=(j+1)*TAU/36.
+				var depth:=crown-.012
+				var start:=centre+Z*cos(a)*depth+Y*maxf(lower,sin(a)*depth)
+				var end:=centre+Z*cos(b)*depth+Y*maxf(lower,sin(b)*depth)
+				trim.tri(centre,start,end,DEEP,n)
+				trim.patch(start,end,end-n*.062,start-n*.062,DEEP,(start+end)*.5-centre)
 		var front_z:float=cab_shape.cowl+.198
 		var tail_z:float=minf(cab_shape.pillar_c+.111,car.spec.rear_arm-.041)
 		var joints:=[front_z,tail_z]
@@ -381,7 +392,7 @@ func faces() -> void:
 		modern_face(front,tail,centre_y,lamp_y)
 	var plate_height:=height_inset+.035
 	if truck:plate_height+=.09
-	plaque(false,plate_height,.085 if old else .081)
+	plaque(false,sills+.117 if sport else plate_height,.085 if old else .081)
 	plaque(true,plate_height+.021,.088 if old else .069)
 	for s:float in [-1.,1.]:
 		var x:=s*body_width*.725
@@ -489,52 +500,116 @@ func utility_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 	emblem(centre-Z*.078,-Z)
 	emblem(tail+Y*cy+Z*.061,Z)
 
+# All front trim is drawn on the same swept section as the bumper.
+# u runs across half of the moulding, v from the lower edge to the bonnet.
+func nose(side:float,u:float,v:float,depth:=.0) -> Vector3:
+	var r:=u*u
+	var x:=body_width*(u-.036*pow(u,8.))
+	var z:=fore-.055+.048*r+.361*pow(u,12.)+pow(v-.5,2.)*.055
+	var high:=float(tables[0][3])-.018
+	high+=smoothstep(.304,.782,u)*(.097 if code=="agni" else (.041 if sport else .012))
+	high+=pow(u,9.)*(.073 if sport else .084)
+	var low:=sills+.018
+	var out:=Vector3(side*pow(u,6.),.0,-1.+r).normalized()
+	return at_ground(x*side,lerpf(low,high,v),z)+out*depth
+
+func return_panel(p:Vector3,side:float) -> Vector3:
+	# Roll the top edge onto the bonnet instead of leaving an open
+	# return at the shoulder. The lip ends just inside the shell.
+	var z:=p.z+.217
+	var row:=strip(z,side)
+	var x:=absf(p.x)*.932
+	for k in range(4):
+		var a:=row[k]
+		var b:=row[k+1]
+		if x<=absf(b.x):
+			var f:=clampf((x-absf(a.x))/maxf(.001,absf(b.x)-absf(a.x)),.0,1.)
+			return a.lerp(b,f)-Y*.017
+	return row[4]-X*side*.062-Y*.038
+
+func nose_patch(kit:Kit,s:float,u:float,w:float,lower:Vector2,upper:Vector2,depth:float,tint:Color) -> void:
+	var a:=nose(s,u,lower.x,depth)
+	var b:=nose(s,w,lower.y,depth)
+	var c:=nose(s,w,upper.y,depth)
+	var d:=nose(s,u,upper.x,depth)
+	kit.patch(a,b,c,d,tint,Vector3(s*u*u,.0,-1.+pow(u,4.)))
+
+func air_intake(s:float,one:float,two_:float,base:float,top:float,fin_count:int) -> void:
+	var outside:=one>.01
+	for j in range(18):
+		var p:=float(j)/18.
+		var q:=float(j+1)/18.
+		var u:=lerpf(one,two_,p)
+		var w:=lerpf(one,two_,q)
+		var slope:=Vector2(p*p*p,q*q*q)
+		var lo:=Vector2.ONE*base+slope*(.174 if outside else .047)
+		var hi:=Vector2.ONE*top-slope*(.029 if outside else .096)
+		nose_patch(trim,s,u,w,lo,hi,.009,DEEP)
+		for i in range(fin_count):
+			var fraction:=float(i+1)/float(fin_count+1)
+			var edge:=lo.lerp(hi,fraction)
+			nose_patch(steel,s,u,w,edge,edge+Vector2.ONE*(.027 if outside else .014),.013,Color("#515866"))
+		if not sport and not outside:
+			nose_patch(polished,s,u,w,hi,hi+Vector2.ONE*.025,.013,SATIN)
+
+func front_moulding(s:float) -> void:
+	var agni:=code=="agni"
+	var rows:=[]
+	for i in range(41):
+		var u:=i/40.
+		var rim:=nose(s,u,1.)
+		rows.append(PackedVector3Array([nose(s,u,.0),nose(s,u,.23),nose(s,u,.68),rim,return_panel(rim,s)]))
+	loft(body,rows,Color.WHITE,Vector3(.6*s,.29,-1.),true)
+	var lip:PackedVector3Array=rows[-1]
+	for i in range(lip.size()-2):
+		var tuck:=Z*.106-X*s*.086
+		body.patch(lip[i],lip[i+1],lip[i+1]+tuck,lip[i]+tuck,Color.WHITE,X*s)
+	body.tri(lip[3],lip[4],lip[3]+Z*.106-X*s*.086,Color.WHITE,X*s)
+	for j in range(29):
+		var u:=j/29.
+		var w:=(j+1.)/29.
+		var a:=nose(s,u,.012,.031)
+		var b:=nose(s,w,.012,.031)
+		var h:=Y*(.021 if sport else .028)
+		var tuck:=Vector3(-.085*s,0.,.153)
+		trim.patch(a,b,b+h,a+h,BLACK,Vector3(u*u*s,0.,-1.))
+		trim.patch(a+h,b+h,b+h+tuck,a+h+tuck,BLACK,Y)
+		trim.patch(a,b,b+tuck,a+tuck,BLACK,-Y)
+		if j<25:steel.beam(a+Y*.005,b+Y*.005,.007,.006,Color("#6e7781"))
+	air_intake(s,.0,.512 if sport else .472,.123,.677 if sport else .816,5 if sport else 8)
+	air_intake(s,.57 if sport else .611,.926,.121,.514 if sport else .444,3)
+	# The dark backing and the running light follow the same spline
+	# all the way around the side of the car. Projector rings face out.
+	var first:=.437 if sport else .497
+	for j in range(20):
+		var p:=float(j)/20.
+		var q:=float(j+1)/20.
+		var u:=lerpf(first,.971,p)
+		var w:=lerpf(first,.971,q)
+		var sweep:=Vector2(pow(p,4.),pow(q,4.))
+		var hi:=Vector2.ONE*.931-sweep*.084
+		var inset:=Vector2.ONE-Vector2(smoothstep(.0,.24,p),smoothstep(.0,.24,q))
+		var lo:=Vector2.ONE*(.583 if sport else .601)+inset*.138+sweep*.167
+		nose_patch(trim,s,u,w,lo,hi,.009,BLACK)
+		nose_patch(steel,s,u,w,lo,lo+Vector2.ONE*.023,.013,SATIN)
+		nose_patch(lamp_kit,s,u,w,hi-Vector2.ONE*.056,hi-Vector2.ONE*.014,.017,IVORY)
+		if agni and j<11:
+			nose_patch(lamp_kit,s,u,w,lo+Vector2.ONE*.037,lo+Vector2.ONE*.061,.019,IVORY)
+		if j>17:nose_patch(lamps,s,u,w,lo,lo+Vector2.ONE*.032,.018,Color("#ffa340"))
+	var r:=.023 if agni else (.032 if sport else .043)
+	for i in range(3 if agni else 2):
+		var u:=(.559+.104*i) if agni else (.589+.132*i)
+		var axis:=Vector3(s*pow(u,5.),.0,-1.).normalized()
+		projector(nose(s,u,.743,.019),r,axis)
+
 func modern_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 	var agni:=code=="agni"
-	var opening:=(.333 if sport else .412)
-	var upper:=front+Y*opening-Z*.026
-	var grille_w:=(1.305 if sport else .96)
-	trim.box(upper,Vector3(grille_w,.188 if agni else .264,.071),DEEP)
-	for i in range(6 if agni else 8):
-		steel.box(upper+Y*(.028*(i-(2.5 if agni else 3.5)))-Z*.038,Vector3(grille_w-.061,.007,.004),Color("#394149"))
-	trim.box(front+Y*(sills+.025)-Z*.017,Vector3(1.652,.063,.16),BLACK)
-	steel.box(front+Y*(sills+.019)-Z*.081,Vector3(1.659,.021,.035),SATIN)
 	trim.box(tail+Y*(sills+.084)+Z*.007,Vector3(1.673,.141,.085),DEEP)
 	trim.box(tail+Y*cy+Z*.025,Vector3(body_width*1.774,.159,.046),DEEP)
 	for j in range(-4,5):
 		trim.box(tail+X*j*.101+Y*(sills+.031)+Z*.011,Vector3(.014,.101,.207),BLACK,Basis(X,-.125))
 	for s:float in [-1.,1.]:
-		var low:=front+X*s*.687+Y*(sills+.165)+Z*.017
-		trim.box(low,Vector3(.294,.211,.113),BLACK,Basis(Z,s*.153))
-		for j in range(3):steel.box(low+Y*(j-1)*.044-Z*.056,Vector3(.229,.011,.014),SATIN)
-		if agni:
-			# Swept projector pods, three fins and tall outboard intakes.
-			var p:=front+X*s*.456+Y*.364-Z*.06
-			var q:=front+X*s*.864+Y*.554+Z*.288
-			var out:=Vector3(.351*s,.644,-.681).normalized()
-			var edge:=Vector3(.032*s,-.092,-.092)
-			trim.patch(p-X*s*.061,p+edge,q+edge,q-X*s*.083,DEEP,out)
-			trim.beam(p,q,.048,.077,DEEP)
-			for j in range(3):
-				var pp:=p.lerp(q,.28+.24*j)+edge*.38
-				steel.cylinder(pp-out*.015,pp+out*.023,.038,SATIN,18,.037)
-				lamp_kit.cylinder(pp+out*.023,pp+out*.029,.029,IVORY,16)
-			lamp_kit.beam(p-X*s*.059+out*.01,q-X*s*.074+out*.01,.014,.017,IVORY)
-			lamp_kit.beam(q-X*s*.074,q+edge,.017,.015,IVORY)
-			polished.beam(p+edge,q+edge,.018,.014,SATIN)
-		else:
-			var pivot:=front+X*s*.599+Y*ly-Z*.028
-			var tip:=pivot+X*s*.247+Y*.056+Z*.175
-			trim.box(pivot,Vector3(.392,.141,.086),BLACK,Basis(Z,s*.08))
-			trim.beam(pivot+X*s*.133-Z*.019,tip,.088,.146,BLACK)
-			for j in [-1.,1.]:
-				projector(pivot+X*(s*(j*.081-.024))-Z*.046,.039,-Z)
-			var start:=pivot-X*s*.205+Y*.038-Z*.054
-			var joint:=pivot+X*s*.177+Y*.066-Z*.054
-			lamp_kit.beam(start,joint,.018,.017,IVORY)
-			lamp_kit.beam(joint,tip+Y*.059,.023,.016,IVORY)
-			if sport:lamp_kit.beam(start,start+X*s*.135-Y*.117,.013,.014,IVORY)
-			else:lamp_kit.beam(start,start+X*s*.061-Y*.094,.019,.015,IVORY)
+		front_moulding(s)
 		var centre:=tail+Y*cy+Z*.052
 		var end:=centre+X*s*(body_width*.857)
 		if agni:
@@ -551,7 +626,7 @@ func modern_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 			lamps.beam(centre+X*s*.414-Y*.054,end-X*s*.089-Y*.036,.022,.023,RED)
 			lamps.beam(end-X*s*.089-Y*.036,end+Y*.038,.023,.024,RED)
 			stop.beam(centre+X*s*.346+Y*.016,end-X*s*.059+Y*.058,.029,.033,STRIP)
-	emblem(front+Y*(ly-.035)-Z*.088,-Z)
+	emblem(nose(1.,.0,.822,.017),-Z)
 	emblem(tail+Y*cy+Z*.061,Z)
 
 func extras() -> void:
