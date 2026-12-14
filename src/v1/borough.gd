@@ -5,6 +5,7 @@ const Network=preload("res://src/v1/network.gd")
 const Archive=preload("res://src/v1/tile_archive.gd")
 const Grain=preload("res://src/presentation/grain.gd")
 const Asphalt=preload("res://src/v1/streets.gdshader")
+const Landmarks=preload("res://src/v1/landmarks.gd")
 const District=preload("res://src/v1/district.gd")
 const CELL:=Network.CELL
 const GRIP:={1:.73,2:.57,3:.49,4:1.,5:.975,6:.84,7:.674,8:.814,9:.814,10:1.,16:.785,19:.785,21:1.}
@@ -65,7 +66,11 @@ func setup(session,graphics_on:bool) -> bool:
 		return false
 	var route=game.course
 	material.shader=Asphalt
-	if graphics:material.set_shader_parameter("grain",Grain.get_texture())
+	if graphics:
+		material.set_shader_parameter("grain",Grain.get_texture())
+		landmarks=Landmarks.new()
+		add_child(landmarks)
+		landmarks.setup(city_blocks.archive.info.landmarks)
 	active=true
 	route.network_active=true
 	route.streets=streets

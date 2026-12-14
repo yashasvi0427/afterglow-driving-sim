@@ -34,6 +34,7 @@ func run() -> void:
 		"stills-bikes":await show_bikes()
 		"stills-map":await map_stills()
 		"stills-network":await road_stills()
+		"stills-sights":await monuments()
 		"mapping":await map_movie()
 		"bikes":await bikes()
 		_:
@@ -400,3 +401,39 @@ func road_stills() -> void:
 	game.fly_in()
 	await shot("15-Side-street")
 	print("STREAMED ",JSON.stringify(game.urban.measurements()))
+
+func monuments() -> void:
+	game.action("start")
+	game.action("car")
+	game.change_model(4)
+	game.action("select")
+	game.action("city")
+	for p in ["Gateway of India","CSMT","Kala Ghoda"]:
+		await select_point(p)
+		await wait_frames(1)
+		await shot("01-"+p.replace(" ","-"))
+	# Off-road positions are free camera studies, never labelled gameplay.
+	game.hud.visible=false
+	game.player.visible=false
+	game.view.h_offset=0.
+	game.view.fov=51.
+	var k:=2
+	for row in [
+			["Gateway",Vector3(1342.1,3.8,568.6),Vector3(1425.4,11.,628.4),38.],
+			["Quay",Vector3(1428.1,18.51,695.5),Vector3(1339.,13.38,591.),52.],
+			["Palace",Vector3(1353.2,5.07,647.79),Vector3(1290.,16.457,646.42),54.],
+			["Railway",Vector3(1413.3,6.13,-1346.94),Vector3(1501.,20.,-1353.),48.],
+			["Rajabai",Vector3(793.21,2.72,-177.23),Vector3(952.,26.5,-236.6),43.],
+			["Court",Vector3(846.41,4.53,-381.21),Vector3(976.,9.817,-383.5),49.],
+			["Fountain",Vector3(1071.71,1.877,-543.),Vector3(1102.9,3.85,-537.),34.],
+			["Cricket",Vector3(312.,62.303,-1208.661),Vector3(490.,7.51,-1259.6),57.],
+			["Cinema",Vector3(1237.11,3.73,299.),Vector3(1209.2,8.,337.1),47.],
+			["Coastal-ramp",Vector3(-175.,17.21,-2531.74),Vector3(62.,2.,-2511.),53.]]:
+		game.urban.teleport(row[1])
+		game.view.current=true
+		await wait_frames(2)
+		game.view.global_position=row[1]
+		game.view.fov=row[3]
+		game.view.look_at(row[2],Vector3.UP)
+		await shot("%02d-%s"%[k,row[0]])
+		k+=1

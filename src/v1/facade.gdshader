@@ -25,12 +25,13 @@ void fragment() {
 	if(dot(n,VIEW)<0.)n=-n;
 	NORMAL=n;
 	vec3 face=normalize(mat3(INV_VIEW_MATRIX)*n);
-	vec2 tangent=normalize(vec2(-face.z,face.x)+vec2(.00001));
-	float u=dot(tangent,wp.xz);
+	// Project by the dominant world axis. A derivative-dependent dot
+	// product on metre coordinates causes windows to swim as you drive.
+	float u=abs(face.z)>.671?wp.x:wp.z;
 	float v=wp.y;
 	float distance_m=length(VERTEX);
 	vec2 g=vec2(u,v);
-	float seed=hash21(vec2(floor(abs(dot(wp.xz,face.xz))*.4+.25),category));
+	float seed=hash21(vec2(floor(UV.y*31.+.2),category));
 	vec3 fading=texture(grain,g*.00234).rgb;
 	float mottling=texture(grain,g*.0221).r-.5;
 	float patina=texture(grain,vec2(u*.015,v*.0032)).b-.5;
@@ -62,7 +63,7 @@ void fragment() {
 		if(ground)t.y=(v-.05)/4.;
 		vec2 uv=fract(t);
 		vec2 id=floor(t);
-		float aa=clamp(max(fwidth(t).x,fwidth(t).y)*.49,.001,.118);
+		float aa=clamp(max(fwidth(t).x,fwidth(t).y)*.54,.003,.19);
 		float r=hash21(id+seed);
 		float d=abs(uv.x-.5);
 		vec2 shape=vec2(.282,.291);
@@ -91,7 +92,12 @@ void fragment() {
 		vec3 glass=mix(vec3(.086,.135,.176),vec3(.288,.395,.458),r*.87+uv.y*.186);
 		glass+=vec3(.133,.091,.082)*fading.r;
 		if(office)glass=mix(vec3(.166,.267,.333),vec3(.519,.545,.562),fading.g)+uv.y*.049;
-		if(ground)glass*=.744;
+		if(ground){
+			glass*=.628+.133*sin(id.x*18.31);
+			glass+=vec3(.108,.057,.047)*span(uv.y,.07,.35,aa)*fract(.069*id.x+seed*3.);
+		}
+		glass*=.862+.138*span(q.x,-shape.x+.046,shape.x,.011);
+		glass+=vec3(.059,.041,.018)*span(uv.y,.384,.536,aa)*(.32+r);
 		if(r>.53 && r<.72 && !office){
 			glass=mix(glass,finish*.592,smoothstep(.37,.39,uv.y));
 			glass*=.91+.1*fract(uv.x*18.);
@@ -110,6 +116,7 @@ void fragment() {
 		colour=mix(colour,vec3(.243,.239,.229),fence*balcony*(1.-smoothstep(31.,112.,distance_m)));
 		colour*=.732+.268*smoothstep(.0,4.66,v);
 		colour=mix(colour,plaster*.88,.324*smoothstep(167.,451.,distance_m));
+		colour*=.835+.165*smoothstep(-.03,1.14,v);
 		lamp=floorlight*pane*(1.-divider);
 		shiny=pane;
 	}

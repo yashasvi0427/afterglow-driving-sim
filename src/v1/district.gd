@@ -233,6 +233,12 @@ func mass(parent:Node3D,shapes:Dictionary) -> void:
 		var uv:=PackedVector2Array()
 		uv.resize(pts.size())
 		uv.fill(Vector2(k,0.))
+		if k!=64:
+			# Every wall is a pair of triangles in the cell codec. Seed
+			# the material with the fixed eave height, at all six corners.
+			for start in range(0,pts.size()-5,6):
+				var tag:=Vector2(k,pts[start+1].y)
+				for j in range(start,start+6):uv[j]=tag
 		vertices.append_array(pts)
 		coords.append_array(uv)
 	if vertices.is_empty():return
