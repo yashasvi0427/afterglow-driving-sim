@@ -6,6 +6,7 @@ const Hatch = preload("res://src/vehicle/hatch_art.gd")
 const Road = preload("res://src/world/road.gd")
 const Course = preload("res://src/world/course.gd")
 const Boulevard = preload("res://src/world/boulevard.gd")
+const Hills = preload("res://src/world/hills.gd")
 const Marine = preload("res://src/world/marine.gd")
 const Light = preload("res://src/presentation/light.gd")
 const Chase = preload("res://src/presentation/chase.gd")
@@ -85,6 +86,10 @@ func load_road(key:String) -> void:
 			var boulevard:=Boulevard.new()
 			area.add_child(boulevard)
 			boulevard.setup(road)
+		else:
+			var mountains:=Hills.new()
+			area.add_child(mountains)
+			mountains.setup(road)
 	else:
 		lamps.free()
 	hud.track=course

@@ -1,0 +1,104 @@
+extends "res://src/world/site.gd"
+## Spatially grouped, instanced deodars. The distant tree shares the same
+## silhouette, height and orientation as the detailed one that replaces it.
+const BARK:=Color("#594239")
+var cones: ArrayMesh
+var distant: ArrayMesh
+var cedar: ArrayMesh
+var sprite:=Kit.solid(.86,.0,false,true)
+
+func far_tree(three:bool) -> ArrayMesh:
+	var kit:=Kit.new()
+	kit.cylinder(-Y*.94,Y*6.8,.222,BARK,4,.136,false)
+	if three:
+		for i in range(3):
+			var start:=Y*(2.85+3.06*i)
+			var col:=Color("#1b3833").lightened(.046*i)
+			kit.cylinder(start,Y*(11.+i*2.22),3.03-i*.666,col,6,.024,false,false)
+	else:
+		kit.cylinder(Y*2.06,Y*15.6,2.749,Color("#214237"),4,.038,false,false)
+	return kit.build(sprite)
+
+func close_tree() -> ArrayMesh:
+	var kit:=Kit.new()
+	kit.cylinder(-Y*.74,Y*14.67,.298,BARK,7,.059)
+	kit.cylinder(-Y*.59,Y*2.12,.423,BARK,7,.246)
+	for tier in range(10):
+		var height:=4.27+tier*1.113
+		var depth:=random.randf_range(1.75,2.69)
+		var radius:=3.24-pow(tier/9.0,1.36)*2.23
+		var n:=11 if tier<8 else 8
+		var off:=tier*.862
+		var green:=Color("#173732").lerp(Color("#52734b"),tier/10.)
+		for j in range(n):
+			var a:=TAU*j/n+off
+			var dir:=normal_at(a)
+			var p:=Y*(height+random.randf_range(-.28,.25))
+			var length:=radius*random.randf_range(.81,1.277)
+			var tip:=p+dir*length-Y*random.randf_range(.367,1.36)
+			var side:=Y.cross(dir)*length*.313
+			var ridge:=p.lerp(tip,.49)+Y*depth*.237
+			var left:=p.lerp(tip,.731)-side-Y*.345
+			var right:=p.lerp(tip,.731)+side-Y*.245
+			var peak:=p+Y*(depth*.771)
+			var tint:=green.darkened(random.randf_range(-.099,.271))
+			var norm:=(dir*.714+Y*.634).normalized()
+			kit.tri(peak,ridge,left,tint,norm)
+			kit.tri(peak,right,ridge,tint.lightened(.016),norm)
+			kit.tri(ridge,tip,left,tint.lightened(.037),norm)
+			kit.tri(ridge,right,tip,tint.lightened(.024),norm)
+			kit.tri(p,left,tip,tint.darkened(.221),-Y)
+			kit.tri(p,tip,right,tint.darkened(.227),-Y)
+			if tier<5 and j%2==0: kit.cylinder(p-Y*.433,tip.lerp(p,.182),.064,BARK,4,.021,false)
+			var x:=tier%2
+			for s:float in [-1.,1.]:
+				for i in range(3):
+					var mid:=p.lerp(tip,.38+.169*i)
+					var end:=mid+dir*.694+side*s*(1.-.15*i)-Y*(.446+x*.2)
+					kit.tri(mid+Y*.117,mid+dir*.54+Y*.052,end,tint.lightened(random.randf()*.06),norm)
+	kit.cylinder(Y*12.36,Y*15.851,1.129,Color("#486843"),8,.018,false)
+	return kit.build(sprite)
+
+func group(mesh:Mesh,poses:Array,near:float,far:float,shadows:bool) -> void:
+	if poses.is_empty(): return
+	var multimesh:=MultiMesh.new()
+	multimesh.transform_format=MultiMesh.TRANSFORM_3D
+	multimesh.use_colors=true
+	multimesh.mesh=mesh
+	multimesh.instance_count=poses.size()
+	for i in range(poses.size()):
+		multimesh.set_instance_transform(i,poses[i])
+		var grey:=.83+fmod(absf(poses[i].origin.x)*.062, .17)
+		multimesh.set_instance_color(i,Color(grey,grey,grey))
+	var instance_node:=MultiMeshInstance3D.new()
+	instance_node.name="Ridge grove"
+	instance_node.multimesh=multimesh
+	instance_node.visibility_range_begin=near
+	instance_node.visibility_range_end=far
+	if not shadows: instance_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance_node)
+
+func populate(buffer:PackedFloat32Array) -> void:
+	random.seed=910454
+	distant=far_tree(false)
+	cones=far_tree(true)
+	cedar=close_tree()
+	var close: Dictionary={}
+	var mid: Dictionary={}
+	var far: Dictionary={}
+	for i in range(0,buffer.size(),5):
+		var p:=Vector3(buffer[i],buffer[i+1],buffer[i+2])
+		var scale_factor:=buffer[i+3]
+		var distance:=buffer[i+4]
+		var model:=Basis(Y,random.randf_range(-PI,PI)).scaled(Vector3(random.randf_range(.773,1.083),1.,random.randf_range(.835,1.19))*scale_factor)
+		var t:=Transform3D(model,p)
+		var size:=80. if distance<41. else (193. if distance<156. else 472.)
+		var key:=Vector2i(floori(p.x/size),floori(p.z/size))
+		var tiles:Dictionary=close if distance<41. else (mid if distance<156. else far)
+		if not tiles.has(key): tiles[key]=[]
+		tiles[key].append(t)
+	for grouping in close.values():
+		group(cedar,grouping,0.,151.,true)
+		group(cones,grouping,151.,894.,false)
+	for grouping in mid.values(): group(cones,grouping,0.,983.,false)
+	for grouping in far.values(): group(distant,grouping,0.,1340.,false)
