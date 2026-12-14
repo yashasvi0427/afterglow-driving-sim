@@ -554,20 +554,35 @@ func horizon() -> bool:
 	layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(layer)
 	# A clustered MultiMesh avoids one draw per tree. Use just two simple
-	# crowns per instance at this distance. The nearby trees keep fronds.
+	# crowns in the distance. Only the nearby groups draw the leaf sprays.
 	var core:=Kit.new()
 	var leaves:=Kit.new()
 	core.cylinder(-Y*.55,Y*6.63,.29,Color("#5b4033"),6,.163,false)
 	planted.crown(core,leaves,Y*6.15,Vector3(5.12,4.81,4.2),Color("#436238"))
 	planted.crown(core,leaves,Y*4.92+X*2.1,Vector3(3.59,3.6,3.77),Color("#536c32"))
 	var plant:=core.build(Kit.solid(.97,.0,false,true))
+	var branch:=Kit.new()
+	var underside:=Kit.new()
+	for j in range(5):
+		var angle:=TAU*j/5.
+		var shoulder:=Vector3(cos(angle),.0,sin(angle))
+		var tip:=Y*(4.95+sin(angle*7.)*1.35)+3.08*shoulder
+		branch.cylinder(Y*2.09,tip,.154,Color("#594336"),5,.067,false)
+		var accent:=Color("#87a353") if j%2 else Color("#417749")
+		planted.crown(underside,leaves,tip,Vector3(2.61,1.954,2.418),accent,true)
+	var twigs:=branch.build(Kit.solid(.892))
+	var canopy:=leaves.build(planted.foliage)
 	var groups:={}
 	for k in range(count*12,size,16):
 		var p:=Vector3(body.decode_float(k),-.095,body.decode_float(k+4))
 		var scale1:=body.decode_float(k+8)
-		var t:=Transform3D(Basis(Y,body.decode_float(k+12)).scaled(Vector3.ONE*scale1),p)
+		var rotation:=body.decode_float(k+12)
+		var t:=Transform3D(Basis(Y,rotation).scaled(Vector3(1.,1.+.229*cos(rotation*4.),1.)*scale1),p)
 		var key:=Vector2i(floori(p.x/384.),floori(p.z/384.))
 		if not groups.has(key):groups[key]=[]
 		groups[key].append(t)
-	for key:Vector2i in groups:transform_batch(self,plant,groups[key],"Lake canopy",2780.,false)
+	for key:Vector2i in groups:
+		transform_batch(self,plant,groups[key],"Lake canopy",2780.,false)
+		transform_batch(self,twigs,groups[key],"Lake branches",370.,false)
+		transform_batch(self,canopy,groups[key],"Leaves",710.,false)
 	return true
