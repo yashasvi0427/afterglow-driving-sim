@@ -51,6 +51,10 @@ if [[ "${CHECK_HANDLING:-0}" == 1 ]]; then
   done
   python3 tests/cadence.py "$measurements"
 fi
+if [[ "${CHECK_CORNERING:-0}" == 1 ]]; then
+  run_suite cornering 12800 CORNERING_CAPTURE_OK
+  python3 tests/cornering.py "$measurements"
+fi
 if [[ "${FULL_ROUTE:-0}" == 1 ]]; then
   run_suite routes 600000 ROUTES_OK
 fi
