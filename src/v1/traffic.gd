@@ -197,10 +197,10 @@ func nearby_limit(actor:Actor,pos:Vector3,forward:Vector3,width:float,half:float
 		if heading>.713 or distance>23. or source==0 and v<.2:return INF
 		var lateral:=forward.dot(base.basis.x)
 		if absf(lateral)<.25 or d.dot(base.basis.x)*lateral>=.0:return INF
-		var pass:=(side-buffer*.69)/maxf(.1,v*absf(lateral))
+		var crossing_time:=(side-buffer*.69)/maxf(.1,v*absf(lateral))
 		var eta:=maxf(.0,gap+.625*reach)/maxf(.73,actor.speed)
-		if pass>eta+1.053 or pass<eta-2.26:return INF
-		if pass>eta+.409 and source>0 or absf(pass-eta)<.413 and source>actor.ident:return INF
+		if crossing_time>eta+1.053 or crossing_time<eta-2.26:return INF
+		if crossing_time>eta+.409 and source>0 or absf(crossing_time-eta)<.413 and source>actor.ident:return INF
 		return maxf(.0,gap-.733)
 	if dir<-.77 and side>buffer-.45:return INF
 	var headway:=clampf(actor.speed*.466,1.628,6.81)
