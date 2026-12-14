@@ -51,6 +51,9 @@ var wet:=false
 var last_signal:=-1
 var display_lights:=false
 var tracked:=false
+var driving:=false
+var previous_velocity:=Vector3.ZERO
+var release_delta:=.0
 var index:=0
 var near_signal:=-1
 
@@ -148,6 +151,13 @@ func _integrate_forces(state:PhysicsDirectBodyState3D) -> void:
 	if unpiloted:
 		outbound=maxf(outbound,state.linear_velocity.length())
 		return
+	# A swept hit can change velocity a tick before the contact
+	# manifold appears. Never feed that momentum back to the guide.
+	if driving:
+		release_delta=state.linear_velocity.distance_to(previous_velocity)
+		if release_delta>.149:
+			incident=true
+			contact_type="swept"
 	for j in range(state.get_contact_count()):
 		var other:=state.get_contact_collider_object(j)
 		if not (other is RigidBody3D):continue
@@ -167,6 +177,8 @@ func _integrate_forces(state:PhysicsDirectBodyState3D) -> void:
 	var tr:=state.transform
 	var velocity:=(guide.origin-tr.origin)/dt
 	state.linear_velocity=velocity.limit_length(speed+1.67)
+	previous_velocity=state.linear_velocity
+	driving=true
 	var turn:=(guide.basis*tr.basis.transposed()).orthonormalized().get_rotation_quaternion()
 	if turn.w<.0:turn=-turn
 	var angle:=turn.get_angle()

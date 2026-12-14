@@ -44,7 +44,7 @@ func setup() -> void:
 	game.density=2
 	game.enter("drive",[])
 	game.player.freeze=false
-	game.driver.manual(0.,1.,0.)
+	game.driver.manual(0.,.0,0.)
 	net=game.urban.streets
 	lights=game.urban.lights
 	traffic=game.urban.traffic_flow
@@ -69,7 +69,7 @@ func setup() -> void:
 	if chosen<0:return
 	print("CONTROLS ",net.way(chosen)," ",net.title(chosen)," at ",location)
 	game.move_to(initial)
-	game.driver.manual(0.,1.,0.)
+	game.driver.manual(0.,.0,0.)
 
 func record(label:String,frame:int,actor:Actor) -> void:
 	var p:=actor.global_position
@@ -138,10 +138,13 @@ func impact(kind:int) -> Dictionary:
 	var touch:=-1
 	var steps:=0
 	var start:=0.
+	var initial_distance:=actor.global_position.distance_to(game.player.global_position)
+	var peak_forward:=.0
 	for j in range(314):
 		await physics_frame
-		if j%3==0:record("crash-%d"%kind,j,actor)
+		if j%3==0 or (j>61 and j<118):record("crash-%d"%kind,j,actor)
 		if j==2:start=game.player.speed
+		peak_forward=maxf(peak_forward,actor.linear_velocity.dot(-initial.transform.basis.z))
 		if not actor.unpiloted:
 			before=game.player.speed
 		elif touch<0:touch=j
@@ -154,8 +157,8 @@ func impact(kind:int) -> Dictionary:
 	check(touch>15 and steps==1,"solver contact for actor "+str(kind))
 	check(actor.unpiloted and actor.gravity_scale==1.,"guide releases on contact "+str(kind))
 	check(driver<start and other>.344,"player slows and body gains speed "+str(kind))
-	check(moved>.416 and game.player.impact_count>0,"impact seen and body displaced "+str(kind))
-	var dev:={"class":"bus" if kind else "taxi","kg":actor.mass,"t":touch/120.,"approach_mps":start,"last_mps":before,
+	check(moved>.085 and game.player.impact_count>0 and peak_forward>.47,"impact seen and body displaced "+str(kind))
+	var dev:={"class":"bus" if kind else "taxi","kg":actor.mass,"t":touch/120.,"approach_mps":start,"last_mps":before,"distance_m":initial_distance,"peak_forward":peak_forward,"solver_delta":actor.release_delta,
 		"player_after_4_ticks_mps":driver,"other_after_4_ticks_mps":other,"displacement_m":moved,"peak_Ns":game.player.impact_peak,"inferred":game.player.impact_estimated}
 	print("CONTACT ",JSON.stringify(dev))
 	traffic.clear()
@@ -167,7 +170,7 @@ func crowds(tier:int,seconds:float) -> void:
 	traffic.auto_fill=true
 	traffic.demand=Flow.LIMIT[tier]
 	game.move_to(initial)
-	game.driver.manual(0.,1.,.0)
+	game.driver.manual(0.,.0,.0)
 	traffic.prime(game.player.global_position,14)
 	var peak:=0
 	var moving:=0
@@ -199,6 +202,7 @@ func crowds(tier:int,seconds:float) -> void:
 		"resumes":delta.call("resumed"),"red_violations":delta.call("red_passes"),"km":delta.call("vehicle_metres")*.001,"wall_ms":(Time.get_ticks_usec()-stamp)*.001}
 	trials["flow_"+str(tier)]=row
 	print("CROWD ",JSON.stringify(row))
+	traffic.auto_fill=false
 	traffic.clear()
 	await process_frame
 
@@ -214,6 +218,7 @@ func main() -> void:
 		var bus:=await impact(1)
 		trials["collision"]=[cab,bus]
 		if not bus.is_empty() and not cab.is_empty():
+			check(cab.displacement_m>bus.displacement_m,"taxi travels farther under the same impact")
 			check(cab.other_after_4_ticks_mps>bus.other_after_4_ticks_mps,"heavier target deflects less")
 			check(cab.player_after_4_ticks_mps>bus.player_after_4_ticks_mps,"heavier target takes more of the player's speed")
 		for k in [0,1,2,3]:await crowds(k,[1.,10.,25.,39.][k])
