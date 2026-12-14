@@ -296,6 +296,10 @@ func riding_events(rendered:bool) -> void:
 		check(art.brake_piece.visible and cycle.rear_pressure>0. and cycle.front_pressure>0.,prefix+"stop lamps and both brakes")
 		for k in range(6):
 			pad(JOY_BUTTON_X)
+			if k==1 or k==3:
+				await frames(3)
+				check(art.first_person and game.chase.get_cull_mask_value(4) and art.rider.arms[0].glove.layers==8,prefix+"hand visibility %d"%k)
+				if rendered:check(art.mirror_frames>0 and art.mirrors[0].visible and art.mirrors[1].visible,prefix+"live mirrors %d"%k)
 			check(game.chase.mode==(k+1)%6 and game.chase.get_cull_mask_value(3)==(game.chase.mode not in [2,4]) and game.chase.global_position.is_finite(),prefix+"camera layer %d"%k)
 		cycle.lose_balance("test")
 		await frames(2)

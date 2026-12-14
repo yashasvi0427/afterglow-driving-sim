@@ -18,7 +18,7 @@ Work from a clean source copy, with a results directory outside the project. Pro
 
 ```sh
 FLEET_SPEEDS=1 bash cloud/check.sh ../results
-bash cloud/display.sh godot --path . --resolution 640x360 --audio-driver Dummy --fixed-fps 30 --script res://tests/v1_flow.gd --quit-after 560 -- ../results
+bash cloud/display.sh godot --path . --resolution 640x360 --audio-driver Dummy --fixed-fps 30 --script res://tests/v1_flow.gd --quit-after 1400 -- ../results
 bash cloud/v1_capture.sh ../screen stills-collection 1280x720
 bash cloud/v1_capture.sh ../screen collection 1280x720
 bash cloud/v1_export.sh /path/to/godot-4.7.2-templates.tpz ../build
@@ -26,6 +26,19 @@ bash cloud/v1_export.sh /path/to/godot-4.7.2-templates.tpz ../build
 
 The 180-second full-throttle runway is a separate flat fixture with one independent lane per vehicle. `speeds.csv` reports linearly interpolated threshold times, highest speed, terminal speed, variation during the final ten seconds, observed gears, estimated shaft power from the torque curve, traction-control ticks, peak pitch and drift. A zero threshold time means the speed was never reached. `powertrain.csv` contains 5 Hz samples. Braking starts at 60 km/h without reaction time and ends below 0.14 m/s. The wet friction multiplier is 0.605. The corner test begins at 64 km/h with a repeatable ramp in steering. The second run adds a parking-brake input. The road tests use a 127 mm step and a 55 mm physical depression. The collision starts a driven model at 40 km/h behind a coasting 1,200 kg Kiran at 10 km/h. `cars-trace.csv`, `cars.csv` and `cars.json` carry the results.
 
+## V1.3 · Motorcycles
+
+Five additional fictional entries use the same engine, transmission and per-patch slip solver with their own two-track-point dynamics. The catalogue's total motorcycle masses include a 72 kg geared rider. The drive ratios include a primary reduction. Holding reverse at a stop moves the machine backwards slowly. Each design has its own torque curve, suspension rates, fork rake, wheel size, headlight, seat, instruments and bar locations. Engine sound is synthesized. The two sports designs are twins and inline fours respectively. The adventure, commuter and classic bikes use singles.
+
+At 120 Hz a single collision body rolls in response to tyre forces, steering and rider torque. Each rounded tyre probes the ground under the migrating crown and shoulder. The front arm shortens with fork compression. Above walking speed, requested lean initiates a brief bar movement opposite the intended turn. The bars steer into the bank after roll develops. The controller applies bounded stabilising torque to the body, based on support load, measured roll rate and lean error. No invisible side wheels. The mechanical approximation uses a specified roll inertia and virtual rider torque instead of a full multibody gyroscopic model. Low-speed assistance remains even with electronic aids off. Assists reduce target lean on wet asphalt and under braking, limit launch pitch and enable ABS and traction control. The rider pose uses inverse kinematics for both arms and legs, switches to foot support near a stop, and shifts against longitudinal acceleration and into a turn. A crash keeps the rider in the rig. There is no injury simulation or detached ragdoll. In both first-person views the mirrors sample two parts of one live, low-resolution rear camera. The external view uses a reflection shader.
+
+`tests/v1_bikes.gd` exercises each model on a level fixture at 11, 48, 56, 67 and 72 km/h with repeatable inputs. Tests include full lean requests on dry and wet surfaces, isolated brake lever and rear pedal runs, wet traction loss without electronics, recovery and a car impact. `bikes.csv` reports 60 km/h stops, front compression, rear extension relative to the static pose, the 56 km/h countersteer and peak lean, impact and wet loss time. Detailed JSON and CSV traces record the individual runs. The headless and graphical journey tests use real production nodes and injected controls, including synthetic joypad events. They do not assess ergonomics with physical controls.
+
+```sh
+bash cloud/v1_capture.sh ../screen stills-bikes 1280x720
+bash cloud/v1_capture.sh ../screen bikes 1280x720
+```
+
 ## Source and scope
 
-Geographic data © OpenStreetMap contributors under ODbL 1.0, from Geofabrik's western zone. See `assets/notices/MUMBAI.txt` and the reproducible extraction under `tools/mumbai`. A database feature is not by itself a claim of driveable coverage. Only the original coastal corridor is available through V1.2. Body and engine specifications are authored estimates. Recorded results describe the simulation. Movie playback cadence and headless steps per second do not establish native M2 frame rate.
+Geographic data © OpenStreetMap contributors under ODbL 1.0, from Geofabrik's western zone. See `assets/notices/MUMBAI.txt` and the reproducible extraction under `tools/mumbai`. A database feature is not by itself a claim of driveable coverage. Only the original coastal corridor is available through V1.3. Body and engine specifications are authored estimates. Recorded results describe the simulation. Movie playback cadence and headless steps per second do not establish native M2 frame rate.

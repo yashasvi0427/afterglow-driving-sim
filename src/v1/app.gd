@@ -495,6 +495,7 @@ func back() -> void:
 func apply_quality() -> void:
 	hud.economy=quality==0
 	if cabin:cabin.quality=quality
+	if player is Bike and body:body.quality=quality
 	if not graphics:return
 	lamps.economy(hud.economy)
 	var vp:=get_viewport()
@@ -651,6 +652,7 @@ func _process(dt:float) -> void:
 	if page=="drive":
 		if cabin:cabin.visible=chase.mode==4 and not chase.rear_view
 		hud.seated=chase.mode in [2,4] and not chase.rear_view
+		if body and player is Bike:body.first_person=hud.seated
 		if motor:motor.bonnet=chase.mode in [2,4]
 		super._process(dt)
 		return

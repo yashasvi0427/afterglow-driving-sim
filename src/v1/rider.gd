@@ -56,6 +56,10 @@ func build(vehicle:Bike) -> void:
 	headgear()
 	for s:float in [-1.,1.]:limbs(s)
 	for visual in find_children("*","VisualInstance3D",true,false):visual.layers=4
+	# Keep gauntlets and gloves in both first-person perspectives.
+	for arm in arms:
+		arm.lower.layers=8
+		arm.glove.layers=8
 
 func build_jacket() -> void:
 	var lining:=Kit.new()
@@ -143,8 +147,13 @@ func limbs(s:float) -> void:
 	k=Kit.new()
 	F.ellipsoid(k,Vector3.ZERO,Vector3(.061,.049,.053),BLACK)
 	k.box(Vector3(0,.036,0),Vector3(.092,.024,.046),stripe)
+	k.box(Vector3(0,.047,.005),Vector3(.073,.008,.033),SEAM)
+	k.box(Vector3(.0,.038,.029),Vector3(.038,.009,.022),BLACK)
+	F.ellipsoid(k,Vector3(-s*.046,-.019,.024),Vector3(.024,.023,.044),RUBBER)
 	for j in range(4):
-		k.cylinder(Vector3((j-1.5)*.023,.009,-.041),Vector3((j-1.5)*.023,-.021,-.034),.013,SEAM,8)
+		var knuckle:=Vector3((j-1.5)*.024,.029,-.034)
+		F.ellipsoid(k,knuckle,Vector3(.011,.013,.017),SEAM,Basis.IDENTITY,12,6)
+		k.cylinder(knuckle,knuckle-Y*.052-Z*.018,.011,BLACK,8)
 	arm.glove=k.bake(self,"Glove",Kit.solid(.563))
 	k=Kit.new()
 	F.ellipsoid(k,Vector3(0,-.026,-.044),Vector3(.063,.055,.128),RUBBER)
@@ -184,7 +193,7 @@ func pose(grips:Array[Vector3],dt:float,parked:bool) -> void:
 		arm.glove.transform=Transform3D(Basis(Y,-bike.bar_angle),wrist)
 		var hip:=hips+Vector3(s*.091,-.044,0.)
 		var peg:=Vector3(.174*s,.347 if sport else .323,boot_z)
-		var foot:=peg.lerp(Vector3(.238*s,.086,.12),resting)
+		var foot:=peg.lerp(Vector3(.246*s,.086,.054),resting)
 		var knee:=F.bend(hip,foot,.406,.41,Vector3(s*.379,.085,-1.))
 		knees[i]=knee
 		F.strut(leg.upper,hip,knee,Z)

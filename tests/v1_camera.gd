@@ -199,7 +199,7 @@ func show_bikes() -> void:
 		var code:String=game.fleet.selected().id
 		game.studio.touched=true
 		game.studio.pitch=.136
-		game.studio.zoom=.807
+		game.studio.zoom=.964
 		game.studio.angle=2.385
 		await shot("%02d-%s-front"%[i,code])
 		game.studio.angle=-.716
@@ -239,7 +239,7 @@ func bikes() -> void:
 		game.change_model(id)
 		game.studio.angle=2.241 if id!=10 else -.863
 		game.studio.pitch=.103
-		game.studio.zoom=.797
+		game.studio.zoom=.956
 		game.studio.touched=true
 		game.action("rev")
 		if id==10:game.action("rider")

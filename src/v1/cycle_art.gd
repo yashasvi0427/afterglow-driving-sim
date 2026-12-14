@@ -59,7 +59,6 @@ var frame_light:=Node3D.new()
 var pupil:=Node3D.new()
 var rider:=Rider.new()
 var paint_surface:ShaderMaterial
-var lamp_surface:MeshInstance3D
 var brake_piece:MeshInstance3D
 var night_piece:MeshInstance3D
 var lamps_on:=true
@@ -69,7 +68,12 @@ var speed_text:Label3D
 var gear_text:Label3D
 var needle:=Node3D.new()
 var shade:MeshInstance3D
-var mirror_nodes:Array[Node3D]=[]
+var mirrors:Array[MeshInstance3D]=[]
+var quality:=1
+var first_person:=false
+var feed:SubViewport
+var rear_camera:Camera3D
+var mirror_frames:=0
 var mirror_time:=0.
 var show_rider:=true
 var last_digit:=-1
@@ -401,7 +405,7 @@ func glass(shield_top:float,low:Vector3,sweep:float,width:float) -> void:
 		var bot_b:=low+Vector3(width*b,0,.113*b*b)
 		var top_a:=Vector3(1.018*width*a,shield_top-.044*a*a,low.z+sweep+.051*a*a)
 		var top_b:=Vector3(1.018*width*b,shield_top-.044*b*b,low.z+sweep+.051*b*b)
-		pane.patch(bot_a,top_a,top_b,bot_b,Color("#b31a2433"))
+		pane.patch(bot_a,top_a,top_b,bot_b,Color("#293f56ad"))
 		shadow.cylinder(top_a,top_b,.004,CHARCOAL,6)
 		if j==0 or j==13:
 			shadow.beam(bot_a,top_a,.009,.008,CHARCOAL)
@@ -631,12 +635,27 @@ func controls() -> void:
 		Form.ellipsoid(bar,lever,Vector3.ONE*.015,CHROME)
 		if tour:
 			chains(handle,[grip+X*s*.079,lever+X*.036*s-Z*.055,b-Z*.136,b-X*s*.02-Z*.027],.019,CHARCOAL)
-		var glass_at:=Vector3((half+.05)*s,.162 if sport else .216,-.069 if not sport else -.198)
+		var glass_at:=Vector3((half+.069)*s,.182 if sport else .216,-.111 if not sport else -.213)
 		var shape:=Vector3(.102,.058,.025) if sport else (Vector3(.067,.067,.023) if classic else Vector3(.094,.061,.026))
-		var yaw:=Basis(Y,s*.169)
+		var yaw:=Basis(Y,-s*.425)*Basis(X,-.246)
 		chains(bar,[b-Z*.013,b+Vector3(.117*s,.137,-.082 if sport else -.069),glass_at],.009,DARK if sport else CHROME)
 		Form.ellipsoid(handle,glass_at,shape,CHARCOAL,yaw)
 		Form.ellipsoid(mirror,glass_at+yaw.z*.014,shape*Vector3(.927,.908,.792),Color("#9ba8ad"),yaw)
+		var pad:=MeshInstance3D.new()
+		pad.name="Left lens" if s<0. else "Right lens"
+		var card:=QuadMesh.new()
+		card.size=Vector2(shape.x*1.879,shape.y*1.851)
+		pad.mesh=card
+		pad.transform=Transform3D(yaw,glass_at+yaw.z*(shape.z*1.433+.006))
+		pad.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var surface:=ShaderMaterial.new()
+		surface.shader=preload("res://src/v1/bike_mirror.gdshader")
+		surface.set_shader_parameter("side",s)
+		surface.set_shader_parameter("circle",classic)
+		pad.material_override=surface
+		pad.visible=false
+		steering.add_child(pad)
+		mirrors.append(pad)
 		var fork_head:=X*s*(tyre+.044)
 		bar.cylinder(fork_head-Y*.081,fork_head,.03,DARK,14)
 		bar.cylinder(fork_head,fork_head+Y*.018,.027,Color("#ce913e") if sport else CHROME,6)
@@ -724,5 +743,38 @@ func move(dt:float) -> void:
 			var p:=bike.global_position
 			shade.global_transform=Transform3D(Basis(f.cross(n),n,-f),p-n*((p-points/count).dot(n)-.024))
 
+func update_glass(dt:float) -> void:
+	var active:=first_person and not bike.freeze and DisplayServer.get_name()!="headless"
+	for surface in mirrors:surface.visible=active
+	if not active:
+		mirror_time=0.
+		return
+	if not feed:
+		feed=SubViewport.new()
+		feed.name="Rear view"
+		feed.size=Vector2i(352,116)
+		feed.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		feed.render_target_clear_mode=SubViewport.CLEAR_MODE_ALWAYS
+		feed.world_3d=get_viewport().world_3d
+		feed.positional_shadow_atlas_size=0
+		add_child(feed)
+		rear_camera=Camera3D.new()
+		feed.add_child(rear_camera)
+		rear_camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+		rear_camera.near=.192
+		rear_camera.far=185.
+		rear_camera.fov=43.
+		rear_camera.current=true
+		for surface in mirrors:surface.material_override.set_shader_parameter("feed",feed.get_texture())
+	mirror_time-=dt
+	if mirror_time>0.:return
+	mirror_time=1./[8.,15.,24.][quality]
+	var pose:=bike.get_global_transform_interpolated()
+	rear_camera.global_position=pose*Vector3(0,grip_y+.181-bike.spec.cg_height,bike.spec.dimensions.w+.081)
+	rear_camera.look_at(rear_camera.global_position+pose.basis.z-Y*.099,pose.basis.y)
+	feed.render_target_update_mode=SubViewport.UPDATE_ONCE
+	mirror_frames+=1
+
 func _process(dt:float) -> void:
 	move(dt)
+	update_glass(dt)

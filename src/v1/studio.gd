@@ -64,7 +64,7 @@ func home() -> void:
 func frame(cam:Camera3D,dt:float,small:bool,long_car:=false) -> void:
 	if not touched:angle+=dt*.088
 	var r:=(6.41 if not small else 4.15)*zoom*(1.262 if long_car else 1.)
-	var aim:=ORIGIN+Y*(.838 if small else .732)
+	var aim:=ORIGIN+Y*(.803 if small else .732)
 	cam.fov=39.5
 	cam.near=.035
 	cam.far=4800.
