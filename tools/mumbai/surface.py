@@ -388,6 +388,10 @@ def tiles_for(s,pad=0.):
 
 def polygon_features(g):
     items=defaultdict(list)
+    if g.region=='mumbai':
+        from inland import lakes
+        for q in lakes(g.raw,g.xz):
+            items['water'].extend(polygons(clean(q)))
     for key,(t,pts) in g.raw['features'].items():
         if len(pts)<4 or pts[0]!=pts[-1]:continue
         if t.get('natural')=='water':kind="water"

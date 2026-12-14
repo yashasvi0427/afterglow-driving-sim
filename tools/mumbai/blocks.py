@@ -8,6 +8,7 @@ from surface import *
 from shapely import affinity
 from shapely.ops import nearest_points
 from urban import supplement
+from railside import Railside
 
 CUSTOM={28845634:"Gateway of India",28846517:"Taj Mahal Palace",107441516:"CSMT",
         1466720480:"Rajabai Clock Tower",54224946:"Flora Fountain",402022935:"Wankhede Stadium",
@@ -228,7 +229,9 @@ class District:
             if t.get("amenity")!='fuel':continue
             pt=Point(g.xz([[lon,lat],[lon,lat]])[0])
             if self.s.zone.contains(pt):self.real_fuel.append(('n'+str(uid),pt))
-        self.prohibited=Store(self.no_build.items+self.structures.items)
+        self.rail=Railside(self) if g.region=="mumbai" else None
+        edge_clearance=self.rail.avoid if self.rail else []
+        self.prohibited=Store(self.no_build.items+self.structures.items+edge_clearance)
         self.petrol()
         self.expected=sorted(self.s.terrain_keys)
         print("LOT_SOURCES",len(self.known),len(self.official),len(self.fuels),len(self.expected),flush=True)
@@ -437,6 +440,7 @@ class District:
         tile=Tile(key)
         if key in self.opening or key in self.s.all_tiles:self.backdrop(tile,key)
         if key in self.s.all_tiles or key in self.segments:self.details(tile,key)
+        if self.rail:self.rail.emit(tile,key)
         return tile
 
     def export(self,path,scope=None):

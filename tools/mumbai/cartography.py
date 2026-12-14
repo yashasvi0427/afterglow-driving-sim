@@ -141,6 +141,9 @@ def atlas(raw,marine,path):
     shore,coast=shores(raw,projected)
     sheet=groups()
     fill(sheet,shore,0,1.2)
+    from inland import lakes
+    for lake in lakes(raw,projected):
+        fill(sheet,lake,1,.7)
     for g in coast:
         for line in geo.get_parts(g):
             add_path(sheet,geo.get_coordinates(line),5,.87)

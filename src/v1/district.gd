@@ -4,6 +4,7 @@ extends "res://src/world/site.gd"
 const Archive=preload("res://src/v1/tile_archive.gd")
 const Network=preload("res://src/v1/network.gd")
 const Grain=preload("res://src/presentation/grain.gd")
+const Railside=preload("res://src/v1/railside.gd")
 const Facade=preload("res://src/v1/facade.gdshader")
 const Nursery=preload("res://src/world/trees.gd")
 const PUMPKIN:=Color("#fe7533")
@@ -104,6 +105,7 @@ func fill_group(dict:Dictionary,id:String,t:Transform3D) -> void:
 	dict[id].append(t)
 
 func build_kit() -> void:
+	Railside.generate(pieces,roof_material)
 	var support:=Kit.new()
 	support.cylinder(Vector3(0,-.28,0),Y*1.02,.162,CHARCOAL,8,.107)
 	support.cylinder(Y*1.02,Y*7.66,.093,METAL,8,.067)
@@ -264,6 +266,7 @@ func barrier_faces(geometry:Dictionary,details:Dictionary) -> PackedVector3Array
 		if k==64 or k==65:continue
 		faces.append_array(geometry[k])
 	var trunks:=Kit.new()
+	Railside.barriers(details,trunks)
 	for tag in ["tree","lamp","pump","pier"]:
 		if not details.has(tag):continue
 		for row:Array in details[tag]:
@@ -315,6 +318,7 @@ func add_objects(parent:Node3D,key:Vector2i,d:Dictionary) -> void:
 	parent.add_child(items)
 	foreground[key]=items
 	var batches:={}
+	Railside.batches(d,batches)
 	for row:Array in d.get("tree",[]):
 		var yaw:=fposmod(float(row[0]+row[1]),TAU)
 		var t:=Transform3D(Basis(Y,yaw).scaled(Vector3.ONE*float(row[3])),Vector3(row[0],-.03,row[1]))
@@ -391,7 +395,8 @@ func add_objects(parent:Node3D,key:Vector2i,d:Dictionary) -> void:
 			if part.begins_with("shop"):far=183.
 			if part.begins_with("front"):far=139. if quality<2 else 209.
 			if part=="tank":far=229.
-			transform_batch(items,pieces[part],transforms,part,far,part!="cool")
+			if part in ["crane","local","platform","covered"]:far=reach*1.36
+			transform_batch(items,pieces[part],transforms,part,far,not part in ["cool","rail","mast"])
 			groups+=1
 	detail_total+=1
 
