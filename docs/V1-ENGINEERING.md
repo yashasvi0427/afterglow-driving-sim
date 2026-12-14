@@ -55,3 +55,40 @@ The V1.4 display marks the coastal strip in gold. An off-road pin first offers t
 bash cloud/v1_capture.sh ../screen stills-map 1280x720
 bash cloud/v1_capture.sh ../screen mapping 1280x720
 ```
+
+## V1.5 · South Mumbai streets
+
+The South slice starts with the same OSM snapshot and metric projection as V1.4. It contains 363.66 km of physical road parts counted once, including divided carriageways. This is the length of the included geometry in the dataset. A driving session cannot verify all of it. The seven coastal shortcuts plus twelve inland or harbour choices give 19 starts on this version. The other 15 place names are retained as map references. Search also includes named roads. Availability depends on vehicle access. The full local source stays inside the project.
+
+### Rebuild the map assets
+
+The tested compiler used Python with NumPy 2.3.5, SciPy 1.17, pyproj 3.8.0 and Shapely 2.2.0. The Geofabrik input was cropped once with pyosmium. The compressed, licence-preserving intermediate in tools/mumbai/source is enough for a rebuild. Use a fresh destination.
+
+```sh
+python tools/mumbai/blocks.py ../bake-south south
+python tools/mumbai/cartography.py ../bake-chart
+```
+
+The runtime consumes the network index, permitted strokes, streets, ocean and architecture in data/mumbai. The compiler also emits audit.json and footprints.json for developer inspection. Compare those with the geography ledgers under tools/mumbai. Index keys reference OSM way and node identifiers. Place and street names come from mapped records when present. Class descriptions such as Local street and Service lane are fallback labels. District names use a weighted nearest-place estimate. A street's name may briefly switch near a divided crossing.
+
+The graph admits road classes and modes separately, discards disconnected components and follows directed ways. Turn restrictions retain incoming history through via ways. The southern graph resolves 63 of 66 candidate restrictions. An unresolved conditional or missing member is recorded in the audit. Intersections need a common OSM node. Crossing shapes alone do not create links. Driver warnings cover supported permissions and turns when the matching incoming edge is known. They do not prevent a driver from ignoring the road rules. Widths, driving lines, grade profiles, surface materials without tags and geometric tolerances are estimates.
+
+The game loads independent compressed 192 m cells. The near physics ring stays ahead of rendering. Mesh construction, instanced detail and the horizon have separate distance budgets. Architectural detail near Marine Drive, the Gateway, Taj Mahal Palace, CSMT, High Court, Rajabai Clock Tower, Wankhede, Flora Fountain and Regal Cinema is original game art. Mapped anchors, footprint adaptations and tagged heights are tracked separately from fictional infill, roofs, vehicles, vegetation, lights, signs, shop fronts and ferries. Not every mapped building survives clearance checks. Facades are stylized, with no traversable interiors.
+
+### Traffic and collision model
+
+A coastal encounter uses the original four-wheel car. Additional traffic follows short paths on the permitted graph. Lane sampling and steering updates thin out with distance. A shared two-phase clock controls lamps and stops. Red, amber, green and the all-red clearance are authored. Far-side duplicate lights are filtered where a short outgoing approach would otherwise stop a vehicle in the intersection. Multi-lane merging, yielding, signal phasing and stop distances are approximate. Other drivers can obstruct a junction. They do not simulate citywide trips or a bus timetable. Ambient vehicles have simpler bodies than the player's 120 Hz tyre model. The guide relinquishes control to the rigid-body solver on a dynamic impact. An observed change in momentum can precede a reported contact. A fallback event impulse is always labelled as inferred.
+
+### Repeatable checks
+
+```sh
+FLEET_SPEEDS=1 bash cloud/check.sh ../results
+bash cloud/v1_capture.sh ../screens stills-south 1280x720
+bash cloud/v1_capture.sh ../screens south 1280x720
+```
+
+The map and dynamics checks run along with the earlier regression suite. The network test verifies index and join consistency, direction, permissions, known routes, grade and turn examples. The surface test casts into actual game collision tiles along each default lane at intervals no greater than four metres, with additional two-metre waterfront samples and direct depression probes. This samples tyre support at discrete positions. It cannot establish exhaustive clearance, route legality or city accuracy. The district test launches every available model and place combination, checks unsupported destinations, settles the body and exercises resets on representative vehicles.
+
+The traffic fixture compares a stationary taxi with a stationary bus on a selected road. A Kiran starts 16 m behind at 51 km/h. The trace includes velocity, contact event and model mass, plus a displacement measured at the end of 314 solver ticks. The driver starts braking 33 ticks after guide release. The tests also log an approach through a red-to-green cycle and exercise four density settings. AI vehicles have box collision proxies, no deformation and approximate mass properties.
+
+The Churchgate loop uses A* over directed ways and the ordinary player controls. Inputs are computed at 120 Hz with a curve-dependent target bounded by 50 km/h. The test starts at 699 m, leaves the waterfront, follows Dinshaw Wachha Road, Jamshedji Tata Road and Veer Nariman Road, and rejoins Marine Drive on the return carriageway. Traffic is off to isolate steering and road contact. Reports record resets, contacts, peak tracking error, street names, streaming, speed, lean and wheel loss. The gameplay recording uses the same controller over a shorter route with traffic enabled. A fixed film cadence reports playback speed. Measure interactive frame rate separately on target hardware.

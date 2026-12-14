@@ -90,6 +90,10 @@ func update(dt:float) -> void:
 		peak_bank=maxf(peak_bank,absf(float(car.get("bank"))))
 	var j:=route.part_at(cursor+clampf(v*.242,.46,4.91))
 	target=limits[j]
+	var following:=INF
+	if game.density>0:
+		following=spacing(pos,v)
+		target=minf(target,following)
 	var push:=(target-v)*(.353 if bike else .568)+.068+.00028*v*v
 	if bike:push*=.84
 	var gas:=clampf(push,0.,1.)
@@ -98,5 +102,35 @@ func update(dt:float) -> void:
 		gas=.0
 		slow=.94
 		if v<.28:finished=true
-	game.driver.manual(gas,slow,steer)
+	var park:=.0
+	if following<=.05:
+		gas=.0
+		slow=.67 if v>.45 else .0
+		park=.44 if v<=.45 else .0
+	game.driver.manual(gas,slow,steer,park)
 	distance+=v*dt
+
+func spacing(pos:Vector3,v:float) -> float:
+	var target_speed:=INF
+	var look:=minf(25.,maxf(13.,v*2.8))
+	var here:=route.point_at(cursor)
+	for actor in game.urban.traffic_flow.residents:
+		var t:Transform3D=actor.global_transform
+		if t.origin.distance_squared_to(pos)>(look+4.)**2:continue
+		var ground:=t.origin-t.basis.y*actor.height
+		var path_pos:=route.nearest(ground,cursor)
+		if path_pos.x<=cursor+.247 or path_pos.x-cursor>look:continue
+		var direction:=(route.point_at(path_pos.x+1.54)-route.point_at(path_pos.x-1.54)).normalized()
+		var dot:=-direction.dot(t.basis.z)
+		var cos_a:=absf(dot)
+		var sin_a:=sqrt(maxf(.0,1.-cos_a*cos_a))
+		var width:float=actor.half_width*cos_a+actor.half_length*sin_a
+		if path_pos.y>width+car.spec.dimensions.x*.5+.424:continue
+		if dot<-.42 and path_pos.y>width+car.spec.dimensions.x*.51:continue
+		var available:float=path_pos.x-cursor-car.spec.dimensions.z-actor.half_length*cos_a-actor.half_width*sin_a
+		var headroom:=maxf(0.,actor.linear_velocity.dot(direction))
+		var reserve:=maxf(.0,available-2.142-v*.26)
+		var speed_allowed:=sqrt(5.26*reserve+headroom*headroom)
+		if ground.distance_to(here)<2.54:speed_allowed=.0
+		target_speed=minf(target_speed,speed_allowed)
+	return target_speed

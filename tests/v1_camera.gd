@@ -2,7 +2,7 @@ extends SceneTree
 ## Deterministic input through the production session. No custom render geometry.
 const Pilot=preload("res://tests/v1_street_driver.gd")
 var pilot:Pilot
-var phase_origin:=0.
+var phase_origin:=18.
 var distance_min:=INF
 var detail:=false
 var seen_ids:={}
@@ -549,7 +549,8 @@ func stop_take() -> void:
 	print("TAKE ",game.current_record.id," path=",snappedf(pilot.cursor,.01)," real_m=",snappedf(pilot.distance,.01),
 		" error=",snappedf(pilot.peak,.01)," street=",game.urban.streets.road," km/h=",snappedf(game.player.speed*3.6,.1),
 		" touches=",game.player.impact_count," traffic=",game.urban.traffic_flow.residents.size()," lean=",snappedf(rad_to_deg(pilot.peak_bank),.1))
-	if (pilot.peak>4. or game.player.impact_count>0 or not game.on_streets) and not detail:flags+=1
+	var fell:bool=pilot.bike and (game.player.get("fallen") or pilot.peak_bank>1.1)
+	if pilot.peak>4. or game.player.impact_count>0 or fell or not detail and not game.on_streets:flags+=1
 	pilot=null
 
 func south_fixtures() -> void:
@@ -571,8 +572,9 @@ func traffic_options() -> void:
 		phase_origin=seq[2]
 		seen_ids.clear()
 		distance_min=INF
+		var before:=game.urban.traffic_flow.contact_count
 		start_take(10,seq[0],seq[1])
 		await wait_frames(340)
 		var dots:=game.urban.traffic_flow.report()
-		print("CONTEXT ",seq," min=",snappedf(distance_min,.01)," traffic=",dots.active," stopped=",dots.red_stops," crashes=",dots.in_contact)
+		print("CONTEXT ",seq," min=",snappedf(distance_min,.01)," traffic=",dots.active," stopped=",dots.red_stops," contact_bodies=",dots.in_contact-before)
 		stop_take()
