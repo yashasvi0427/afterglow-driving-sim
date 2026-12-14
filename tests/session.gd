@@ -99,7 +99,9 @@ func operator() -> void:
 	verify(modes==[1,2,3,0],"all views")
 	key(KEY_Q,true)
 	for i in range(2): await physics_frame
-	await process_frame
+	# process_frame precedes Camera3D._process. Wait through a full draw
+	# after the physics pass that latches Q, even at four ticks per draw.
+	for i in range(2): await process_frame
 	verify(g.chase.rear_view and g.chase.global_basis.z.dot(g.player.global_basis.z)<-.5,"look back")
 	key(KEY_Q,false)
 	press(KEY_G)
@@ -149,14 +151,25 @@ func barrier(back:bool) -> void:
 	g.spawn(18. if back else g.course.length-18.,back,40.)
 	resets=0
 	var smallest:=100.
+	var strongest_change:=0.
+	var max_contacts:=0
+	var initial:=g.player.forward_speed
+	var prior:=initial
 	for i in range(300):
 		await physics_frame
+		var change:=prior-g.player.forward_speed
+		if change>1.:
+			print("BARRIER_RESPONSE ",direction," tick ",i," change ",change," from ",prior," contacts ",g.player.contact_count," peak ",g.player.impact_peak)
+		prior=g.player.forward_speed
+		strongest_change=maxf(strongest_change,change)
+		max_contacts=maxi(max_contacts,g.player.contact_count)
 		var remaining:=g.station if back else g.course.length-g.station
 		smallest=minf(smallest,remaining)
 	verify(g.hits>0 and g.player.impact_peak>1500.,"solid closure "+direction)
 	verify(smallest>.65 and resets==0 and g.player.global_basis.y.y>.70,"contained at "+direction)
 	metrics[direction]={"min_distance_to_end_m":smallest,"peak_Ns":g.player.impact_peak,
-		"hits":g.hits,"automatic_resets":resets}
+		"hits":g.hits,"automatic_resets":resets,"max_contacts":max_contacts,"max_speed_step_mps":strongest_change,
+		"initial_mps":initial,"final_mps":g.player.forward_speed}
 	press(KEY_T)
 	for i in range(4): await physics_frame
 	verify(g.on_return!=back and g.player.speed<.4,"manual return "+direction)

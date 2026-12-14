@@ -77,6 +77,7 @@ func shot(key:String) -> void:
 			game.chase.orbit=1.17
 			game.chase.elevation=-.8
 			game.hud.quiet=true
+		"hill": pass
 		"hillturn": game.spawn(w.slots[2])
 		"hillhigh": game.spawn(w.length-546.,true)
 		"hilltop": game.spawn(w.length-125.)

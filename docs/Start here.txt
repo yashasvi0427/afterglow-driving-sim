@@ -1,0 +1,56 @@
+AFTERGLOW    /    THE FIRST TWO DRIVES                         MILESTONE 01
+Mumbai waterfront and the road from Jibhi to Shoja
+
+ON MAC
+Extract the ZIP in a new folder, then open Afterglow.app. Allow a moment
+for the road and city to load. Start in the 1280 x 720 window. If driving
+is uneven, press P for Economy. F switches to full screen. Use Command-Q
+to quit.
+
+This is a private, ad-hoc signed development build. It has no Apple
+notarization. If macOS blocks it, leave system security enabled. The
+project ZIP is an alternative. Extract that ZIP, import Afterglow/project.godot
+in standard Godot 4.7.2 and press F5. No API keys or .NET tools are needed.
+
+ON LINUX
+For the separate x86-64 archive, extract both the executable and the PCK
+to the same folder. Run ./Afterglow.x86_64 in a graphical session.
+
+ON THE ROAD
+W and S      Accelerate and brake. Hold S after stopping to reverse.
+A and D      Steer. The arrow keys also drive.
+Space        Hold the handbrake to stay stopped.
+C and Q      Cycle cameras and hold to look back.
+Mouse        Drag left or right to orbit. Scroll to zoom.
+R and T      Recover on the road or respawn facing the other way.
+Esc or F1    Pause and show the Roadbook.
+H and F3     Toggle the HUD or live suspension and contact readouts.
+V and M      Change grip between dry and wet or mute the engine.
+B            Measure 15 seconds of frame times and save the last run locally.
+G and Tab    Open the original location study, then switch regions. G exits.
+
+Press 1 to start by Nariman Point. Follow the waterfront past the hotels.
+Press 2 to approach the rounded corner from the other direction. Press 3
+for NH 305. At the far end of either section, T puts you on the return
+side. These are two closed roads with a single oncoming car.
+
+Press 7 for a short stop beside Soona Mahal. Ease forward. Stay in the
+left lane and slow down before the amber chevrons. Stop squarely in the
+box. Hold Space for 1.25 seconds. Retry with 7. This stopping place was
+invented for the game. It makes no claim about access to a real business.
+
+With your hands off the driving keys, press 4 for a two-car impact, 5
+for a full stop from 60 km/h or 6 for the raised kerb. Press a number
+again to repeat. Try 5, then V and 5 again to feel the change in grip.
+Any driving input takes over the demo.
+
+An Xbox-style controller uses the left stick, RT, LT and A for steering,
+throttle, brake and handbrake. X changes the camera, RB looks back, Y
+recovers, B turns around and Start pauses. The D-pad chooses 1, 2, 3 or H
+using left, up, right or down. Physical controller testing is pending.
+
+The roads use map data from © OpenStreetMap contributors, ODbL 1.0.
+See https://www.openstreetmap.org/copyright and Notices/CREDITS.txt.
+The project ZIP contains the adapted database, original source clips and
+build scripts. The separate report explains the measurements and limits.
+This prototype is for play. It is unsuitable for navigation or safety tests.

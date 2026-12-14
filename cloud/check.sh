@@ -41,6 +41,15 @@ run_suite(){
 }
 run_suite dynamics 31000 DYNAMICS_OK
 run_suite roadcheck 18000 ROAD_CHECK_OK
+if [[ "${CHECK_HANDLING:-0}" == 1 ]]; then
+  for fps in 30 60 120; do
+    session_log="$measurements/session$fps.log"
+    "$engine" --headless --path . --fixed-fps "$fps" --script res://tests/session.gd --quit-after 5600 -- "$measurements" "$fps" 2>&1 | tee "$session_log"
+    grep -q '^SESSION_OK' "$session_log"
+    if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$session_log"; then exit 1; fi
+  done
+  python3 tests/cadence.py "$measurements"
+fi
 if [[ "${FULL_ROUTE:-0}" == 1 ]]; then
   run_suite routes 600000 ROUTES_OK
 fi
