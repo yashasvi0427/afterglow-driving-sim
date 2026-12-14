@@ -7,3 +7,17 @@
 /captures/
 /data/raw/
 /.env
+__pycache__/
+*.py[cod]
+.override.cfg
+override.cfg
+.godot_export/
+*.avi
+*.mov
+*.mp4
+*.pck
+*.pbf
+*.tpz
+*.tif
+*.bundle
+*.x86_64

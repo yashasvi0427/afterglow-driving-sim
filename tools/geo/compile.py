@@ -14,7 +14,7 @@ from rasterio.windows import from_bounds
 
 DATA = Path(__file__).resolve().parents[2] / 'data' / 'roads'
 NORTH = [1452271231,1444852908,1452271233,1452271235,1240765606,1444852907,1190354053,22846055,1444852909,1422597186,1444852910,1136639104,1136639105,1444852911,1453296553,1136629034,1444852906,1444852905,1558097379,1558097378,1136622918]
-SOUTH = [1138675561,1558097377,1430000529,1136629033,1444853967,1136622916,1308550070,1081145870,1444853966,1136639106,1136639107,1444853965,1444853964,1422597184,1241557704,1136654435,1444853963,1178037696,1178037700,1240765607,1452271236,775900063,1452271231]
+SOUTH = [40444798,1138675561,1558097377,1430000529,1136629033,1444853967,1136622916,1308550070,1081145870,1444853966,1136639106,1136639107,1444853965,1444853964,1422597184,1241557704,1136654435,1444853963,1178037696,1178037700,1240765607,1452271236,775900063,1452271231]
 HILL = [526945823,526945822,45748784,45748779]
 ORIGIN = {'marine':(72.82103,18.92764),'jibhi':(77.35262,31.59228)}
 
@@ -133,7 +133,24 @@ def marine():
     sl,ls,ws,south_nodes=chain(g,SOUTH,last=2)
     assert np.max(abs(ll-inverse(project(ll))))<1e-8
     a,u,ia,err_a=resample(project(ll),3.0,6.0)
-    b,v,ib,err_b=resample(project(sl[::-1]),2.0,6.0)
+    # Cut both carriageways on one cross-section through the
+    # northernmost outbound node. Way 40444798 carries the other three
+    # lanes into 1138675561. Interpolate *on* that way, never extrapolate
+    # a transverse offset past the other road's last supported point.
+    connector=project(sl[:2])
+    tangent=a[-1]-a[-2]
+    ends=(connector-a[-1])@tangent
+    assert ends[0]>=0 and ends[1]<0, ("incomplete southbound approach",ends)
+    fraction=float(ends[0]/(ends[0]-ends[1]))
+    trimmed=connector[0]+(connector[1]-connector[0])*fraction
+    sl[0]=inverse(trimmed[None,:])[0]
+    # Keep independently sampled mainline stations stable on a boundary
+    # extension. This straight approach contains just two mapped nodes.
+    assert len(g['ways'][str(SOUTH[0])]['nodes'])==2
+    b,v,ib,err_b=resample(project(sl[:0:-1]),2.0,6.0)
+    extension=math.ceil(np.linalg.norm(trimmed-b[-1])/2.0)
+    b=np.vstack([b,np.linspace(b[-1],trimmed,1+extension)[1:]])
+    ib=np.r_[ib,np.full(extension,len(sl)-2,dtype=int)]
     dist,index,right=cross_sections(a,b)
     print('Raw spacing',dist.min(),dist.max(),'max filtered offsets',err_a,err_b)
     # End stations retain the transverse spacing of the two mapped centrelines.
@@ -149,6 +166,7 @@ def marine():
     data=summary('marine',g,proj)
     data['northbound']=NORTH
     data['southbound']=SOUTH
+    data['south_start_fraction']=fraction
     data['node_limits']=[nds[0],nds[-1],south_nodes[0],south_nodes[-1]]
     data['smoothing_offset_m']=[round(err_a,3),round(err_b,3)]
     data['columns']='m,east,up,south,opposite_offset,north_half_width,south_half_width,north_lanes,south_lanes'

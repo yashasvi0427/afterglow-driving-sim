@@ -51,6 +51,11 @@ def inspect(name,markers):
         ll,lanes,way,nodes=chain(src,ids,first=offset0,last=offset1,oneway=not hill)
         pr=project(ll)
         assert np.max(np.abs(inverse(pr)-ll))<1e-8
+        if key=='southbound':
+            fraction=doc['south_start_fraction']
+            assert 0.0<=fraction<=1.0
+            pr[0]+=fraction*(pr[1]-pr[0])
+        assert np.max(np.abs(inverse(pr[[0,-1]])-doc['limits_ll'][2*i:2*i+2]))<6e-8
         road_label='climb' if hill else key
         results[road_label]=compare(pr,road)
         # Compute the distribution by traversing consecutive node IDs.
@@ -59,7 +64,8 @@ def inspect(name,markers):
             label=src['ways'][str(way[j])]['tags'].get('name','NH 305')
             labels[label]+=float(np.linalg.norm(pair[0]-pair[1]))
         results[road_label]['names_m']={k:round(v,2) for k,v in labels.items()}
-        assert max(results[road_label]['raw_to_built_max_m'],results[road_label]['built_to_raw_max_m'])<6.0
+        print("DEVIATION",road_label,results[road_label],flush=True)
+        assert max(results[road_label]['raw_to_built_max_m'],results[road_label]['built_to_raw_max_m'])<(6.0 if hill else 1.25)
     ways=[src['ways'][str(way)]['tags'] for way in seen]
     results['tag_counts']={tag:dict(Counter(i.get(tag,'unknown') for i in ways))
                            for tag in ['name','oneway','highway','lanes','width','surface','bridge','maxspeed','turn:lanes']}

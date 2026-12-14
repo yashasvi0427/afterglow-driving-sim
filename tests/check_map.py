@@ -40,6 +40,19 @@ def road(key):
             if restriction["tags"].get("restriction","").startswith("no_") and len(parts)>=2:
                 require(all(seq[i:i+len(parts)]!=parts for i in range(len(seq))),"forbidden way sequence")
     rows=layer["rows"]
+    if not mountain:
+        fraction=layer["south_start_fraction"]
+        require(0<=fraction<=1,"return extends beyond source")
+        # Independent endpoint regression in the small neighbourhood of
+        # the north cap. Convert the offset between the two WGS84 limits
+        # to local metres here without requiring projection libraries.
+        a,b=layer['limits_ll'][1:3]
+        delta=complex((b[0]-a[0])*111320*math.cos(math.radians(a[1])),(a[1]-b[1])*110694)
+        tangent=complex(rows[-1][1]-rows[-2][1],rows[-1][3]-rows[-2][3])
+        require(abs(delta-1j*tangent*rows[-1][4]/abs(tangent))<.65,"return cap off axis")
+        way=src['ways'][str(layer['southbound'][0])]
+        p,q=[src['nodes'][str(n)] for n in way['nodes'][:2]]
+        require(max(abs((x+fraction*(y-x))*1e-7-z) for x,y,z in zip(p,q,b))<7e-8,"return disconnected")
     grades=[]
     length_3d=0.
     worst=0.

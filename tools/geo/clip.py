@@ -8,7 +8,7 @@ from collections import Counter
 import osmium as osm
 
 AREAS = {
-    "marine": ("western", (72.8148,18.9239,72.8280,18.9450)),
+    "marine": ("western", (72.8106,18.9239,72.8280,18.9573)),
     "jibhi": ("northern", (77.3400,31.5520,77.3850,31.6005)),
 }
 ROOT = Path(__file__).resolve().parents[2]
