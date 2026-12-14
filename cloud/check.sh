@@ -24,10 +24,7 @@ if [[ "$measurements" == "$PWD" || "$measurements" == "$PWD/"* ]]; then
 fi
 python3 tests/check_map.py "$measurements"
 python3 tests/check_overlap.py tools/geo/way_ledger.json
-if [[ ! -d ".godot/imported" ]]; then
-  "$engine" --headless --path . --import >"$tmp/import.log" 2>&1 || { tail "$tmp/import.log"; exit 1; }
-  if grep -E 'SCRIPT ERROR|^ERROR:' "$tmp/import.log"; then exit 1; fi
-fi
+GODOT_BIN="$engine" bash cloud/import.sh "$measurements/import.log"
 "$engine" --headless --path . --quit-after 8 2>&1 | tee "$log"
 "$engine" --headless --path . --script res://tests/cloud_check.gd --quit-after 600 2>&1 | tee -a "$log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$log"; then exit 1; fi

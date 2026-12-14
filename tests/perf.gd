@@ -110,5 +110,10 @@ func run() -> void:
 		for eco in [false,true]:
 			await measure(hill,eco)
 	csv.close()
+	# Yield to the mix thread outside the timed region, as in the movie
+	# harness. Do not exit from inside a post-draw signal with audio active.
+	if game.motor:
+		game.motor.silence()
+		for i in range(8): await process_frame
 	print("PERFORMANCE_OK")
 	quit()

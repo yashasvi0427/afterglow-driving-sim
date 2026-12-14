@@ -14,6 +14,7 @@ mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 if [[ "$out" == "$PWD" || "$out" == "$PWD/"* ]]; then echo "Keep results outside the checkout."; exit 2; fi
 engine="${GODOT_BIN:-godot}"
+GODOT_BIN="$engine" bash cloud/import.sh "$out/import.log"
 {
   "$engine" --version
   uname -srm
@@ -30,5 +31,5 @@ log="$out/performance.log"
 bash cloud/display.sh "$engine" --audio-driver Dummy --path . --disable-vsync --resolution "$resolution" \
   --script res://tests/perf.gd --quit-after "$((4*n+180))" -- "$out" "$n" >"$log" 2>&1 || { tail "$log"; exit 1; }
 grep -E 'Godot Engine|Using Device|^PROFILE |PERFORMANCE_OK' "$log"
-if grep -Eq 'SCRIPT ERROR|^ERROR:|SHADER ERROR|^FAIL ' "$log" || ! grep -q PERFORMANCE_OK "$log"; then exit 3; fi
+if grep -Eq 'SCRIPT ERROR|^ERROR:|SHADER ERROR|^FAIL |ObjectDB.*leaked|Leaked instance' "$log" || ! grep -q PERFORMANCE_OK "$log"; then exit 3; fi
 python3 tests/display_audit.py "$out" "$resolution" "$n"

@@ -13,9 +13,7 @@ fi
 engine="${GODOT_BIN:-godot}"
 shots=(launch hotel deco soona nose rim rear water bay shore bonnet pickupclose book telemetry study
        hill hillroad hillhigh hillhood ridgeview hillpair hillcafe hillalm)
-if [[ ! -d .godot/imported ]]; then
-  "$engine" --headless --import >"$out/stills-import.log" 2>&1
-fi
+GODOT_BIN="$engine" bash cloud/import.sh "$out/stills-import.log"
 log="$out/shots.log"
 bash cloud/display.sh "$engine" --audio-driver Dummy --path . --resolution 1920x1080 \
   --fixed-fps 30 --script res://tests/shots.gd --quit-after 260 -- "$out" "${shots[@]}" >"$log" 2>&1 || { tail -14 "$log"; exit 1; }
