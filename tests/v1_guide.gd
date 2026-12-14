@@ -92,6 +92,8 @@ func start_trip(a:String,b:String,id:int,pad:bool) -> void:
 	for p:Vector2 in game.guide.plan.chart:
 		if not game.picker.SHEET.has_point(game.picker.point(p)):inside=false
 	expect(inside,"route fits on the overview")
+	var end:=game.picker.point(game.guide.plan.chart[-1])
+	expect(end.y>113. and end.y<477. and end.x>455. and end.x<1140.,"destination clear of vehicle preview")
 	game.action("recentre")
 	expect(game.picker.centre.distance_to(game.picker.current.point)<.01,"return to position")
 	game.action("guide")

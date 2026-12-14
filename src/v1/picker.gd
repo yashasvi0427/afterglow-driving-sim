@@ -192,8 +192,9 @@ func fit_trip() -> void:
 	var index:=int(game.guide.plan.offsets[game.guide.cursor])
 	var area:=Rect2(centre,Vector2.ZERO)
 	for j in range(index,line.size()):area=area.expand(line[j])
-	zoom=clampf(minf(610./maxf(1.,area.size.x),435./maxf(1.,area.size.y)),Z_MIN,.693)
-	centre=area.get_center()
+	# Leave room for the car preview, top buttons and right-side compass.
+	zoom=clampf(minf(576./maxf(1.,area.size.x),345./maxf(1.,area.size.y)),Z_MIN,.693)
+	centre=area.get_center()+Vector2(14.,41.)/zoom
 
 func leave() -> void:
 	base.visible=false
@@ -540,6 +541,21 @@ func road_labels(ui) -> void:
 	if not current.is_empty():
 		var car_pos:=point(current.point)
 		busy.append(Rect2(car_pos-Vector2(51,45),Vector2(102,90)))
+	var destination:=""
+	if live and not changed and not game.guide.plan.is_empty():
+		var endpoint:Vector2=point(game.guide.plan.chart[-1])
+		var name1:String=game.guide.target.name
+		if endpoint.x>455. and endpoint.x<1140. and endpoint.y>113. and endpoint.y<477.:
+			destination=name1
+			var caption:=name1 if name1.length()<26 else name1.left(24)+"…"
+			var size:=minf(252.,font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+27.)
+			var right:=endpoint.x+size<1134.
+			var badge:=Rect2(endpoint.x+(12. if right else -12.-size),endpoint.y-15.,size,30.)
+			if not current.is_empty() and point(current.point).distance_to(endpoint)<99.:badge.position.y-=35.
+			ui.draw_rect(badge,MINT)
+			ui.t(badge.position.x+12.,badge.position.y+20.,caption,15,INK,false,0,size-20.)
+			busy.append(badge.grow(7.))
+			busy.append(Rect2(endpoint-Vector2(13.,13.),Vector2(26.,26.)))
 	var order:=[]
 	if map_only>=0:order.append(map_only)
 	for i in range(num_sites):
@@ -550,6 +566,7 @@ func road_labels(ui) -> void:
 		if p.x<421. or p.x>1247. or p.y<98 or p.y>626:continue
 		var on:bool=dest.open
 		var picked:bool=(i==selected and map_only<0) or i==map_only
+		if dest.title==destination:continue
 		if zoom<.046 and dest.zone=="Coast" and dest.title!="Marine Drive" and not picked:continue
 		var title:String=dest.title
 		var w:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+21.
