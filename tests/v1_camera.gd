@@ -413,6 +413,9 @@ func monuments() -> void:
 		await wait_frames(1)
 		await shot("01-"+p.replace(" ","-"))
 	# Off-road positions are free camera studies, never labelled gameplay.
+	# Keep tile streaming tied to the film camera for these stills.
+	game.set_physics_process(false)
+	game.player.freeze=true
 	game.hud.visible=false
 	game.player.visible=false
 	game.view.h_offset=0.

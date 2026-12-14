@@ -13,6 +13,12 @@ var ticks:=0
 var discharged:=0
 var total_lost:=0
 var critical:=0
+var lost_front:=0
+var lost_rear:=0
+var last_contact:=0
+var first_missing:=-1.
+var last_missing:=0.
+var fastest_missing:=0.
 var impacts:=0
 var seen:={}
 var before:=0
@@ -75,6 +81,12 @@ func scenario(id:int,top:float) -> void:
 	discharged=0
 	total_lost=0
 	critical=0
+	lost_front=0
+	lost_rear=0
+	last_contact=0
+	first_missing=-1.
+	last_missing=0.
+	fastest_missing=0.
 	impacts=0
 	seen.clear()
 	sequence.clear()
@@ -83,7 +95,7 @@ func scenario(id:int,top:float) -> void:
 	still=0.
 	miles=0.
 	f=FileAccess.open(path.path_join("loop-%s.csv"%game.fleet.selected().id),FileAccess.WRITE)
-	f.store_csv_line(["step","second","progress","path_error","x","y","z","kmh","wanted","pedal","brakes","steer","contact","impact","edge","street","locality","coastal","station","lateral"])
+	f.store_csv_line(["step","second","progress","path_error","x","y","z","kmh","wanted","pedal","brakes","steer","contact","impact","edge","street","locality","coastal","station","lateral","front_count","rear_count","front_force","rear_force","pitch_deg"])
 	var boot:=Time.get_ticks_usec()
 	while not pilot.finished and clock<limit:
 		await physics_frame
@@ -91,9 +103,18 @@ func scenario(id:int,top:float) -> void:
 		ticks+=1
 		clock=ticks/120.
 		var count:=0
+		var front:=0
 		for w in car.wheels:
-			if w.touching:count+=1
-		if count<car.wheels.size():total_lost+=1
+			if w.touching:
+				if w.index<2:front+=1
+				count+=1
+		if count<car.wheels.size():
+			total_lost+=1
+			if front<car.wheels.size()/2:lost_front+=1
+			if count-front<car.wheels.size()/2:lost_rear+=1
+			if first_missing<0.:first_missing=clock
+			last_missing=clock
+			fastest_missing=maxf(fastest_missing,car.speed*3.6)
 		if count==0:discharged+=1
 		if count<=1:critical+=1
 		var net:=game.urban.streets
@@ -104,16 +125,17 @@ func scenario(id:int,top:float) -> void:
 			progress=pilot.cursor
 			still=0.
 		else:still+=1./120.
-		if ticks%8==0 or car.impact_count>impacts:
+		if ticks%8==0 or car.impact_count>impacts or last_contact!=count or count!=car.wheels.size():
 			var p:=car.global_position
-			f.store_csv_line(PackedStringArray([ticks,clock,pilot.cursor,pilot.error,p.x,p.y,p.z,car.speed*3.6,pilot.target*3.6,game.driver.gas,game.driver.slow,game.driver.steer,count,car.impact_count,net.last_edge,net.road,net.place,int(not game.on_streets),game.station,game.lateral]))
+			f.store_csv_line(PackedStringArray([ticks,clock,pilot.cursor,pilot.error,p.x,p.y,p.z,car.speed*3.6,pilot.target*3.6,game.driver.gas,game.driver.slow,game.driver.steer,count,car.impact_count,net.last_edge,net.road,net.place,int(not game.on_streets),game.station,game.lateral,front,count-front,car.load_front,car.load_rear,rad_to_deg(asin(clampf(-car.global_basis.z.y,-1.,1.)))]))
+		last_contact=count
 		impacts=maxi(impacts,car.impact_count)
 		if still>4. or pilot.error>15. or game.world_resets!=before:break
 	var pos:=car.global_position
 	var ms:=(Time.get_ticks_usec()-boot)/1000.
 	after=game.world_resets
 	var success:=pilot.finished and pilot.cursor>pilot.route.length-2. and pilot.peak<3.95 and impacts==0 and discharged==0 and captured and not game.on_streets and before==after and seen.has("Jamshedji Tata Road") and seen.has("Veer Nariman Road") and seen.has("Dinshaw Wachha Road")
-	var row:={"id":game.fleet.selected().id,"success":success,"endpoint":[pos.x,pos.y,pos.z],"seconds":clock,"sim_wall_ms":ms,"distance_m":pilot.distance,"length_m":pilot.route.length,"progress":pilot.cursor,"resets":after-before,"impacts":impacts,"station":game.station,"inland":captured,"coast_finish":not game.on_streets,"ticks":ticks,"partial_wheel_ticks":total_lost,"no_contact_ticks":discharged,"peak_bank":rad_to_deg(pilot.peak_bank),"max_error":pilot.peak,"peak_kmh":pilot.peak_speed*3.6,"streets":seen.keys(),"measured_edges":Array(sequence),"route_ways":words,"astar_visited":pilot.route.visits,"streaming":game.urban.measurements()}
+	var row:={"id":game.fleet.selected().id,"success":success,"endpoint":[pos.x,pos.y,pos.z],"seconds":clock,"sim_wall_ms":ms,"distance_m":pilot.distance,"length_m":pilot.route.length,"progress":pilot.cursor,"resets":after-before,"impacts":impacts,"station":game.station,"inland":captured,"coast_finish":not game.on_streets,"ticks":ticks,"partial_wheel_ticks":total_lost,"no_contact_ticks":discharged,"front_partial_ticks":lost_front,"rear_partial_ticks":lost_rear,"start_of_unload_s":first_missing,"end_of_unload_s":last_missing,"max_kmh_during_unload":fastest_missing,"peak_bank":rad_to_deg(pilot.peak_bank),"max_error":pilot.peak,"peak_kmh":pilot.peak_speed*3.6,"streets":seen.keys(),"measured_edges":Array(sequence),"route_ways":words,"astar_visited":pilot.route.visits,"streaming":game.urban.measurements()}
 	stats.append(row)
 	print("LOOP ",JSON.stringify(row).left(915))
 	if not success:failed+=1

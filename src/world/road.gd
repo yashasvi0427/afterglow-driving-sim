@@ -24,11 +24,12 @@ var collision_root: Node3D
 func generate(route:Course, geometry:=true) -> void:
 	track = route
 	name = "Road"
-	tar.shader = Tar
-	tar.set_shader_parameter("grain",Grain.get_texture())
-	tar.set_shader_parameter("mountain",route.mountain)
-	pavers.shader = Paving
-	pavers.set_shader_parameter("grain",Grain.get_texture())
+	if geometry:
+		tar.shader = Tar
+		tar.set_shader_parameter("grain",Grain.get_texture())
+		tar.set_shader_parameter("mountain",route.mountain)
+		pavers.shader = Paving
+		pavers.set_shader_parameter("grain",Grain.get_texture())
 	collision_root = Node3D.new()
 	collision_root.name = "Contact surfaces"
 	add_child(collision_root)

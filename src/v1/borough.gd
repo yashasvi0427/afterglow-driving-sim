@@ -5,7 +5,7 @@ const Network=preload("res://src/v1/network.gd")
 const Archive=preload("res://src/v1/tile_archive.gd")
 const Grain=preload("res://src/presentation/grain.gd")
 const Asphalt=preload("res://src/v1/streets.gdshader")
-const Landmarks=preload("res://src/v1/landmarks.gd")
+const Signals=preload("res://src/v1/junctions.gd")
 const District=preload("res://src/v1/district.gd")
 const CELL:=Network.CELL
 const GRIP:={1:.73,2:.57,3:.49,4:1.,5:.975,6:.84,7:.674,8:.814,9:.814,10:1.,16:.785,19:.785,21:1.}
@@ -42,6 +42,7 @@ var game
 var near_coast:=true
 var area_name:=""
 var landmarks
+var lights:Signals
 var city_blocks:=District.new()
 var detail_wait:=0.
 var traffic_flow
@@ -64,11 +65,12 @@ func setup(session,graphics_on:bool) -> bool:
 	if not city_blocks.setup(streets,graphics):
 		push_error("Cannot read city blocks")
 		return false
+	lights=Signals.new(streets,graphics)
 	var route=game.course
 	material.shader=Asphalt
 	if graphics:
 		material.set_shader_parameter("grain",Grain.get_texture())
-		landmarks=Landmarks.new()
+		landmarks=load("res://src/v1/landmarks.gd").new()
 		add_child(landmarks)
 		landmarks.setup(city_blocks.archive.info.landmarks)
 	active=true
@@ -152,7 +154,9 @@ func load_tile(key:Vector2i) -> bool:
 	part.set_meta(&"cell",key)
 	contact(part,data.geometry)
 	city_blocks.install(part,key,self)
-	if graphics:draw_surface(part,data.geometry)
+	if graphics:
+		draw_surface(part,data.geometry)
+		lights.install(part,key,data.detail.get("signal",[]))
 	add_child(part)
 	if not data.detail.is_empty():part.set_meta(&"street",data.detail)
 	cells[key]=part
@@ -168,6 +172,7 @@ func release(key:Vector2i) -> void:
 	var old:Node3D=cells[key]
 	cells.erase(key)
 	city_blocks.remove(key)
+	lights.remove(key)
 	remove_child(old)
 	old.queue_free()
 	dropped+=1
@@ -263,6 +268,7 @@ func tick(dt:float) -> void:
 	var player=game.player
 	var p:Vector3=player.global_position
 	focus(p)
+	if graphics:lights.tick(tick_clock,p)
 	var look:Vector3=-player.global_basis.z
 	streets.mode=Network.MOTO if player.wheels.size()==2 else Network.AUTO
 	sampled=streets.local(p,look,streets.last_edge,39.)
@@ -277,7 +283,7 @@ func tick(dt:float) -> void:
 	if player.speed>1.3 and issue!="" and issue!=previous:game.hud.display(issue,2.58)
 
 func measurements() -> Dictionary:
-	return {"reads":atlas.reads,"loaded":loaded,"dropped":dropped,"live":cells.size(),"peak":peak,
+	return {"active_signals":lights.lit,"signals_switched":lights.switches,"reads":atlas.reads,"loaded":loaded,"dropped":dropped,"live":cells.size(),"peak":peak,
 		"longest_cell_us":longest_us,"cpu_build_us":generated_us,"decode_us":atlas.micros,
 		"buildings_read":city_blocks.archive.reads,"block_bytes":city_blocks.archive.bytes,"detail_cells":city_blocks.foreground.size(),"active_horizon":city_blocks.sky_nodes.size(),"decoded_bytes":atlas.bytes,"largest_cell":atlas.largest,"faults":faults,"lookups":streets.lookups,
 		"candidate_edges":streets.tested,"max_visible_cell_triangles":max_triangles}
