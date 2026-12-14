@@ -114,7 +114,7 @@ func meter() -> void:
 		draw_line(c+Vector2(-18,113),c+Vector2(46,113),Color(1,1,1,.21),4.)
 		draw_line(c+Vector2(-18,113),c+Vector2(-18+64*fuel_ratio,113),MINT if fuel_ratio>.161 else SALMON,4.)
 	if car.handbrake>0.1:
-		text(c+Vector2(0,-112),"PARKING BRAKE",15,SALMON,0,1)
+		text(c+Vector2(0,-112),"REAR BRAKE" if car.wheels.size()==2 else "PARKING BRAKE",15,SALMON,0,1)
 	elif car.abs_active:
 		text(c+Vector2(0,-112),"ABS",15,SUN,0,1)
 
@@ -225,7 +225,7 @@ func top() -> void:
 		text(Vector2(640,628),message,18,BRIGHT,0,1,false)
 	if run_age<9 and mode=="FREE DRIVE" and not seated:
 		box(Rect2(346,654,588,39),PANEL,10)
-		text(Vector2(640,679),"W A S D    Drive       SPACE    Handbrake       C    Camera       ESC    Menu",16,BRIGHT,0,1,false)
+		text(Vector2(640,679),"W A S D    Ride      SHIFT    Front      SPACE    Rear       C    View       ESC    Menu" if car.wheels.size()==2 else "W A S D    Drive       SPACE    Handbrake       C    Camera       ESC    Menu",16,BRIGHT,0,1,false)
 
 func debug_draw() -> void:
 	box(Rect2(935,25,318,244),PANEL,11)
@@ -240,6 +240,9 @@ func debug_draw() -> void:
 		draw_line(Vector2(986,y-5),Vector2(1071,y-5),Color(.7,.73,.8,.3),6)
 		draw_line(Vector2(986,y-5),Vector2(986+85*wheel.compression/wheel.max_travel,y-5),MINT if wheel.touching else SALMON,6)
 		text(Vector2(1082,y),"%3d mm    %4d N"%[wheel.compression*1000,wheel.load],14,BRIGHT)
+	if car.wheels.size()==2 and car.has_method("levers"):
+		text(Vector2(954,195),"Lean   %+.1f°       Bar   %+.2f°"%[rad_to_deg(car.get("bank")),rad_to_deg(car.get("bar_angle"))],14,BRIGHT)
+		text(Vector2(954,219),"Brake F / R   %.2f   %.2f     Aids %s"%[car.get("front_pressure"),car.get("rear_pressure"),"on" if car.get("assist") else "off"],14,MINT)
 	text(Vector2(954,249),"Impact   %s   %s"%[car.impact_text(),car.impact_zone],14,SUB)
 
 func book() -> void:

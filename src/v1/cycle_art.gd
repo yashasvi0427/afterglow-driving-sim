@@ -462,9 +462,9 @@ func sport_shell() -> void:
 		else:
 			running.beam(lens+offset-Y*.035,edge+offset,.023,.016,IVORY*1.16,Z)
 			running.beam(lens+offset-Y*.035,lens+offset-X*s*.018,.012,.009,IVORY*1.16,Z)
-		var signal:=b+X*s*.023-Y*.079
-		shadow.cylinder(signal-X*s*.073,signal,.022,CHARCOAL,9)
-		detail.box(signal,Vector3(.032,.019,.019),AMBER)
+		var blinker:=b+X*s*.023-Y*.079
+		shadow.cylinder(blinker-X*s*.073,blinker,.022,CHARCOAL,9)
+		detail.box(blinker,Vector3(.032,.019,.019),AMBER)
 	glass(1.161 if super_bike else 1.139,Vector3(0,h+.047,tip+.127),.233,.164)
 
 func projector(centre:Vector3,size_:float) -> void:

@@ -1,9 +1,10 @@
-AFTERGLOW   /   MUMBAI                                            V1.2
+AFTERGLOW   /   MUMBAI                                            V1.3
 A playable development build. Unzip the archive before opening Afterglow.
 The universal Mac build is ad hoc signed and has no Apple notarization.
 This game uses no network connection or paid resources.
 
-Select Start or Garage. Click a paint chip, drag to orbit, scroll to zoom.
+Start or Garage opens the car and motorcycle categories.
+Click a paint chip, drag to orbit, scroll to zoom. U previews the rider.
 R revs the engine, L toggles the lights, A and D orbit, + and − zoom,
 Z returns to the initial view. Use [ and ] to switch models, X to compare.
 The shoulder buttons cycle models. Use Enter to choose a column.
@@ -23,13 +24,19 @@ lights and Y revs in the garage. The right stick orbits, triggers zoom.
 Drive with the left stick and triggers. Use A for handbrake, X for camera,
 Y to recover, B to turn around, RB to look behind and Menu to pause.
 
-V1.2 covers seven cars and four starting points on the 3.919 km coastal
-section. Cycle C through chase, low chase, bonnet, wide, cockpit and
+On motorcycles, use Shift or LB for the front brake and Space or A for
+the rear. S or LT applies both. Holding reverse walks the bike back.
+R or Y returns a fallen bike to the road. Settings includes Bike assists.
+Disable this for less roll damping and no electronic traction or brake
+control. Basic standstill support stays active.
+
+V1.3 covers seven cars and five bikes with four coastal starting points
+on the 3.919 km route. Cycle C through chase, low chase, bonnet, wide, cockpit and
 cinematic cameras. The right-hand-drive interiors include moving gauges
 and a live right mirror. Fuel use is an estimate with no progression costs.
 The showroom's acceleration and maximum speeds were sampled on a flat
 simulated runway. Engine and body parameters are fictional estimates.
- Title traffic is animated. A physical oncoming taxi uses a single
+Title traffic is animated. A physical oncoming taxi uses a single
 pass in free drive. Open intersections and the wider city remain in work.
 Other unverified geometry is estimated. Vehicle dynamics
 are simulations and cannot be used for real driving or safety decisions.
