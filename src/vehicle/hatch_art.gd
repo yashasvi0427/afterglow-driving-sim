@@ -120,7 +120,7 @@ func contour(z:float, side:float) -> PackedVector3Array:
 	var shoulder:float = p[2]
 	var height:float = p[3]
 	var dz := minf(absf(z+1.075),absf(z-1.355))
-	var wing := smoothstep(.50,.28,dz)
+	var wing := 1.0-smoothstep(.28,.50,dz)
 	var arch := -.352
 	if dz<.369:
 		arch = -.202 + .369 * sqrt(maxf(0.0, 1.0 - pow(dz/.369,2)))
@@ -170,7 +170,7 @@ func shell() -> void:
 		for i in range(rows.size()-1):
 			var a:Vector3 = rows[i][-1]
 			var b:Vector3 = rows[i+1][-1]
-			var na := X*side
+			var na: Vector3 = X*side
 			var t0 := a + .005*na
 			var t1 := b + .005*na
 			var lift := Y*.025
@@ -202,7 +202,7 @@ func shell() -> void:
 				if j>0: trim.cylinder(last,next,.004,BLACK,5,-1,false)
 				last = next
 		for z in [.118,.958]:
-			var h := .227 + .033*z
+			var h: float = .227 + .033*z
 			var back := Vector3(side*(.864+.019*z),h,z)
 			trim.box(back,Vector3(.023,.047,.174),BLACK)
 			polished.box(back+X*side*.013+Y*.007,Vector3(.023,.019,.138),CHROME)
@@ -376,17 +376,15 @@ func wheel_geometry() -> ArrayMesh:
 	var wheel := Kit.new()
 	# Lathed tyre profile, separate tread ribs, barrel, rotor, two-tone split spokes.
 	var profile := [[-.094,.214],[-.1,.263],[-.088,.294],[-.072,.304],[-.061,.307],[-.035,.307],[-.03,.302],[-.022,.307],[.022,.307],[.03,.302],[.035,.307],[.061,.307],[.072,.304],[.087,.294],[.1,.262],[.098,.238],[.094,.214]]
-	var rows := []
-	for i in range(49):
+	for i in range(48):
 		var phi := i*TAU/48.0
 		var radial := Vector3(0,sin(phi),cos(phi))
 		for j in range(profile.size()-1):
-			if i==48: break
 			var q := Vector3(0,sin(phi+TAU/48.0),cos(phi+TAU/48.0))
 			var a: Array = profile[j]
 			var b: Array = profile[j+1]
-			var na := (radial*(b[0]-a[0])-X*(b[1]-a[1])).normalized()
-			var nb := (q*(b[0]-a[0])-X*(b[1]-a[1])).normalized()
+			var na: Vector3 = (radial*(b[0]-a[0])-X*(b[1]-a[1])).normalized()
+			var nb: Vector3 = (q*(b[0]-a[0])-X*(b[1]-a[1])).normalized()
 			wheel.smooth_patch(X*a[0]+radial*a[1],X*b[0]+radial*b[1],X*b[0]+q*b[1],X*a[0]+q*a[1],na,na,nb,nb,TYRE if j%4!=1 else Color("#191923"))
 	wheel.torus(X*.097,X,.278,.003,Color("#37333a"),40,5)
 	wheel.cylinder(-X*.085,X*.067,.218,DEEP,36)
