@@ -38,11 +38,17 @@ func run() -> void:
 		printerr("FAIL drive not ready")
 		quit(2)
 		return
-	game.driver.manual(.0,.83,.0)
+	# Hands off. Holding the combined brake/reverse pedal at rest
+	# for more than .43 s engages reverse on the production gearbox.
+	game.driver.manual(.0,.0,.0)
 	game.hud.run_age=15.
 	var spawned:=Time.get_ticks_usec()
 	await wait_frames(23)
 	await RenderingServer.frame_post_draw
+	if game.driver.backwards or game.player.speed>.38 or game.player.impact_count:
+		printerr("FAIL renderer warmup moved the driver")
+		quit(3)
+		return
 	var cpu_start:=game.urban.generated_us
 	var stream_start:=game.urban.loaded
 	var region:=game.player.global_position
@@ -100,7 +106,7 @@ func run() -> void:
 	var f:=FileAccess.open(stem+".json",FileAccess.WRITE)
 	f.store_string(JSON.stringify(stats,"\t"))
 	f.close()
-	var good:=game.page=="drive" and game.urban.faults==0 and sample_count>20 and rsum>20000 and render>10 and total>0.
+	var good:=game.page=="drive" and game.urban.faults==0 and game.player.impact_count==0 and not game.driver.backwards and sample_count>20 and rsum>20000 and render>10 and total>0.
 	print("TIMING_OK " if good else "TIMING_FAILED ",preset," ",JSON.stringify(stats))
 	await shot("Profile-"+preset)
 	quit(int(not good or flags>0))

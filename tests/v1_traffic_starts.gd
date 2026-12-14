@@ -59,7 +59,9 @@ func scenario(number:int,place:String,moving:bool) -> void:
 	var owner:=0
 	var worst:=.0
 	var hits:=0
-	game.driver.manual(.0,.83,.0)
+	# Hands off. Holding the combined brake/reverse pedal at rest
+	# for more than .43 s engages reverse on the production gearbox.
+	game.driver.manual(.0,.0,.0)
 	var n:=1200
 	for i in range(n):
 		await physics_frame
@@ -82,7 +84,7 @@ func scenario(number:int,place:String,moving:bool) -> void:
 		"nearest_id":owner,"player_impacts":hits,"contacts":car.car_contacts,"zone":car.impact_zone,"peak_ns":worst,
 		"admitted":flow.index,"active":active,"traffic_incidents":flow.contact_count,"player_or_cab":flow.car_contact,"red":flow.red_passes,"forbidden":flow.illegal}
 	results.append(r)
-	if active<3 or flow.illegal or hits>0 or car.car_contacts or (not moving and r.shift>.43) or (moving and r.shift<14.):
+	if active<3 or game.driver.backwards or flow.illegal or hits>0 or car.car_contacts or (not moving and r.shift>.43) or (moving and r.shift<14.):
 		faults+=1
 		print("WAIT_UNSAFE ",JSON.stringify(r))
 	else:print("WAIT ",JSON.stringify(r))

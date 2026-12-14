@@ -205,6 +205,7 @@ func nearby_limit(actor:Actor,pos:Vector3,forward:Vector3,width:float,half:float
 	if dir<-.77 and side>buffer-.45:return INF
 	var headway:=clampf(actor.speed*.466,1.628,6.81)
 	if dir>.684:
+		if v<.0:return gap+v*.87-headway
 		return gap+minf(.68,v*.114)*v-headway
 	return gap-1.189
 
@@ -219,7 +220,11 @@ func decide(car:Actor,p:Vector3) -> void:
 	var target:=plan.limit(car.progress,car.speed,signals,time,car.half_length)
 	if car.wet:target*=.828
 	var dim:Vector4=game.player.spec.dimensions
-	var gap:=nearby_limit(car,p,-game.player.global_basis.z,dim.x*.5,maxf(dim.z,dim.w),game.player.speed,0)
+	# A player backing towards a following vehicle closes the gap. Never
+	# count speed in reverse as extra stopping room for the vehicle behind.
+	var velocity:Vector3=game.player.linear_velocity
+	var travel:float=velocity.dot(-game.player.global_basis.z)
+	var gap:=nearby_limit(car,p,-game.player.global_basis.z,dim.x*.5,maxf(dim.z,dim.w),travel,0)
 	if game.taxi.visible:
 		gap=minf(gap,nearby_limit(car,game.taxi.global_position,-game.taxi.global_basis.z,.87,2.135,game.taxi.speed,0))
 	for other:Actor in residents:

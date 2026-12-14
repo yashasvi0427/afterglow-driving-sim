@@ -97,7 +97,7 @@ func setup(plan:Plan,type:int,number:int,render:bool,beams:bool,velocity:float) 
 		head_lamps=MeshInstance3D.new()
 		for filaments:MeshInstance3D in [stop_lamps,head_lamps]:
 			var behind:=filaments==stop_lamps
-			filaments.mesh=Art.beams(bus,behind)
+			filaments.mesh=Art.beams(type,behind)
 			filaments.position=-Y*height
 			filaments.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			filaments.visibility_range_end=166.
