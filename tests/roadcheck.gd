@@ -88,6 +88,51 @@ func press(k:Key) -> void:
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 
+func key_state(k:Key,pressed:bool) -> void:
+	var e:=InputEventKey.new()
+	e.physical_keycode=k
+	e.keycode=k
+	e.pressed=pressed
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func keys_and_timing() -> void:
+	# Held key events exercise the input layer in addition to manual pedals.
+	g.driver.override_inputs=false
+	g.command(KEY_1)
+	phase="keyboard"
+	key_state(KEY_W,true)
+	var accel:=await sample(1.49)
+	key_state(KEY_W,false)
+	check(accel.peak_kmh>9.5,"physical W reaches powertrain")
+	key_state(KEY_A,true)
+	phase="keyboard_steer"
+	await sample(.147)
+	check(g.player.steer<-.036,"physical A reaches rack")
+	key_state(KEY_A,false)
+	key_state(KEY_S,true)
+	key_state(KEY_SPACE,true)
+	phase="keyboard_brake"
+	var stop:=await sample(2.12)
+	check(stop.kmh<1. and g.player.direction==1 and g.player.handbrake>.9,"S and Space hold without reversing")
+	key_state(KEY_SPACE,false)
+	key_state(KEY_S,false)
+	press(KEY_B)
+	for k in range(9): await process_frame
+	check(g.recorder.on and g.recorder.samples.size()>=5,"frame sample runs")
+	press(KEY_B)
+	await process_frame
+	check(not g.recorder.on and g.recorder.written and g.recorder.report.p95_ms>0,"B saves actual frame intervals")
+	press(KEY_B)
+	await process_frame
+	press(KEY_P)
+	await process_frame
+	check(not g.recorder.on and g.hud.economy and root.msaa_3d==Viewport.MSAA_DISABLED,"profile change cancels sample")
+	press(KEY_P)
+	await process_frame
+	check(not g.hud.economy and root.msaa_3d==Viewport.MSAA_2X,"P restores quality")
+	g.driver.override_inputs=true
+
 func operator_checks() -> void:
 	check(g.course.mountain==false and g.station>200.,"boots near M02")
 	g.driver.override_inputs=true
@@ -242,6 +287,9 @@ func run() -> void:
 	await pickup_checks()
 	await trials()
 	await hill_start()
+	if not output.is_empty():
+		g.recorder.result_path=output.path_join("timing_smoke.json")
+		await keys_and_timing()
 	print("ROAD_CHECK ",checks," checks ",failures.size()," failures ",ticks," ticks")
 	var report:={"version":Engine.get_version_info().string,"physics_hz":Engine.physics_ticks_per_second,"checks":checks,"failures":failures,"ticks":ticks,"results":results}
 	if trace:

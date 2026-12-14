@@ -28,7 +28,9 @@ func shot(key:String) -> void:
 	var w:=game.course
 	match key:
 		"launch": game.hud.run_age=0.
-		"hotel": pin(259.,-3.3,1.53,334.,50.,28.,58.)
+		"hotel":
+			pin(242.,-3.3,1.53,334.,50.,40.,61.)
+			game.hud.quiet=true
 		"deco": game.command(KEY_2)
 		"soona":
 			game.spawn(1037.,true)

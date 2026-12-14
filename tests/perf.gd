@@ -1,6 +1,7 @@
 extends SceneTree
 ## Wall-clock benchmark for a real display. Do not use --fixed-fps or --write-movie.
 const Drive=preload("res://src/game/drive.gd")
+const FrameLog=preload("res://src/presentation/frame_log.gd")
 const Pilot=preload("res://tests/pilot.gd")
 var game:Drive
 var pilot:=Pilot.new()
@@ -34,9 +35,6 @@ func resident() -> Dictionary:
 	if OS.get_static_memory_usage()>0:
 		result["godot_tracked_MiB"]=OS.get_static_memory_usage()/1048576.
 	return result
-
-func percent(sorted:PackedFloat64Array,level:float) -> float:
-	return sorted[clampi(ceili(sorted.size()*level)-1,0,sorted.size()-1)]
 
 func measure(hill:bool,eco:bool) -> void:
 	var key:=("jibhi" if hill else "marine")+("_economy" if eco else "_quality")
@@ -78,9 +76,9 @@ func measure(hill:bool,eco:bool) -> void:
 	calls.sort()
 	primitives.sort()
 	var result:={"frames":frames,"wall_s":wall_seconds,"fps":frames/wall_seconds,"frame_ms_mean":wall_seconds*1000./frames,
-		"frame_ms_p50":percent(times,.5),"frame_ms_p95":percent(times,.95),"frame_ms_p99":percent(times,.99),"frame_ms_max":times[-1],
+		"frame_ms_p50":FrameLog.percentile(times,.5),"frame_ms_p95":FrameLog.percentile(times,.95),"frame_ms_p99":FrameLog.percentile(times,.99),"frame_ms_max":times[-1],
 		"cpu_ticks":steps-first_tick,"steps_per_s":(steps-first_tick)/wall_seconds,
-		"calls_p50":percent(calls,.5),"primitives_p50":percent(primitives,.5),"primitives_max":primitives[-1],
+		"calls_p50":FrameLog.percentile(calls,.5),"primitives_p50":FrameLog.percentile(primitives,.5),"primitives_max":primitives[-1],
 		"3d_scale_setting":root.scaling_3d_scale,"msaa_enum":root.msaa_3d,"load_or_switch_ms":build_ms,
 		"memory":resident(),"station_initial_m":begin_m,"station_final_m":game.station,"hits":game.hits}
 	summary[key]=result

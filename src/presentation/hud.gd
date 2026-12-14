@@ -37,6 +37,7 @@ var hud_mask := false
 var pickup := false
 var goal := Vector3.ZERO
 var filming := false
+var timing := ""
 
 func _ready() -> void:
 	name = "Instruments"
@@ -199,6 +200,9 @@ func top() -> void:
 	var label := track.place_name(s).to_upper()
 	text(Vector2(32,112),label,14,BRIGHT)
 	if wet: text(Vector2(32,134),"LOW GRIP",13,MINT)
+	if timing!="":
+		box(Rect2(29,144,172,34),PANEL,8)
+		text(Vector2(43,167),timing,16,MINT)
 	if mode != "FREE DRIVE":
 		box(Rect2(432,26,416,62),PANEL,12)
 		text(Vector2(640,48),mode,13,SUN,0,1,false)
@@ -237,7 +241,7 @@ func book() -> void:
 	draw_line(Vector2(235,181),Vector2(1044,181),Color(1,1,1,.15),1)
 	text(Vector2(236,221),"DRIVING",15,SUN)
 	text(Vector2(670,221),"ROADBOOK",15,SUN)
-	var controls := [["W   S","Accelerate  /  brake, hold to reverse"],["A   D","Steer, or use the arrow keys"],["SPACE","Handbrake"],["C   Q","Cycle camera  /  look back"],["DRAG","Orbit  ·  scroll to zoom"],["R   T","Recover on road  /  turn around"],["H   F3","Hide HUD  /  inspect suspension"],["F","Toggle full screen"],["M   P","Sound %s  /  %s"%["off" if muted else "on","economy" if economy else "quality"]]]
+	var controls := [["W   S","Accelerate  /  brake, hold to reverse"],["A   D","Steer, or use the arrow keys"],["SPACE","Handbrake"],["C   Q","Cycle camera  /  look back"],["DRAG","Orbit  ·  scroll to zoom"],["R   T","Recover on road  /  turn around"],["H   F3","Hide HUD  /  inspect suspension"],["F   B","Full screen  /  15 s frame test"],["M   P","Sound %s  /  %s"%["off" if muted else "on","economy" if economy else "quality"]]]
 	var roads := [["1","Nariman Point  ·  free drive"],["2","Soona Mahal  ·  Churchgate"],["3","Jibhi to Shoja  ·  hill road"],["4","Two-car impact  ·  repeatable"],["5","60 km/h brake test"],["6","Kerb crossing  ·  left wheels"],["7","Pickup practice  ·  Soona Mahal"],["V   G","Grip %s  /  location study"%["wet" if wet else "dry"]],["ESC","Return to the road"]]
 	for i in range(controls.size()):
 		for pair in [[236,controls[i]],[670,roads[i]]]:

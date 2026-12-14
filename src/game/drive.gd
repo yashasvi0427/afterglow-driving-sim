@@ -15,6 +15,7 @@ const HUD = preload("res://src/presentation/hud.gd")
 const Pursuit=preload("res://src/game/pursuit.gd")
 const Driver = preload("res://src/game/driver.gd")
 const Bindings = preload("res://src/game/controls.gd")
+const FrameLog = preload("res://src/presentation/frame_log.gd")
 const StopPractice = preload("res://src/game/stop_practice.gd")
 const Study = preload("res://src/locations.tscn")
 signal route_loaded(key:String)
@@ -52,6 +53,7 @@ var cab_active:=false
 var boundary_toast := false
 var on_return := false
 var practice: StopPractice
+var recorder:=FrameLog.new()
 
 func _ready() -> void:
 	load_road(initial_route)
@@ -120,6 +122,7 @@ func set_wet(on:bool) -> void:
 	road.tar.set_shader_parameter("rain",float(on))
 
 func spawn(m:float, back:=false, speed_kmh:=0., extra:=0., reset_other:=true) -> void:
+	cancel_test()
 	if is_instance_valid(practice): practice.free()
 	practice=null
 	hud.pickup=false
@@ -161,7 +164,20 @@ func spawn(m:float, back:=false, speed_kmh:=0., extra:=0., reset_other:=true) ->
 	if chase.target: chase.snap()
 	recovered.emit(station,back)
 
+func cancel_test() -> void:
+	recorder.on=false
+	hud.timing=""
+
+func _process(_dt:float) -> void:
+	if recorder.on:
+		if recorder.tick(Time.get_ticks_usec()):
+			hud.display(recorder.end(station),6.)
+			hud.timing=""
+		else:
+			hud.timing="Frame test   ·   %d s"%ceili(recorder.PERIOD-recorder.elapsed)
+
 func set_pause(on:bool) -> void:
+	if on: cancel_test()
 	if study:
 		study.queue_free()
 		study=null
@@ -211,7 +227,16 @@ func command(k:Key) -> void:
 			else:
 				start_trial(k-KEY_1+1)
 			hud.odometer=0.
+		KEY_B:
+			set_pause(false)
+			hud.quiet=false
+			if recorder.on:
+				hud.display(recorder.end(station),6.)
+				hud.timing=""
+			else:
+				recorder.begin(get_viewport(),course.route_name,station,hud.economy)
 		KEY_F:
+			cancel_test()
 			if DisplayServer.get_name()!="headless":
 				var current_mode:=DisplayServer.window_get_mode()
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if current_mode in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN] else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -223,6 +248,7 @@ func command(k:Key) -> void:
 			AudioServer.set_bus_mute(0,hud.muted)
 			hud.display("Sound off" if hud.muted else "Sound on")
 		KEY_P:
+			cancel_test()
 			hud.economy=not hud.economy
 			if graphics: lamps.economy(hud.economy)
 			if mountains: mountains.forest.economy(hud.economy)
