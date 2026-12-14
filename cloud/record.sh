@@ -12,7 +12,7 @@ dest="$(cd "$dest" && pwd)"
 engine="${GODOT_BIN:-godot}"
 log="$dest/$clip.log"
 bash cloud/display.sh "$engine" --path . --fixed-fps 30 --resolution "$size" \
-  --write-movie "$dest/$clip.avi" --script res://tests/capture.gd --quit-after 1450 -- "$clip" "$dest" >"$log" 2>&1
+  --write-movie "$dest/$clip.avi" --script res://tests/capture.gd --quit-after 2450 -- "$clip" "$dest" >"$log" 2>&1
 if grep -E '(^ERROR:|SCRIPT ERROR|SHADER ERROR|^FAIL )' "$log"; then exit 3; fi
 grep -E '^(CAPTURE|TAKE|END_TAKE|Movie Maker)' "$log"
 grep -q "^CAPTURE_DONE .*flags=0" "$log"

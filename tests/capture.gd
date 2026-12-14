@@ -8,14 +8,15 @@ const FPS:=30
 const CITY:=[
 	["Waterfront",5.4,811.,false,33.,48.,true,0],
 	["Sunset",5.5,2310.,false,57.,69.,false,0],
-	["Nariman",5.9,271.,false,15.,67.,true,0],
+	["Nariman",6.8,271.,false,0.,67.,true,0],
 	["Churchgate",6.4,1116.,true,41.,47.,false,0],
 	["Bay sweep",4.7,2685.,false,52.,63.,false,2],
-	["Homeward",4.5,3208.,false,58.,64.,false,1]]
+	["Homeward",4.1,3208.,false,58.,64.,false,1],
+	["Pick-up",15.4,1092.6,true,0.,38.,true,0]]
 const HILL:=[
 	["Jibhi",6.8,29.,false,14.,37.,true,0],
 	["Bridge",4.6,132.,false,31.,41.,true,2],
-	["Switchback",6.4,2728.,false,29.,40.,true,0],
+	["Switchback",10.2,6238.,false,27.,36.,true,0],
 	["Valley",5.3,7093.,true,25.,37.,true,0]]
 const BENCH:=[
 	["Contact",4.1,258.,false,0.,0.,true,0],
@@ -39,7 +40,7 @@ var ready:=false
 var steer:=false
 var fail:=0
 var fps:=FPS
-var cue:=0
+var proof:=false
 
 func _initialize() -> void:
 	call_deferred("start")
@@ -50,6 +51,7 @@ func start() -> void:
 		print("Pass city, hill, trials or sample followed by a log directory")
 		quit(1)
 		return
+	proof=args.has("proof")
 	profile=args[0]
 	folder=args[1]
 	plan={"city":CITY,"hill":HILL,"trials":BENCH,"sample":SAMPLE}[profile]
@@ -86,7 +88,12 @@ func next_take() -> void:
 	game.driver.manual(0,0,0)
 	game.chase.mode=take[7]
 	steer=current not in ["Contact","Edge","Stop"]
-	if steer:
+	if current=="Pick-up":
+		game.command(KEY_7)
+		pilot.outside_lane=true
+		pilot.bind(game,true,38.)
+		pilot.ending=game.practice.station
+	elif steer:
 		pilot.outside_lane=take[6]
 		pilot.bind(game,take[3],take[5])
 		var offset:=pilot.centre(take[2])-game.course.lane(take[2],take[3])
@@ -115,13 +122,21 @@ func camera(t:float) -> void:
 			c.orbit=lerpf(.123,.76,smoothstep(.415,.983,t))
 			c.elevation=lerpf(.048,-.49,u)
 			c.zoom=1.06
-		"Homeward": c.orbit=.353-.217*u
+		"Homeward":
+			c.orbit=lerpf(2.614,2.034,u)
+			c.elevation=-.298+.229*u
+			c.zoom=1.035
+			game.hud.quiet=true
+		"Pick-up":
+			c.elevation=.44
+			c.orbit=lerpf(0.,.142,smoothstep(.26,.56,t))-.692*smoothstep(.597,.969,t)
+			c.zoom=1.057
 		"Jibhi":
 			c.orbit=lerpf(-.568,.109,u)
 			c.elevation=lerpf(.492,.008,u)
 		"Switchback":
-			c.zoom=1.09
-			c.elevation=.618
+			c.zoom=.957
+			c.elevation=.864+1.6*sin(u*PI)
 		"Valley":
 			c.elevation=.37
 			c.orbit=lerpf(.319,0.,u)
@@ -136,7 +151,9 @@ func camera(t:float) -> void:
 		"Stop": game.hud.diagnostic=true
 
 func _physics_process(_delta:float) -> bool:
-	if ready and steer: pilot.follow()
+	if ready and steer:
+		if current=="Pick-up" and pilot.finished: game.driver.manual(0,0,0,1.)
+		else: pilot.follow()
 	return false
 
 func _process(_delta:float) -> bool:
@@ -144,7 +161,9 @@ func _process(_delta:float) -> bool:
 	if frame>=length:
 		var hit:=game.player.impact_peak
 		print("END_TAKE ",current," at=",snappedf(game.station,.01)," km/h=",snappedf(game.player.speed*3.6,.01)," peak=",snappedf(hit,.1))
-		if (steer and (game.hits>0 or game.player.speed<1.)) or (current=="Contact" and hit<700.): fail+=1
+		if current=="Pick-up":
+			if game.hits or not game.practice or not game.practice.done: fail+=1
+		elif (steer and (game.hits>0 or game.player.speed<1.)) or (current=="Contact" and hit<700.): fail+=1
 		next_take()
 		if not ready: return false
 	camera(frame/float(length))
@@ -153,6 +172,15 @@ func _process(_delta:float) -> bool:
 		current,recorded,frame,game.station,game.lateral,c.speed*3.6,c.throttle,c.brake,c.steer,c.rpm,game.chase.mode,c.impact_peak,
 		c.global_position.x,c.global_position.y,c.global_position.z,c.wheels[0].compression*1000.,c.wheels[1].compression*1000.,
 		c.wheels[2].compression*1000.,c.wheels[3].compression*1000.])
+	if proof:
+		if frame in [3,roundi(length*.29),roundi(length*.52),roundi(length*.765),length-3]:
+			call_deferred("preview",profile+"_%02d_%04d"%[part_index,frame])
 	recorded+=1
 	frame+=1
 	return false
+
+func preview(label:String) -> void:
+	RenderingServer.force_draw(false,1./30.)
+	var img:=root.get_texture().get_image()
+	var err:=img.save_jpg(folder.path_join(label+".jpg"),.94)
+	if err: fail+=1
