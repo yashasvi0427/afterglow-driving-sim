@@ -71,6 +71,21 @@ func trip(a:String,b:String,id:int,cap:float) -> void:
 	var go:=pilot.calibrate()
 	expect(go,"stable path")
 	if not go:return
+	# When a tight return requires most of the rack, keep the turn
+	# at walking pace until the rear axle is also on the exit lane.
+	# Only change this driver's target. Player steering is unchanged.
+	if not pilot.bike:
+		var limits:=pilot.limits
+		var bends:=limits.duplicate()
+		var count1:=limits.size()
+		for k in range(1,count1-9):
+			if bends[k]>3.91:continue
+			for j in range(maxi(0,k-10),mini(count1,k+7)):
+				limits[j]=minf(limits[j],1.86)
+		for j in range(count1-2,-1,-1):
+			var span:=route.travelled[j+1]-route.travelled[j]
+			limits[j]=minf(limits[j],sqrt(limits[j+1]*limits[j+1]+4.72*span))
+		pilot.limits=limits
 	var resets:=game.world_resets
 	var tiles:=game.urban.loaded
 	var evicted:=game.urban.dropped
