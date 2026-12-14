@@ -1,0 +1,9 @@
+.godot/
+.import/
+.DS_Store
+*.log
+/export/
+/build/
+/captures/
+/data/raw/
+/.env

@@ -1,0 +1,199 @@
+{
+  "type": "FeatureCollection",
+  "name": "Afterglow • Marine Drive and Jibhi–Shoja • location references",
+  "description": "WGS84 reference points only. No road geometry, entrances, fuel pump positions or routable stops. Verify independently before placement.",
+  "attribution": "© OpenStreetMap contributors. OpenStreetMap feature identifiers and approximate positions as listed by Mapcarta, compiled 2026-12-14. Map data under ODbL 1.0.",
+  "attribution_url": "https://www.openstreetmap.org/copyright",
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "M01",
+      "properties": {
+        "name": "Tata Theatre",
+        "area": "marine_drive",
+        "category": "theatre",
+        "position_kind": "representative point for mapped footprint",
+        "source_page": "https://mapcarta.com/W207413334",
+        "osm_url": "https://www.openstreetmap.org/way/207413334",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.81917,
+          18.92541
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "M02",
+      "properties": {
+        "name": "Trident, Nariman Point",
+        "area": "marine_drive",
+        "category": "hotel",
+        "position_kind": "representative point for mapped footprint",
+        "source_page": "https://mapcarta.com/32111510",
+        "osm_url": "https://www.openstreetmap.org/way/753875938",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.82103,
+          18.92764
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "M03",
+      "properties": {
+        "name": "Soona Mahal",
+        "area": "marine_drive",
+        "category": "building",
+        "position_kind": "representative point for mapped footprint",
+        "source_page": "https://mapcarta.com/W137188112",
+        "osm_url": "https://www.openstreetmap.org/way/137188112",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.82385,
+          18.93315
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "M04",
+      "properties": {
+        "name": "Wankhede Stadium",
+        "area": "marine_drive",
+        "category": "stadium",
+        "position_kind": "representative point for mapped footprint",
+        "source_page": "https://mapcarta.com/25585090",
+        "osm_url": "https://www.openstreetmap.org/way/402022935",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.82573,
+          18.93855
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "H01",
+      "properties": {
+        "name": "Jibhi",
+        "area": "jibhi_shoja",
+        "category": "village",
+        "position_kind": "mapped point",
+        "source_page": "https://mapcarta.com/N5118693019",
+        "osm_url": "https://www.openstreetmap.org/node/5118693019",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.35262,
+          31.59228
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "H02",
+      "properties": {
+        "name": "Namaste Jibhi Cafe",
+        "area": "jibhi_shoja",
+        "category": "guest_house",
+        "position_kind": "mapped point",
+        "source_page": "https://mapcarta.com/N9878557317",
+        "osm_url": "https://www.openstreetmap.org/node/9878557317",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.35157,
+          31.59201
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "H03",
+      "properties": {
+        "name": "Jibhi waterfall",
+        "area": "jibhi_shoja",
+        "category": "waterfall",
+        "position_kind": "mapped point",
+        "source_page": "https://mapcarta.com/N12872590090",
+        "osm_url": "https://www.openstreetmap.org/node/12872590090",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.35185,
+          31.58601
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "H04",
+      "properties": {
+        "name": "Shoja",
+        "area": "jibhi_shoja",
+        "category": "hamlet",
+        "position_kind": "mapped point",
+        "source_page": "https://mapcarta.com/14858560",
+        "osm_url": "https://www.openstreetmap.org/node/6505321280",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.37124,
+          31.56449
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "H05",
+      "properties": {
+        "name": "Ailyak Stays and Cafe",
+        "area": "jibhi_shoja",
+        "category": "hostel",
+        "position_kind": "mapped point",
+        "source_page": "https://mapcarta.com/N12585065864",
+        "osm_url": "https://www.openstreetmap.org/node/12585065864",
+        "usable_as_vehicle_stop": false,
+        "verified_ground_access": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.36646,
+          31.56127
+        ]
+      }
+    }
+  ]
+}
