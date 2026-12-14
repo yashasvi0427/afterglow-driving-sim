@@ -1,5 +1,7 @@
 extends SceneTree
 ## Deterministic input through the production session. No custom render geometry.
+const Pilot=preload("res://tests/v1_street_driver.gd")
+var pilot:Pilot
 const Game=preload("res://src/v1/app.gd")
 var game:Game
 var dest:String
@@ -18,7 +20,7 @@ func run() -> void:
 	game.testing=true
 	root.add_child(game)
 	game.driver.override_inputs=true
-	if not clip.begins_with("stills") and clip!="bikes":
+	if not clip.begins_with("stills") and clip not in ["bikes","south","sample-south"]:
 		game.quality=0
 		game.apply_quality()
 	await wait_frames(3)
@@ -35,6 +37,9 @@ func run() -> void:
 		"stills-map":await map_stills()
 		"stills-network":await road_stills()
 		"stills-sights":await monuments()
+		"stills-south":await south_views()
+		"south":await south_movie()
+		"sample-south":await south_fixtures()
 		"mapping":await map_movie()
 		"bikes":await bikes()
 		_:
@@ -440,3 +445,108 @@ func monuments() -> void:
 		game.view.look_at(row[2],Vector3.UP)
 		await shot("%02d-%s"%[k,row[0]])
 		k+=1
+
+func interior_launch(model:int,place:String,heading:=0) -> bool:
+	game.staged()
+	game.fleet.index=model
+	game.fleet.filter_kind=game.fleet.selected().kind
+	game.configure_player()
+	game.open_city()
+	game.open_locations()
+	return await select_point(place,heading)
+
+func south_views() -> void:
+	await shot("01-Waterfront")
+	game.action("start")
+	game.action("car")
+	game.change_model(4)
+	game.action("select")
+	game.action("city")
+	await select_point("Gateway of India",0,false)
+	game.picker.zoom=.474
+	game.picker.invalidate()
+	await shot("02-Apollo")
+	game.action("begin")
+	game.descent_time=.531
+	game.fly_in()
+	await shot("03-Descent")
+	game.descent_time=2.46
+	game.fly_in()
+	game.hud.run_age=14.
+	game.driver.manual(.636,0.,.0)
+	await wait_frames(22)
+	await shot("04-Meher-at-the-harbour")
+	camera(5)
+	await shot("05-Meher")
+	camera(0)
+	game.density=3
+	var number:=6
+	for row in [[3,"Fort"],[11,"Kala Ghoda"],[9,"CSMT"],[0,"Colaba"],[2,"Oval Maidan"],[7,"Gateway of India"],[5,"Marine Lines"],[6,"Girgaon Chowpatty"]]:
+		if not await interior_launch(row[0],row[1]):continue
+		game.driver.manual(.68,.0,.0)
+		await wait_frames(14)
+		await shot("%02d-%s"%[number,row[1].replace(" ","-")])
+		number+=1
+		if row[0]==7:
+			camera(4)
+			await shot("13-In-the-saddle")
+			camera(0)
+	game.density=2
+	game.day=true
+	game.twilight()
+	await interior_launch(10,"Oval Maidan")
+	game.driver.manual(.92,.0,.0)
+	await wait_frames(19)
+	await shot("14-Ghat-day")
+	camera(2)
+	await shot("15-Handlebar")
+	print("STREAMED ",JSON.stringify(game.urban.measurements()))
+	print("SIGHT_TRAFFIC ",JSON.stringify(game.urban.traffic_flow.report()))
+
+func follow_street() -> void:
+	if pilot:pilot.update(1./120.)
+
+func start_take(id:int,seed_value:int,tier:int) -> void:
+	var traffic:=game.urban.traffic_flow
+	game.density=0
+	bench_drive(id)
+	game.spawn(755.,false,45.)
+	game.hud.run_age=12.
+	game.hud.odometer=0.
+	game.chase.snap()
+	game.chase.current=true
+	pilot=Pilot.new()
+	if not pilot.prepare(game,50.):
+		flags+=1
+		return
+	pilot.cursor=755.-pilot.began_at
+	game.density=tier
+	traffic.rng.seed=seed_value
+	traffic.index=0
+	traffic.time=0.
+	game.urban.tick_clock=0.
+	traffic.offset=0.
+	traffic.demand=traffic.LIMIT[tier]
+	traffic.prime(game.player.global_position,16)
+	if not physics_frame.is_connected(follow_street):physics_frame.connect(follow_street)
+
+func stop_take() -> void:
+	if physics_frame.is_connected(follow_street):physics_frame.disconnect(follow_street)
+	print("TAKE ",game.current_record.id," path=",snappedf(pilot.cursor,.01)," real_m=",snappedf(pilot.distance,.01),
+		" error=",snappedf(pilot.peak,.01)," street=",game.urban.streets.road," km/h=",snappedf(game.player.speed*3.6,.1),
+		" touches=",game.player.impact_count," traffic=",game.urban.traffic_flow.residents.size()," lean=",snappedf(rad_to_deg(pilot.peak_bank),.1))
+	if pilot.peak>4. or game.player.impact_count>0 or not game.on_streets:flags+=1
+	pilot=null
+
+func south_fixtures() -> void:
+	for id in [3,4,10,11]:
+		start_take(id,18842,2)
+		await wait_frames(328)
+		stop_take()
+
+func south_movie() -> void:
+	start_take(10,18842,2)
+	await wait_frames(248)
+	camera(2)
+	await wait_frames(92)
+	stop_take()
