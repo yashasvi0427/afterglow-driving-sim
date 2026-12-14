@@ -1,0 +1,9 @@
+[
+  {
+    "id":"kiran", "kind":"car", "name":"Kiran 1.3 S", "shape":"Hatchback", "series":"Urban",
+    "engine":"1.3 L  /  Inline four", "tagline":"Light on its feet. At home in tight streets.",
+    "hp":96, "nm":136, "kg":1200, "layout":"FWD", "sprint":11.6, "vmax":171,
+    "gearbox":"5-speed auto", "clearance":165, "tank":40, "litres100":6.1, "cylinders":4, "timbre":1.0,
+    "colours":[["Malabar teal","#047988"],["Mogra","#ebe4d5"],["Chilli","#b2242c"],["Monsoon","#263043"],["Marigold","#efa234"],["Marine blue","#286ab4"]]
+  }
+]

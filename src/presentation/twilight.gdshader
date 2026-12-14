@@ -24,6 +24,8 @@ void sky(){
 	vec3 sky = mix(haze,zenith,smoothstep(.028,.62,h));
 	sky = mix(sky,vec3(1.,.709,.416),warm*.74*(1.-smoothstep(.13,.78,h)));
 	// Stretched high cirrus plus broken, darker bands closer to the bay.
+	vec3 daylight=mix(vec3(.806,.875,.915),vec3(.145,.448,.78),smoothstep(-.04,.62,h));
+	sky=mix(daylight,sky,gold);
 	if (p.y>0.) {
 		vec2 uv=p.xz/(h+.068);
 		float style=cloud(uv*vec2(.0038,.0134)+vec2(.061,.023));
@@ -33,6 +35,7 @@ void sky(){
 		vec3 rose=mix(vec3(.571,.426,.505),vec3(.967,.648,.506),warm*1.2);
 		vec3 underside=mix(vec3(1.0,.826,.63),vec3(1.,.74,.48),warm);
 		vec3 lit=mix(underside,rose,smoothstep(.04,.57,banks));
+		lit=mix(mix(vec3(.99,.983,.961),vec3(.655,.724,.815),banks),lit,gold);
 		sky=mix(sky,lit,banks*.69);
 		sky=mix(sky,vec3(.975,.755,.671),cirrus*.35);
 	}

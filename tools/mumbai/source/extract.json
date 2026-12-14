@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "bbox": [
+      72.768,
+      18.885,
+      73.0,
+      19.3
+    ],
+    "detail_bbox": [
+      72.786,
+      18.889,
+      72.862,
+      18.997
+    ],
+    "source": "western-zone-latest.osm.pbf",
+    "sha256": "ccc472f7b90c70661b4e82968ecb6fe44db0bd4b3bffff8fdb162da6081c00a9",
+    "license": "© OpenStreetMap contributors. ODbL 1.0. Geofabrik Western Zone. See https://www.openstreetmap.org/copyright",
+    "timestamp": "2026-12-13T21:20:59Z"
+  },
+  "ways": 70095,
+  "nodes": 344123,
+  "surfaces": 12946,
+  "turns": 260,
+  "tags": 26109,
+  "poi": 1427,
+  "traffic_signals": 1917,
+  "crossings": 626,
+  "classes": {
+    "residential": 39528,
+    "motorway": 200,
+    "service": 15827,
+    "tertiary": 4828,
+    "trunk": 759,
+    "secondary": 3043,
+    "primary_link": 393,
+    "primary": 1986,
+    "secondary_link": 500,
+    "unclassified": 225,
+    "living_street": 1698,
+    "motorway_link": 177,
+    "trunk_link": 366,
+    "tertiary_link": 565
+  },
+  "bytes": 7017338
+}

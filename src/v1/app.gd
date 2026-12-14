@@ -1,0 +1,608 @@
+extends "res://src/game/session.gd"
+## Production entry point. The same body is inspected, started and driven.
+## Menu movement never drives the chassis or steps physical traffic.
+const Fleet=preload("res://src/v1/fleet.gd")
+const Studio=preload("res://src/v1/studio.gd")
+const TrafficArt=preload("res://src/v1/traffic_art.gd")
+const Ambience=preload("res://src/v1/ambience.gd")
+const Shell=preload("res://src/v1/shell.gd")
+const TITLE_STATION:=1516.
+const PREFS:="user://mumbai-v1.cfg"
+const NAMES:=["Economy","Balanced","High"]
+const PAD:={JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_X:KEY_C,JOY_BUTTON_Y:KEY_R,JOY_BUTTON_B:KEY_T,
+	JOY_BUTTON_DPAD_LEFT:KEY_1,JOY_BUTTON_DPAD_UP:KEY_2,JOY_BUTTON_DPAD_RIGHT:KEY_L,JOY_BUTTON_DPAD_DOWN:KEY_H}
+var fleet:=Fleet.new()
+var studio:=Studio.new()
+var view:=Camera3D.new()
+var shell:=Shell.new()
+var traffic:=Node3D.new()
+var soundscape:Ambience
+var body:Node3D
+var beam:SpotLight3D
+var page:="boot"
+var testing:=false
+var from_settings:="title"
+var from_controls:="pause"
+var from_locations:="city"
+var paused_game:=false
+var quality:=1
+var density:=2
+var range_level:=1
+var day:=false
+var headlights:=true
+var assists:=true
+var volume:=8
+var rev_time:=0.
+var start_time:=0.
+var angle_time:=0.
+var launch_index:=0
+var launch_back:=false
+var descent_time:=0.
+var locations:=[["Nariman Point",276.7],["Churchgate",979.5],["Marine Lines",1723.],["Back Bay",3145.]]
+var show_build:=false
+
+func _ready() -> void:
+	process_mode=PROCESS_MODE_ALWAYS
+	read_options()
+	area=Node3D.new()
+	area.name="Mumbai"
+	area.process_mode=PROCESS_MODE_PAUSABLE
+	add_child(area)
+	course=Course.new("marine")
+	road=Road.new()
+	area.add_child(road)
+	road.generate(course,graphics)
+	hud.track=course
+	if graphics:
+		lamps=Light.new()
+		area.add_child(lamps)
+		lamps.setup(false)
+		var city:=Marine.new()
+		area.add_child(city)
+		city.generate(course)
+		var boulevard:=Boulevard.new()
+		area.add_child(boulevard)
+		boulevard.setup(road)
+		twilight()
+	apply_quality()
+	add_child(studio)
+	add_child(traffic)
+	traffic.name="Title traffic"
+	if graphics:
+		for i in range(12):
+			var actor:=MeshInstance3D.new()
+			actor.mesh=TrafficArt.mesh([0,3,2,1,4,0,6,1,4,0,0,5][i])
+			traffic.add_child(actor)
+		if DisplayServer.get_name()!="headless":
+			soundscape=Ambience.new()
+			add_child(soundscape)
+	add_child(chase)
+	chase.process_mode=PROCESS_MODE_PAUSABLE
+	view.name="Director"
+	view.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(view)
+	taxi.freeze=true
+	taxi.visible=false
+	taxi.name="Kaali Peeli"
+	taxi.process_mode=PROCESS_MODE_PAUSABLE
+	add_child(taxi)
+	taxi.global_position=Vector3(0,-250.,0)
+	if graphics:Hatch.new().attach(taxi,true)
+	configure_player()
+	add_child(ui)
+	ui.add_child(hud)
+	ui.add_child(shell)
+	shell.build(self)
+	apply_sound()
+	Input.joy_connection_changed.connect(refresh_pad)
+	refresh_pad(0,false)
+	route_loaded.emit("marine")
+	open_title()
+	print("AFTERGLOW_V1_READY ",ProjectSettings.get_setting("application/config/version")," ",course.route_name," ",fleet.records.size()," vehicles")
+
+func refresh_pad(_id:int,_v:bool) -> void:
+	var devices:=Input.get_connected_joypads()
+	driver.joystick=devices[0] if devices.size()>0 else -1
+
+func configure_player() -> void:
+	if is_instance_valid(motor):
+		motor.silence()
+		motor.free()
+		motor=null
+	if is_instance_valid(player):
+		chase.target=null
+		player.free()
+	body=null
+	beam=null
+	player=fleet.create_vehicle()
+	player.process_mode=PROCESS_MODE_PAUSABLE
+	player.name=fleet.selected().id
+	player.freeze=true
+	add_child(player)
+	player.struck.connect(_on_struck)
+	if graphics:
+		body=fleet.body(player)
+		fleet.recolour(body)
+		beam=SpotLight3D.new()
+		beam.name="Dipped beam"
+		player.add_child(beam)
+		beam.position=Vector3(0,.16,-1.87)
+		beam.rotation.x=-.115
+		beam.spot_angle=31.
+		beam.spot_range=26.
+		beam.light_color=Color("#fff1d0")
+		beam.light_energy=3.8
+		set_lamps(headlights)
+		if DisplayServer.get_name()!="headless":
+			motor=MotorAudio.new()
+			add_child(motor)
+			motor.start(player)
+	hud.car=player
+	set_wet(hud.wet)
+	chase.bind(player)
+
+func set_lamps(value:bool) -> void:
+	headlights=value
+	if is_instance_valid(beam):beam.visible=value
+	if is_instance_valid(body):body.set("lamps_on",value)
+
+func staged() -> void:
+	cancel_test()
+	paused_game=false
+	get_tree().paused=false
+	if is_instance_valid(practice):practice.free()
+	practice=null
+	player.freeze=true
+	player.controls(0,0,0)
+	taxi.freeze=true
+	taxi.visible=false
+	taxi.global_position=Vector3(0,-250.,0)
+	driver.reset()
+	chase.dragging=false
+	view.current=true
+	start_time=0.
+	rev_time=0.
+
+func enter(next:String,keys:Array,first:="") -> void:
+	page=next
+	studio.visible=page=="studio" or page=="compare"
+	traffic.visible=(page in ["title","settings","controls"]) and not paused_game
+	hud.visible=page=="drive"
+	shell.visible=not hud.visible
+	shell.page(keys,first)
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	if motor:
+		motor.volume_db=-34. if traffic.visible else (-13. if paused_game else -1.)
+		motor.stream_paused=paused_game
+	if soundscape:soundscape.volume_db=-8. if traffic.visible else (-16. if page=="studio" else -27.)
+
+func open_title(first:="start") -> void:
+	staged()
+	player.visible=true
+	player.place(course.spawn(TITLE_STATION,true,2.73,player.spec.cg_height))
+	angle_time=0.
+	enter("title",["start","settings","garage","quit"],first)
+	title_frame()
+
+func open_studio(first:="select",reset:=true) -> void:
+	staged()
+	player.visible=true
+	if reset:studio.home()
+	player.place(Transform3D(Basis.IDENTITY,studio.ORIGIN+Vector3.UP*player.spec.cg_height))
+	view.current=true
+	var options:=["select","colour","lamp","rev"]
+	if fleet.entries(fleet.filter_kind).size()>1:
+		options.insert(1,"model")
+		options.append("compare")
+	enter("studio",options,first)
+	studio.frame(view,0.,fleet.filter_kind=="bike",fleet.index>0 and fleet.filter_kind=="car")
+	start_time=1.13
+
+func open_city() -> void:
+	staged()
+	player.visible=false
+	enter("city",["city","light","wet"])
+	city_frame()
+
+func open_locations() -> void:
+	staged()
+	player.visible=true
+	var options:=["begin"]
+	for i in range(locations.size()):options.append("point:%d"%i)
+	options.append("direction")
+	enter("locations",options)
+	preview()
+
+func preview() -> void:
+	player.place(course.spawn(locations[launch_index][1],launch_back,0.,player.spec.cg_height))
+	preview_frame()
+
+func change_model(i:int,first:="model") -> void:
+	if i==fleet.index and page=="studio":return
+	fleet.index=i
+	fleet.filter_kind=fleet.selected().kind
+	configure_player()
+	open_studio(first,false)
+	write_options()
+
+func open_compare() -> void:
+	var keys:=[]
+	for i in fleet.entries(fleet.filter_kind):
+		keys.append("compare:%d"%i)
+	if keys.size()>1:enter("compare",keys,"compare:%d"%fleet.index)
+
+func choose_colour(i:int) -> void:
+	var spec:=fleet.selected()
+	fleet.colours[spec.id]=posmod(i,spec.colours.size())
+	if body:fleet.recolour(body)
+	shell.pick("colour")
+	write_options()
+
+func start_drive() -> void:
+	staged()
+	player.visible=true
+	taxi.visible=density>0
+	chase.mode=0
+	spawn(locations[launch_index][1],launch_back)
+	if density==0:
+		taxi.global_position=Vector3(0,-250,0)
+		cab_active=false
+		hold_taxi=true
+	hud.odometer=0.
+	descent_time=0.
+	enter("descent",[])
+	fly_in()
+
+func progress() -> float:
+	return clampf(descent_time/2.38,0.,1.)
+
+func location_title() -> String:
+	return locations[launch_index][0]
+
+func fly_in() -> void:
+	var u:=progress()
+	var s:=1.-smoothstep(0.,1.,u)
+	var pos:=chase.global_position
+	var tr:=player.global_transform
+	view.fov=lerpf(chase.fov,52.,s)
+	view.h_offset=0.
+	view.global_position=pos+Vector3.UP*pow(s,3.)*112.+tr.basis*Vector3(-s*6.,s*4.,s*18.)
+	var aim:=tr.origin-tr.basis.z*3.+Vector3.UP*.5
+	view.look_at(aim,Vector3.UP)
+	view.quaternion=view.quaternion.slerp(chase.quaternion,smoothstep(.71,1.,u))
+	if u>.65 and start_time<=0.:start_time=1.2
+	if u>=1.:
+		start_time=0.
+		player.freeze=false
+		taxi.freeze=density==0
+		player.rpm=player.spec.idle_rpm
+		chase.snap()
+		chase.current=true
+		hud.run_age=0.
+		hud.quiet=false
+		hud.diagnostic=false
+		enter("drive",[])
+
+func open_pause() -> void:
+	paused_game=true
+	cancel_test()
+	get_tree().paused=true
+	chase.dragging=false
+	enter("pause",["resume","garage","relocate","settings","controls","title","quit"])
+
+func resume() -> void:
+	paused_game=false
+	get_tree().paused=false
+	enter("drive",[])
+
+func open_settings() -> void:
+	var options:=["quality","range","density","light","wet","sound","volume","fullscreen","controls"]
+	enter("settings",options)
+
+func setting(key:String) -> Array:
+	match key:
+		"quality":return ["Graphics",NAMES[quality]]
+		"range":return ["View distance",["Near","Medium","Far"][range_level]]
+		"density":return ["Traffic",["Off","Light","Regular","Busy"][density]]
+		"light":return ["Lighting","Day" if day else "Sunset"]
+		"wet":return ["Road surface","Wet" if hud.wet else "Dry"]
+		"sound":return ["Sound","Off" if hud.muted else "On"]
+		"volume":return ["Master volume","%d%%"%(volume*10)]
+		"fullscreen":return ["Display","Full screen" if full() else "Windowed"]
+		"controls":return ["Controls","View"]
+	return ["",""]
+
+func adjust(key:String,n:int) -> void:
+	match key:
+		"model":change_model(fleet.next_index(n))
+		"colour":choose_colour(fleet.swatch()+n)
+		"quality":
+			quality=posmod(quality+n,3)
+			apply_quality()
+		"range":
+			range_level=posmod(range_level+n,3)
+			apply_quality()
+		"density":
+			density=posmod(density+n,4)
+			if paused_game and challenge==0:
+				if density==0:
+					cab_active=false
+					hold_taxi=true
+					taxi.visible=false
+					taxi.freeze=true
+					taxi.global_position=Vector3(0,-250,0)
+				elif not taxi.visible:
+					taxi.place(course.spawn(clampf(station+95.*(-1 if on_return else 1),13.,course.length-13.),not on_return,0.,taxi.spec.cg_height))
+					taxi.freeze=false
+					taxi.visible=true
+					hold_taxi=true
+		"light":
+			day=not day
+			twilight()
+		"wet":set_wet(not hud.wet)
+		"sound":
+			hud.muted=not hud.muted
+			apply_sound()
+		"volume":
+			volume=posmod(volume+n,11)
+			if volume>0:hud.muted=false
+			apply_sound()
+		"lamp":set_lamps(not headlights)
+		"fullscreen":fullscreen()
+		"direction":
+			launch_back=not launch_back
+			preview()
+		_:
+			if page=="studio" and key=="select":change_model(fleet.next_index(n),"select")
+			else:shell.advance(n)
+	write_options()
+
+func action(key:String) -> void:
+	if key.begins_with("paint:"):
+		choose_colour(int(key.get_slice(":",1)))
+		return
+	if key.begins_with("point:"):
+		launch_index=int(key.get_slice(":",1))
+		preview()
+		shell.pick("begin")
+		return
+	if key.begins_with("compare:"):
+		change_model(int(key.get_slice(":",1)),"select")
+		return
+	match key:
+		"start","garage":open_studio()
+		"select":open_city()
+		"city","relocate":
+			from_locations=page
+			open_locations()
+		"begin":start_drive()
+		"resume":resume()
+		"settings":
+			from_settings=page
+			open_settings()
+		"controls":
+			from_controls=page
+			enter("controls",["back"])
+		"compare":open_compare()
+		"prev","next":adjust("model",-1 if key=="prev" else 1)
+		"rev":rev_time=1.81
+		"title":open_title()
+		"back":back()
+		"quit":
+			if not testing:
+				write_options()
+				get_tree().quit()
+		_:adjust(key,1)
+
+func back() -> void:
+	match page:
+		"title":shell.pick("quit")
+		"studio":open_title("garage")
+		"compare":open_studio("compare",false)
+		"city":open_studio()
+		"locations":open_city()
+		"controls":
+			if from_controls=="settings":
+				open_settings()
+				shell.pick("controls")
+			else:open_pause()
+		"settings":
+			if from_settings=="pause":
+				open_pause()
+				shell.pick("settings")
+			else:open_title("settings")
+		"pause":resume()
+		"drive":open_pause()
+
+func apply_quality() -> void:
+	hud.economy=quality==0
+	if not graphics:return
+	lamps.economy(hud.economy)
+	var vp:=get_viewport()
+	vp.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
+	vp.scaling_3d_scale=[.78,1.,1.][quality]
+	lamps.sun.directional_shadow_max_distance=[51.,93.,143.][quality]
+	chase.far=[760.,1760.,4900.][range_level]
+	vp.mesh_lod_threshold=[2.65,1.46,.97][range_level]
+	lamps.world.environment.fog_density=[.00198,.00116,.00091][range_level]
+
+func twilight() -> void:
+	if not graphics:return
+	var sun_pos:=Vector3(-.812,.883,-.34).normalized() if day else lamps.towards_sun
+	lamps.sky_material.set_shader_parameter("gold",0. if day else 1.)
+	lamps.sky_material.set_shader_parameter("sun_position",sun_pos)
+	lamps.sea_material.set_shader_parameter("sun_position",sun_pos)
+	var env:=lamps.world.environment
+	env.ambient_light_energy=.75 if day else .626
+	env.ambient_light_color=Color("#c1d6ee") if day else Color("#adb6da")
+	env.fog_light_color=Color("#accfe3") if day else Color("#efb497")
+	lamps.sun.light_color=Color("#fff0de") if day else Color("#ffb672")
+	lamps.sun.light_energy=1.02 if day else .965
+	sun_pos.y=.785 if day else .325
+	lamps.sun.look_at(-sun_pos,Vector3.UP)
+
+func apply_sound() -> void:
+	AudioServer.set_bus_mute(0,hud.muted or volume==0)
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(volume*.1,.00001)))
+
+func full() -> bool:
+	return DisplayServer.get_name()!="headless" and DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+func fullscreen() -> void:
+	cancel_test()
+	if DisplayServer.get_name()!="headless" and not testing:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full() else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func read_options() -> void:
+	if testing or DisplayServer.get_name()=="headless":return
+	var cfg:=ConfigFile.new()
+	if cfg.load(PREFS)!=OK:return
+	quality=clampi(int(cfg.get_value("display","preset",1)),0,2)
+	range_level=clampi(int(cfg.get_value("display","range",1)),0,2)
+	day=bool(cfg.get_value("display","day",false))
+	density=clampi(int(cfg.get_value("world","traffic",2)),0,3)
+	hud.wet=bool(cfg.get_value("world","wet",false))
+	hud.muted=bool(cfg.get_value("audio","mute",false))
+	volume=clampi(int(cfg.get_value("audio","gain",8)),0,10)
+	headlights=bool(cfg.get_value("garage","lamps",true))
+	assists=bool(cfg.get_value("garage","assists",true))
+	fleet.index=fleet.by_id.get(cfg.get_value("garage","vehicle","kiran"),0)
+	fleet.filter_kind=fleet.selected().kind
+	for spec in fleet.records:
+		fleet.colours[spec.id]=posmod(int(cfg.get_value("paint",spec.id,0)),spec.colours.size())
+
+func write_options() -> void:
+	if testing or DisplayServer.get_name()=="headless":return
+	var cfg:=ConfigFile.new()
+	cfg.set_value("display","preset",quality)
+	cfg.set_value("display","range",range_level)
+	cfg.set_value("display","day",day)
+	cfg.set_value("world","traffic",density)
+	cfg.set_value("world","wet",hud.wet)
+	cfg.set_value("audio","mute",hud.muted)
+	cfg.set_value("audio","gain",volume)
+	cfg.set_value("garage","vehicle",fleet.selected().id)
+	cfg.set_value("garage","lamps",headlights)
+	cfg.set_value("garage","assists",assists)
+	for id in fleet.colours:cfg.set_value("paint",id,fleet.colours[id])
+	cfg.save(PREFS)
+
+func _input(event:InputEvent) -> void:
+	if page=="boot" or page=="descent":return
+	if shell.handle(event):return
+	if event is InputEventKey and event.pressed and not event.echo:
+		command(event.physical_keycode if event.physical_keycode else event.keycode)
+	elif event is InputEventJoypadButton and event.pressed and PAD.has(event.button_index):
+		command(PAD[event.button_index])
+	elif event is InputEventMouse:chase.pointer(event)
+
+func command(k:Key) -> void:
+	if k in [KEY_ESCAPE,KEY_F1]:
+		back()
+		return
+	if page!="drive":return
+	match k:
+		KEY_R,KEY_T:
+			var returning:=on_return if k==KEY_R else not on_return
+			spawn(clampf(station,13.,course.length-13.),returning,0,0,false)
+			hud.display("Turned around" if k==KEY_T else "Back on the road")
+		KEY_1,KEY_2,KEY_4,KEY_5,KEY_6,KEY_7:
+			if k==KEY_1:spawn(course.start_at)
+			elif k==KEY_2:spawn(course.mark(137188112)+83.,true)
+			elif k==KEY_7:start_pickup()
+			else:
+				taxi.freeze=false
+				taxi.visible=true
+				start_trial(k-KEY_1+1)
+			hud.odometer=0.
+		KEY_B:
+			hud.quiet=false
+			if recorder.on:
+				hud.display(recorder.end(station),6.)
+				hud.timing=""
+			else:recorder.begin(get_viewport(),course.route_name,station,hud.economy)
+		KEY_F:fullscreen()
+		KEY_C:hud.display(chase.next_view())
+		KEY_H:hud.quiet=not hud.quiet
+		KEY_F3:hud.diagnostic=not hud.diagnostic
+		KEY_M:
+			adjust("sound",1)
+			hud.display("Sound off" if hud.muted else "Sound on")
+		KEY_L:
+			adjust("lamp",1)
+			hud.display("Headlights on" if headlights else "Headlights off")
+		KEY_P:
+			cancel_test()
+			adjust("quality",1)
+			hud.display(NAMES[quality]+" graphics")
+		KEY_V:
+			adjust("wet",1)
+			hud.display("Wet grip" if hud.wet else "Dry grip")
+
+func _physics_process(dt:float) -> void:
+	if page!="drive":return
+	super._physics_process(dt)
+	if driver.joystick>=0:
+		var x:=Input.get_joy_axis(driver.joystick,JOY_AXIS_RIGHT_X)
+		var y:=Input.get_joy_axis(driver.joystick,JOY_AXIS_RIGHT_Y)
+		if absf(x)>.16 or absf(y)>.16:
+			chase.orbit=-x*PI
+			chase.elevation=y*1.18
+			chase.delay=.33
+
+func _process(dt:float) -> void:
+	if page=="drive":
+		super._process(dt)
+		return
+	if paused_game:return
+	angle_time+=dt
+	match page:
+		"title","settings","controls":title_frame()
+		"studio":studio.frame(view,dt,fleet.filter_kind=="bike",fleet.index>0 and fleet.filter_kind=="car")
+		"city":city_frame()
+		"locations":preview_frame()
+		"descent":
+			descent_time+=dt
+			fly_in()
+	if (page=="studio" or page=="descent") and player.freeze:
+		start_time=maxf(0.,start_time-dt)
+		rev_time=maxf(0.,rev_time-dt)
+		var boost:=smoothstep(.21,.81,rev_time)*(1.-smoothstep(1.22,1.81,rev_time))
+		var idle:=player.spec.idle_rpm
+		if start_time>.87:idle=254.+41.*sin(angle_time*41.)
+		elif start_time>0.:idle*=1.+.75*smoothstep(0.,.84,start_time)
+		player.throttle=boost
+		player.rpm=lerpf(idle,player.spec.redline*.918,boost)
+		if motor and page=="descent":motor.volume_db=-38. if start_time==0. else -1.
+
+func title_frame() -> void:
+	var base:=player.global_transform
+	var sway:=sin(angle_time*.211)
+	view.fov=38.
+	view.h_offset=-1.41
+	view.far=4900.
+	view.near=.044
+	view.global_position=base*Vector3(-3.62+.42*sway,.755+.22*sin(angle_time*.32),-4.54-.26*sway)
+	view.look_at(base*Vector3(0,.36,.15))
+	for i in range(traffic.get_child_count()):
+		var actor:=traffic.get_child(i) as MeshInstance3D
+		actor.visible=i<density*4
+		if not actor.visible:continue
+		var other_lane:=i%2==1
+		var d:=TITLE_STATION+wrapf(angle_time*(11. if other_lane else 8.2)+i*24.+(8. if other_lane else -20.),-151.,150.)
+		actor.global_transform=course.spawn(d,false,3.22 if other_lane else -.21,0.)
+
+func city_frame() -> void:
+	var d:=734.+32.*sin(angle_time*.113)
+	view.h_offset=-4.
+	view.fov=48.
+	view.global_position=course.at(d,-21.,18.)
+	view.look_at(course.at(d+86.,13.,4.))
+	view.far=4900.
+
+func preview_frame() -> void:
+	var base:=player.global_transform
+	view.h_offset=-1.78
+	view.fov=47.
+	view.global_position=base*Vector3(-4.53+sin(angle_time*.23)*.64,3.5,6.41)
+	view.look_at(base*Vector3(0,.18,-.62))
