@@ -25,6 +25,7 @@ func run() -> void:
 	match clip:
 		"stills":await stills()
 		"launch":await launch()
+		"stills-cars":await fleet_stills("car")
 		_:
 			printerr("Unknown shot list")
 			flags+=1
@@ -101,3 +102,23 @@ func launch() -> void:
 		await wait_frames(1)
 	print("LAUNCH ",game.page," station=",game.station," speed=",game.player.speed*3.6)
 	if game.page!="drive" or game.player.speed<4.:flags+=1
+
+func fleet_stills(kind:String) -> void:
+	game.open_studio()
+	await shot("00-Original")
+	for i in game.fleet.entries(kind):
+		if i==0:continue
+		game.change_model(i)
+		game.studio.turn(0.,0.)
+		game.studio.angle=2.38
+		game.studio.pitch=.155
+		var code:String=game.fleet.selected().id
+		await shot("%02d-%s-front"%[i,code])
+		game.studio.angle=-.815
+		game.studio.pitch=.211
+		await shot("%02d-%s-back"%[i,code])
+		game.studio.angle=-1.571
+		game.studio.pitch=.072
+		await shot("%02d-%s-side"%[i,code])
+	game.open_compare()
+	await shot("20-Compare")

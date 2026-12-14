@@ -2,6 +2,7 @@ extends RefCounted
 ## Authoring parameters describe fictional vehicles. Catalogue numbers are design
 ## estimates. Measured simulation results are reported separately by the tests.
 const Car=preload("res://src/vehicle/car.gd")
+const Coach=preload("res://src/v1/coach.gd")
 const Hatch=preload("res://src/vehicle/hatch_art.gd")
 var records:Array=[]
 var by_id:Dictionary={}
@@ -42,7 +43,12 @@ func create_vehicle() -> Car:
 	return chassis
 
 func body(car:Car) -> Node3D:
-	var model:=Hatch.new()
+	var model:Hatch
+	if selected().id=="kiran":model=Hatch.new()
+	else:
+		var coach:=Coach.new()
+		coach.prepare(selected())
+		model=coach
 	model.attach(car)
 	return model
 

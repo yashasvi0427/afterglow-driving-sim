@@ -126,7 +126,7 @@ func configure_player() -> void:
 		beam=SpotLight3D.new()
 		beam.name="Dipped beam"
 		player.add_child(beam)
-		beam.position=Vector3(0,.16,-1.87)
+		beam.position=Vector3(0,.16,-player.spec.dimensions.z-.045)
 		beam.rotation.x=-.115
 		beam.spot_angle=31.
 		beam.spot_range=26.

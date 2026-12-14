@@ -276,7 +276,7 @@ func showroom() -> void:
 	stamp(56,345,"0 – 100 KM/H","%.1f s"%spec.sprint)
 	stamp(178,345,"TOP SPEED","%d km/h"%spec.vmax,115)
 	stamp(313,345,"DRIVE",spec.layout,82)
-	t(56,414,spec.gearbox+"    ·    Estimated performance",15,SUB,false,0,346)
+	t(56,414,spec.gearbox+"    ·    "+("Runway test" if spec.has("validation") else "Design estimate"),15,SUB,false,0,346)
 	rule(56,435,341)
 	var active:int=app.fleet.swatch()
 	t(56,466,"BODY COLOUR",13,GOLD if focus()=="colour" else SUB)
@@ -317,7 +317,7 @@ func compare() -> void:
 	mini_logo()
 	back_btn()
 	t(54,155,"Side by side",62,PAPER,true)
-	t(1220,151,"Manufacturer estimates for fictional vehicles",16,SUB,false,2)
+	t(1220,151,"0 – 100 and top speed measured on a simulated level runway",16,SUB,false,2)
 	var fields:=["Body style","Power","Torque","Mass","Drivetrain","0 – 100 km/h","Maximum speed","Transmission","Ground clearance"]
 	for j in range(fields.size()):
 		t(56,287+j*39,fields[j],17,SUB)
@@ -334,7 +334,7 @@ func compare() -> void:
 			fill(x-13,190,w-12,3,GOLD)
 		t(x,234,entry.name,32,GOLD if selected else PAPER,true,0,w-24)
 		var vals:=[entry.shape,"%d hp"%entry.hp,"%d Nm"%entry.nm,"%d kg"%entry.kg,entry.layout,"%.1f s"%entry.sprint,"%d km/h"%entry.vmax,entry.gearbox,"%d mm"%entry.clearance]
-		for j in range(vals.size()):t(x,287+j*39,vals[j],18,PAPER,false,0,w-25)
+		for j in range(vals.size()):t(x,287+j*39,vals[j],16 if all.size()>5 else 18,PAPER,false,0,w-18)
 		target(key,x-13,189,w-12,469)
 	t(56,690,"←  →    Choose a vehicle        Enter    Inspect in garage",16,GOLD)
 
