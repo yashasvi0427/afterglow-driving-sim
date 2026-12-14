@@ -7,10 +7,13 @@ fictional frontage. Individual data classes stay separate in the archive.
 from surface import *
 from shapely import affinity
 from shapely.ops import nearest_points
+from urban import supplement
 
 CUSTOM={28845634:"Gateway of India",28846517:"Taj Mahal Palace",107441516:"CSMT",
         1466720480:"Rajabai Clock Tower",54224946:"Flora Fountain",402022935:"Wankhede Stadium",
         54224655:"Regal Cinema",206808213:"High Court"}
+METRO_ART={48741850:"Haji Ali courtyard",384553865:"Haji Ali prayer hall",970357483:"Haji Ali island",
+           38992576:"Nehru Planetarium",40568400:"Doordarshan TV Tower",42441497:"Nehru Centre",39490158:"Bandra Fort"}
 # Named game art taking the place of the massing on one real lot. A venue
 # boundary surrounding several buildings must not become a solid collision.
 DO_NOT_BUILD={48919838,647133461,647133466,207318948,434893333}
@@ -121,7 +124,8 @@ def street_face(p,streets,widths,ids):
 def demographic(g):
     # Retain plaza and campus footprints for matching landmark art.
     result={}
-    for w,name in CUSTOM.items():
+    art=CUSTOM|METRO_ART if g.region=="mumbai" else CUSTOM
+    for w,name in art.items():
         t,c=g.raw['features'][str(w)]
         p=area(g.xz(c))
         ring=geo.get_coordinates(p.minimum_rotated_rectangle)[:4]
@@ -141,8 +145,10 @@ def major_kind(point,seed,h,old):
 def height_at(t,seed,rng,area_m2):
     h=number(t.get('height'),0.)
     levels=number(t.get('building:levels'),0.)
-    if h>2.2:return min(310.,h),2
-    if levels>=1:return min(315.,3.24*levels+.9),1
+    # Keep raw attributes in the source. Reject extreme poles, centimetre
+    # values and impossible combinations of level count and total height.
+    if 2.2<h<=315. and (not levels or 1.88<h/levels<8.1):return h,2
+    if 1<=levels<=95:return 3.24*levels+.9,1
     if area_m2<86.:floors=rng.randint(1,4)
     elif area_m2<230.:floors=rng.randint(2,6)
     elif 'historic' in t or t.get('building') in ('church','temple','mosque','college'):floors=rng.randint(2,5)
@@ -156,6 +162,7 @@ class District:
         self.s=surface
         self.g=g=surface.g
         self.art={int(k) for k in g.marine["marks"]}|set(CUSTOM)
+        if g.region=="mumbai":self.art.update(METRO_ART)
         self.cache={}
         self.known=[]
         self.sources=[]
@@ -208,7 +215,7 @@ class District:
                 continue
             if wid in DO_NOT_BUILD:continue
             if 'building' not in t or t['building'] in DISALLOWED:continue
-            if p.area<20. or p.area>50000:continue
+            if p.area<20. or p.area>49000:continue
             self.known.append((wid,t,p))
         self.official.append(Polygon([(1200,539),(1402,525),(1483,656),(1258,735),(1198,691)]))
         self.official.append(Point(1102.9,-537.).buffer(21.))
@@ -289,7 +296,7 @@ class District:
     def custom(self,tile,key,clear):
         for w,p in self.hand:
             if cell(p.centroid.coords[0])!=key:continue
-            if w in (402022935,54224946):continue
+            if w in (402022935,54224946,39490158):continue
             osm=chop(p,clear,True)
             if osm.is_empty:continue
             # The Gateway is in a pedestrian court. Its arch has a custom
@@ -439,11 +446,20 @@ class District:
         # Reduced city outlines outside the high-detail ring. Keep a subset
         # of the highest roofs per cell. This is an independent visual LOD.
         sky=[]
+        index=bytearray()
         for k,rows in sorted(self.skyline.items()):
-            for row in sorted(rows,reverse=True)[:9]:
-                sky.append(row)
-        (path/'skyline.json').write_text(json.dumps(sky,separators=(',',':'))+'\n')
-        print('SKYLINE',len(sky),flush=True)
+            retained=sorted(rows,reverse=True)[:9]
+            index.extend(struct.pack('<hhII',*k,len(sky),len(retained)))
+            sky.extend(retained)
+        # Shallow distant building proxies. Parse the directory once,
+        # unpack floats on demand for the visible 768 metre clusters.
+        records=np.asarray(sky,dtype='<f4').tobytes()
+        payload=bytes(index)+records
+        packed=b'SK06'+struct.pack('<III',len(index)//12,len(sky),len(payload))+zlib.compress(payload,7)
+        (path/'skyline.bin').write_bytes(packed)
+        (path/'skyline.json').write_text(json.dumps(dict(format="SK06",cells=len(index)//12,proxies=len(sky),
+            bytes=len(packed),sha256=hashlib.sha256(packed).hexdigest()),indent=2)+'\n')
+        print('SKYLINE',len(sky),len(packed),flush=True)
         # Source trace is a developer artefact, excluded from the PCK.
         audit={"observations":dict(self.report),"fields":["OSM way","tile x","tile z","height m","0 estimated 1 levels 2 height tag","adapted m2"],
             "sources":self.sources,"fuel":[[s,*xy2(pt.coords[0])] for s,pt,*_ in self.fuels]}
@@ -456,6 +472,7 @@ if __name__=='__main__':
     scope=box(*map(float,sys.argv[3:7])) if len(sys.argv)>3 else None
     g,p,meta=prepare(out,sys.argv[2])
     districts(g,out)
+    supplement(g)
     s=Surface(g,p)
     s.export(out,scope)
     District(s).export(out,scope)

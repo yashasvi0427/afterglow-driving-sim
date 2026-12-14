@@ -389,8 +389,8 @@ def polygon_features(g):
         if len(pts)<4 or pts[0]!=pts[-1]:continue
         if t.get('natural')=='water':kind="water"
         elif t.get('natural')=='beach':kind="beach"
-        elif t.get('leisure') in ('garden','pitch','park','playground','recreation_ground','golf_course') or t.get('landuse') in ('grass','forest','meadow','garden','recreation_ground'):kind="park"
-        elif t.get('landuse') in ('railway','military','harbour','industrial','cemetery','construction'):kind='excluded'
+        elif t.get('natural') in ('wood','scrub','grassland','wetland') or t.get('leisure') in ('garden','pitch','park','playground','recreation_ground','golf_course','nature_reserve') or t.get('landuse') in ('grass','forest','meadow','garden','recreation_ground'):kind="park"
+        elif 'aeroway' in t or t.get('landuse') in ('railway','military','harbour','industrial','cemetery','construction'):kind='excluded'
         else:continue
         p=area(g.xz(pts))
         if p.area>28:items[kind].append(p)

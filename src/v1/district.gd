@@ -30,6 +30,13 @@ var pieces:Dictionary={}
 var sky_nodes:Dictionary={}
 var sky_rows:Dictionary={}
 var sky_res:=BoxMesh.new()
+var sky_pool:=PackedFloat32Array()
+var sky_members:Dictionary={}
+var sky_coverage:Dictionary={}
+var sky_instances:=0
+var sky_read_us:=0
+var sky_build_us:=0
+const SKY_TONES:=[Color("#aca399"),Color("#baa28f"),Color("#c4aa96"),Color("#7e858c")]
 var graphics:=false
 var quality:=1
 var extra_lod:=1
@@ -58,11 +65,7 @@ func setup(net:Network,render:bool) -> bool:
 		plaster.shader=Facade
 		plaster.set_shader_parameter("grain",Grain.get_texture())
 		build_kit()
-		var sky:Array=JSON.parse_string(FileAccess.get_file_as_string("res://data/mumbai/skyline.json"))
-		for item:Array in sky:
-			var key:=Network.cell(Vector2(item[1],item[2]))
-			if not sky_rows.has(key):sky_rows[key]=[]
-			sky_rows[key].append(item)
+		if not read_skyline():return false
 		var simple:=Kit.solid(.94,.0,false,true)
 		sky_res.material=simple
 	ready_for_drive=true
@@ -282,6 +285,17 @@ func install(parent:Node3D,key:Vector2i,builder) -> void:
 	if not archive.sections.has(key):return
 	var data:=archive.read(key)
 	if data.is_empty():return
+	# Do not put a tree, lamp or invisible collider through a hand-built
+	# square. Apply the same exclusion on the headless physics path.
+	for tag in ["tree","lamp","sign"]:
+		if not data.detail.has(tag):continue
+		var filtered:=[]
+		for entry:Array in data.detail[tag]:
+			var loc:=Vector2(entry[0],entry[1])
+			if loc.distance_squared_to(Vector2(1102.88,-537.))<12.96*12.96:continue
+			if loc.distance_squared_to(Vector2(1209.2,337.1))<22.4*22.4:continue
+			filtered.append(entry)
+		data.detail[tag]=filtered
 	var walls:=barrier_faces(data.geometry,data.detail)
 	if not walls.is_empty():builder.collision(parent,walls,4,1.,"Building")
 	if not graphics:return
@@ -292,7 +306,7 @@ func install(parent:Node3D,key:Vector2i,builder) -> void:
 func remove(key:Vector2i) -> void:
 	zones.erase(key)
 	foreground.erase(key)
-	if sky_nodes.has(key):sky_nodes[key].visible=true
+
 
 func add_objects(parent:Node3D,key:Vector2i,d:Dictionary) -> void:
 	if foreground.has(key):return
@@ -305,7 +319,6 @@ func add_objects(parent:Node3D,key:Vector2i,d:Dictionary) -> void:
 		var yaw:=fposmod(float(row[0]+row[1]),TAU)
 		var t:=Transform3D(Basis(Y,yaw).scaled(Vector3.ONE*float(row[3])),Vector3(row[0],-.03,row[1]))
 		var id:=int(row[2])
-		if quality==0 and id%3==1:continue
 		fill_group(batches,"palm" if id==0 else ("tree%d"%(id%2)),t)
 	for row:Array in d.get("lamp",[]):
 		fill_group(batches,"lamp",pose(row[0],row[1],row[2],row[3],.07))
@@ -401,44 +414,100 @@ func foreground_step(region:Dictionary,target:Vector3,eager:bool) -> void:
 		add_objects(region[k],k,zones[k])
 		if not eager and Time.get_ticks_usec()>deadline:return
 
-func skyline_chunk(key:Vector2i) -> void:
-	if not sky_rows.has(key) or sky_nodes.has(key):return
-	var entries:Array=sky_rows[key]
+func read_skyline() -> bool:
+	var start:=Time.get_ticks_usec()
+	var file:="res://data/mumbai/skyline.bin"
+	if FileAccess.file_exists(file):
+		var f:=FileAccess.open(file,FileAccess.READ)
+		if not f or f.get_buffer(4).get_string_from_ascii()!="SK06":return false
+		var count:=f.get_32()
+		var proxies:=f.get_32()
+		var size:=f.get_32()
+		if size!=count*12+proxies*28 or size>24000000:return false
+		var raw:=f.get_buffer(f.get_length()-16).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+		if raw.size()!=size:return false
+		for i in range(0,12*count,12):
+			var key:=Vector2i(raw.decode_s16(i),raw.decode_s16(i+2))
+			var first:=raw.decode_u32(i+4)
+			var many:=raw.decode_u32(i+8)
+			if first+many>proxies:return false
+			sky_rows[key]=Vector2i(7*first,7*(first+many))
+		sky_pool=raw.slice(count*12).to_float32_array()
+	else:
+		# Compatibility with the smaller South archive.
+		var sky=JSON.parse_string(FileAccess.get_file_as_string("res://data/mumbai/skyline.json"))
+		if not sky is Array:return false
+		for item:Array in sky:
+			var key:=Network.cell(Vector2(item[1],item[2]))
+			var first:int=sky_rows[key].x if sky_rows.has(key) else sky_pool.size()
+			sky_pool.append_array(PackedFloat32Array(item))
+			sky_rows[key]=Vector2i(first,sky_pool.size())
+	for cell:Vector2i in sky_rows:
+		var group:=Vector2i(cell.x>>2,cell.y>>2)
+		if not sky_members.has(group):sky_members[group]=[]
+		sky_members[group].append(cell)
+	sky_read_us=Time.get_ticks_usec()-start
+	return not sky_pool.is_empty()
+
+func skyline_chunk(group:Vector2i,visible_cells:Array) -> void:
+	var size:=0
+	for section:Vector2i in visible_cells:
+		size+=section.y-section.x
+	var clump:MultiMeshInstance3D=sky_nodes.get(group)
+	if clump:sky_instances-=clump.multimesh.instance_count
+	if not size:
+		if clump:
+			clump.queue_free()
+			sky_nodes.erase(group)
+		return
+	if not clump:
+		clump=MultiMeshInstance3D.new()
+		clump.name="Horizon"
+		clump.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(clump)
+		sky_nodes[group]=clump
 	var mesh:=MultiMesh.new()
 	mesh.transform_format=MultiMesh.TRANSFORM_3D
 	mesh.use_colors=true
 	mesh.mesh=sky_res
-	mesh.instance_count=entries.size()
-	for i in range(entries.size()):
-		var mark:Array=entries[i]
-		var h:=float(mark[0])
-		var t:=Transform3D(Basis(Y,-float(mark[5])),Vector3(mark[1],h*.49,mark[2]))
-		mesh.set_instance_transform(i,t.scaled_local(Vector3(mark[3]*.86,h,mark[4]*.86)))
-		mesh.set_instance_color(i,[Color("#aca399"),Color("#baa28f"),Color("#c4aa96"),Color("#7e858c")][int(mark[6])])
-	var clump:=MultiMeshInstance3D.new()
-	clump.name="Horizon"
+	mesh.instance_count=size/7
+	var i:=0
+	for section:Vector2i in visible_cells:
+		for j in range(section.x,section.y,7):
+			var h:=sky_pool[j]
+			var t:=Transform3D(Basis(Y,-sky_pool[j+5]),Vector3(sky_pool[j+1],h*.49,sky_pool[j+2]))
+			mesh.set_instance_transform(i,t.scaled_local(Vector3(sky_pool[j+3]*.86,h,sky_pool[j+4]*.86)))
+			mesh.set_instance_color(i,SKY_TONES[int(sky_pool[j+6])])
+			i+=1
+	sky_instances+=i
 	clump.multimesh=mesh
-	clump.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	clump.visibility_range_end=[1050.,2130.,3420.][extra_lod]
-	add_child(clump)
-	sky_nodes[key]=clump
-	lod_reads+=1
+	clump.visibility_range_end=[1210.,2360.,3610.][extra_lod]
 
 func skyline(centre:Vector2i,region:Dictionary) -> void:
 	if not graphics:return
-	if centre!=sky_key:
-		var r:int=[6,10,13][extra_lod]
-		var keep:={}
-		for i in range(-r,r+1):
-			for j in range(-r,r+1):
-				if i*i+j*j>r*r:continue
-				var key:=centre+Vector2i(i,j)
-				if not sky_rows.has(key):continue
-				keep[key]=true
-				if not region.has(key):skyline_chunk(key)
-		for key:Vector2i in sky_nodes.keys():
-			if not keep.has(key):
-				sky_nodes[key].queue_free()
-				sky_nodes.erase(key)
-		sky_key=centre
-	for k:Vector2i in sky_nodes:sky_nodes[k].visible=not region.has(k)
+	var start:=Time.get_ticks_usec()
+	var r:int=[6,10,14][extra_lod]
+	var keep:={}
+	var corner:=Vector2i((centre.x-r)>>2,(centre.y-r)>>2)
+	var far:=Vector2i((centre.x+r)>>2,(centre.y+r)>>2)
+	for ix in range(corner.x,far.x+1):
+		for iy in range(corner.y,far.y+1):
+			var group:=Vector2i(ix,iy)
+			if not sky_members.has(group):continue
+			var mask:=0
+			var visible_cells:=[]
+			var bit:=1
+			for cell:Vector2i in sky_members[group]:
+				if cell.distance_squared_to(centre)<=r*r and not region.has(cell):
+					mask|=bit
+					visible_cells.append(sky_rows[cell])
+				bit<<=1
+			if not mask:continue
+			if mask!=sky_coverage.get(group,0) or sky_key.x== -777:
+				skyline_chunk(group,visible_cells)
+			keep[group]=mask
+	for group:Vector2i in sky_nodes.keys():
+		if not keep.has(group):skyline_chunk(group,[])
+	sky_coverage=keep
+	sky_key=centre
+	sky_build_us+=Time.get_ticks_usec()-start

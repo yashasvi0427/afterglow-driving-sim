@@ -54,7 +54,7 @@ var focus_zone:=NA
 var urgency:=false
 
 func setup(session,graphics_on:bool) -> bool:
-	name="South Mumbai"
+	name="Mumbai streets"
 	game=session
 	graphics=graphics_on
 	if not streets.read_index(session.course):
@@ -295,7 +295,7 @@ func tick(dt:float) -> void:
 func measurements() -> Dictionary:
 	return {"active_signals":lights.lit,"signals_switched":lights.switches,"reads":atlas.reads,"loaded":loaded,"dropped":dropped,"live":cells.size(),"peak":peak,
 		"longest_cell_us":longest_us,"cpu_build_us":generated_us,"decode_us":atlas.micros,
-		"buildings_read":city_blocks.archive.reads,"block_bytes":city_blocks.archive.bytes,"detail_cells":city_blocks.foreground.size(),"active_horizon":city_blocks.sky_nodes.size(),"decoded_bytes":atlas.bytes,"largest_cell":atlas.largest,"faults":faults,"lookups":streets.lookups,
+		"buildings_read":city_blocks.archive.reads,"block_bytes":city_blocks.archive.bytes,"detail_cells":city_blocks.foreground.size(),"active_horizon":city_blocks.sky_nodes.size(),"horizon_instances":city_blocks.sky_instances,"horizon_read_us":city_blocks.sky_read_us,"horizon_build_us":city_blocks.sky_build_us,"decoded_bytes":atlas.bytes,"largest_cell":atlas.largest,"faults":faults,"lookups":streets.lookups,
 		"candidate_edges":streets.tested,"max_visible_cell_triangles":max_triangles}
 
 func protect_plazas() -> void:
