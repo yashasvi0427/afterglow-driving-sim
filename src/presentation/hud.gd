@@ -37,6 +37,8 @@ var hud_mask := false
 var pickup := false
 var goal := Vector3.ZERO
 var filming := false
+var fuel_ratio:=-1.
+var redline_hz:=0.
 var timing := ""
 
 func _ready() -> void:
@@ -80,8 +82,10 @@ func meter() -> void:
 	draw_circle(c,93,Color(.021,.037,.066,.78),true,-1,true)
 	draw_arc(c,95,0,TAU,96,Color(.95,.93,.87,.35),1.4,true)
 	draw_arc(c,.82*100,.797*PI,2.204*PI,120,Color(.96,.97,1,.19),5,true)
-	draw_arc(c,82,1.984*PI,2.204*PI,36,SALMON,5,true)
-	var amount := clampf(car.rpm/7500.0,.006,1.0)
+	var rpm_cap:=ceilf(redline_hz/1000.)*1000.+500. if redline_hz>0 else 7500.
+	var marker:=.797+1.407*(redline_hz/rpm_cap) if redline_hz>0. else 1.984
+	draw_arc(c,82,marker*PI,2.204*PI,36,SALMON,5,true)
+	var amount := clampf(car.rpm/rpm_cap,.006,1.0)
 	draw_arc(c,82,.797*PI,PI*(.797+1.407*amount),72,SUN,5,true)
 	for i in range(31):
 		var t := i/30.0
@@ -103,6 +107,11 @@ func meter() -> void:
 		if value>.015:
 			draw_line(Vector2(x,c.y+54),Vector2(x+value*36,c.y+54),MINT if i==0 else SALMON,3)
 	text(c+Vector2(0,77),"%05.1f km"%(odometer*.001),13,SUB,0,1,false)
+	if fuel_ratio>=0.:
+		box(Rect2(c.x-62,c.y+102,124,23),PANEL,8.)
+		text(c+Vector2(-50,118),"FUEL",11,SUB,0,0,false)
+		draw_line(c+Vector2(-18,113),c+Vector2(46,113),Color(1,1,1,.21),4.)
+		draw_line(c+Vector2(-18,113),c+Vector2(-18+64*fuel_ratio,113),MINT if fuel_ratio>.161 else SALMON,4.)
 	if car.handbrake>0.1:
 		text(c+Vector2(0,-112),"PARKING BRAKE",15,SALMON,0,1)
 	elif car.abs_active:
