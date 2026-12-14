@@ -5,7 +5,7 @@ const Network=preload("res://src/v1/network.gd")
 const Archive=preload("res://src/v1/tile_archive.gd")
 const Grain=preload("res://src/presentation/grain.gd")
 const Asphalt=preload("res://src/v1/streets.gdshader")
-const Road=preload("res://src/world/road.gd")
+const District=preload("res://src/v1/district.gd")
 const CELL:=Network.CELL
 const GRIP:={1:.73,2:.57,3:.49,4:1.,5:.975,6:.84,7:.674,8:.814,9:.814,10:1.,16:.785,19:.785,21:1.}
 const BLOCK:=[11,14,17,18,20]
@@ -41,7 +41,8 @@ var game
 var near_coast:=true
 var area_name:=""
 var landmarks
-var city_blocks
+var city_blocks:=District.new()
+var detail_wait:=0.
 var traffic_flow
 var measure_only:=false
 var active_criteria:=false
@@ -57,6 +58,10 @@ func setup(session,graphics_on:bool) -> bool:
 		return false
 	if not atlas.setup("roads",streets.meta.region):
 		push_error("Cannot open streets")
+		return false
+	add_child(city_blocks)
+	if not city_blocks.setup(streets,graphics):
+		push_error("Cannot read city blocks")
 		return false
 	var route=game.course
 	material.shader=Asphalt
@@ -74,6 +79,7 @@ func configure(tier:int,far_level:int,wet:bool) -> void:
 	quality=tier
 	distance_level=far_level
 	material.set_shader_parameter("rain",float(wet))
+	if city_blocks.ready_for_drive:city_blocks.configure(tier,far_level,game.day)
 	if change:recent=NA
 
 func draw_surface(parent:Node3D,shapes:Dictionary) -> void:
@@ -140,6 +146,7 @@ func load_tile(key:Vector2i) -> bool:
 	part.name="Streets_%d_%d"%[key.x,key.y]
 	part.set_meta(&"cell",key)
 	contact(part,data.geometry)
+	city_blocks.install(part,key,self)
 	if graphics:draw_surface(part,data.geometry)
 	add_child(part)
 	if not data.detail.is_empty():part.set_meta(&"street",data.detail)
@@ -155,6 +162,7 @@ func release(key:Vector2i) -> void:
 	if not cells.has(key):return
 	var old:Node3D=cells[key]
 	cells.erase(key)
+	city_blocks.remove(key)
 	remove_child(old)
 	old.queue_free()
 	dropped+=1
@@ -193,6 +201,9 @@ func refresh(key:Vector2i,eager:bool) -> void:
 		if (delta.x<=1 and delta.y<=1) or eager:load_tile(k)
 		else:queue.append(k)
 	recent=key
+	if graphics:
+		city_blocks.skyline(recent,cells)
+		city_blocks.foreground_step(cells,target,eager)
 
 func focus(p:Vector3,eager:=false) -> void:
 	target=p
@@ -212,11 +223,19 @@ func probe(p:Vector3) -> void:
 	focus_zone=key
 
 func stream() -> void:
-	if queue.is_empty():return
+	if not graphics:return
+	if queue.is_empty():
+		if detail_wait>0.:detail_wait-=1.
+		else:
+			city_blocks.foreground_step(cells,target,false)
+			detail_wait=3.
+		return
 	var deadline:=Time.get_ticks_usec()+(1800 if quality>0 else 1000)
 	while not queue.is_empty():
 		load_tile(queue.pop_front())
 		if Time.get_ticks_usec()>=deadline:break
+	city_blocks.skyline(recent,cells)
+	city_blocks.foreground_step(cells,target,false)
 
 func teleport(p:Vector3) -> void:
 	focus(p,true)
@@ -255,5 +274,5 @@ func tick(dt:float) -> void:
 func measurements() -> Dictionary:
 	return {"reads":atlas.reads,"loaded":loaded,"dropped":dropped,"live":cells.size(),"peak":peak,
 		"longest_cell_us":longest_us,"cpu_build_us":generated_us,"decode_us":atlas.micros,
-		"decoded_bytes":atlas.bytes,"largest_cell":atlas.largest,"faults":faults,"lookups":streets.lookups,
+		"buildings_read":city_blocks.archive.reads,"block_bytes":city_blocks.archive.bytes,"detail_cells":city_blocks.foreground.size(),"active_horizon":city_blocks.sky_nodes.size(),"decoded_bytes":atlas.bytes,"largest_cell":atlas.largest,"faults":faults,"lookups":streets.lookups,
 		"candidate_edges":streets.tested,"max_visible_cell_triangles":max_triangles}

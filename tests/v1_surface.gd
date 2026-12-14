@@ -6,6 +6,7 @@ const Road=preload("res://src/world/road.gd")
 const Course=preload("res://src/world/course.gd")
 const Network=preload("res://src/v1/network.gd")
 var course:=Course.new("marine")
+var day:=false
 var world:=Borough.new()
 var road:=Road.new()
 var net:=world.streets

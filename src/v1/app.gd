@@ -551,6 +551,7 @@ func apply_quality() -> void:
 
 func twilight() -> void:
 	if not graphics:return
+	urban.city_blocks.configure(quality,range_level,day)
 	var sun_pos:=Vector3(-.812,.883,-.34).normalized() if day else lamps.towards_sun
 	lamps.sky_material.set_shader_parameter("gold",0. if day else 1.)
 	lamps.sky_material.set_shader_parameter("sun_position",sun_pos)
