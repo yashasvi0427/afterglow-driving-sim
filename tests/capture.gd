@@ -82,7 +82,7 @@ func next_take() -> void:
 		ready=false
 		file.close()
 		print("CAPTURE_DONE ",profile," ",recorded," frames   flags=",fail)
-		quit(int(fail>0))
+		call_deferred("finish_capture")
 		return
 	var take:Array=plan[part_index]
 	current=take[0]
@@ -113,6 +113,14 @@ func next_take() -> void:
 	camera(0.)
 	game.chase.tick(0.,true)
 	print("TAKE ",current," frame=",recorded," at=",game.station," km/h=",game.player.speed*3.6)
+
+func finish_capture() -> void:
+	# Let the offline audio driver consume its last mix and release the stream.
+	# record.sh trims these unlogged tail frames from the delivered clip.
+	if game.motor:
+		game.motor.silence()
+		for i in range(8): await process_frame
+	quit(int(fail>0))
 
 func camera(t:float) -> void:
 	var c:=game.chase

@@ -125,6 +125,10 @@ func _process(_dt:float) -> void:
 	playing_stream.push_buffer(samples)
 
 func _exit_tree() -> void:
+	silence()
+
+func silence() -> void:
+	set_process(false)
 	stop()
 	playing_stream=null
 	stream=null
