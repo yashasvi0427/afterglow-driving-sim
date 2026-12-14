@@ -220,7 +220,7 @@ func shell() -> void:
 			for j in range(3,10):
 				var z:float = seam + .032*sin(PI*(j-3)/6.0)
 				var panel := contour(z,side)
-				var next := panel[j]+X*side*.003
+				var next:Vector3 = panel[j]+X*side*.003
 				if j>3: trim.cylinder(last,next,.004,BLACK,6,-1,false)
 				last = next
 		for z in [.118,.958]:

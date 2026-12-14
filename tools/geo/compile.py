@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
-from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from pyproj import Transformer
 import rasterio
@@ -75,6 +74,20 @@ def resample(xy,interval,sigma):
         pad=math.ceil(4*sigma/interval)+2
         tmp=np.pad(pos,((pad,pad),(0,0)),mode='reflect',reflect_type='odd')
         pos=gaussian_filter1d(tmp,sigma/(u[1]-u[0]),axis=0)[pad:-pad]
+    if interval < 2.5:
+        # Diffuse only curvature in excess of the tyre/rail envelope. No
+        # coordinate correction on straights. Preserve both route endpoints.
+        for _ in range(320):
+            seg=np.diff(pos,axis=0)
+            lengths=np.linalg.norm(seg,axis=1)
+            direction=seg/lengths[:,None]
+            change=np.diff(direction,axis=0)
+            bend=np.linalg.norm(change,axis=1)
+            separation=(lengths[:-1]+lengths[1:])*.5
+            ratio=np.maximum(0,1.-separation/np.maximum(1e-10,bend)/6.55)
+            if ratio.max()<.0005: break
+            pos[1:-1]+=change*(.36*separation*ratio)[:,None]
+        print('Peak curvature',float((bend/separation).max()))
     rel=pos[1:]-pos[:-1]
     def error(v):
         w=v-pos[:-1]
