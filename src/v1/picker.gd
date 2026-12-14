@@ -176,6 +176,7 @@ func open(retain_drive:bool) -> void:
 		current=guard.nearest(centre,game.on_return,game.player,-game.player.global_basis.z,game.player.global_position.y-game.player.spec.cg_height)
 		start_name=game.course.place_name(game.station) if current.is_empty() else current.area
 		pick_at=centre
+		if not game.guide.plan.is_empty():fit_trip()
 	else:
 		favourite(game.launch_index,false)
 		centre=Vector2(-73.,-1552.)
@@ -183,6 +184,16 @@ func open(retain_drive:bool) -> void:
 	game.enter("locations",keys(),"begin")
 	reframe()
 	invalidate()
+
+func fit_trip() -> void:
+	# Include the driver and remaining bends when reopening the map.
+	# R remains the quick way back to an exact street-level view.
+	var line:PackedVector2Array=game.guide.plan.chart
+	var index:=int(game.guide.plan.offsets[game.guide.cursor])
+	var area:=Rect2(centre,Vector2.ZERO)
+	for j in range(index,line.size()):area=area.expand(line[j])
+	zoom=clampf(minf(610./maxf(1.,area.size.x),435./maxf(1.,area.size.y)),Z_MIN,.693)
+	centre=area.get_center()
 
 func leave() -> void:
 	base.visible=false

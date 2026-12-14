@@ -124,6 +124,6 @@ func scan() -> void:
 	var out:=FileAccess.open(folder.path_join("clearance.json"),FileAccess.WRITE)
 	out.store_string(JSON.stringify(r,"\t"))
 	out.close()
-	var ok:=count>4000 and world.faults==0
+	var ok:=count>4000 and world.faults==0 and outside==0 and core==0 and narrow==0
 	print("LANE_SCAN_DONE " if ok else "LANE_SCAN_ERROR ",count)
 	quit(int(not ok))

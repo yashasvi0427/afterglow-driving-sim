@@ -88,6 +88,12 @@ func start_trip(a:String,b:String,id:int,pad:bool) -> void:
 	if edge>=0:expect(game.guide.plan.to_edge==edge,"destination of route")
 	keyboard(KEY_G)
 	expect(not game.picker.changed and game.guide.active(),"route retained")
+	var inside:=true
+	for p:Vector2 in game.guide.plan.chart:
+		if not game.picker.SHEET.has_point(game.picker.point(p)):inside=false
+	expect(inside,"route fits on the overview")
+	game.action("recentre")
+	expect(game.picker.centre.distance_to(game.picker.current.point)<.01,"return to position")
 	game.action("guide")
 	expect(not game.guide.active() and game.hud.gps_name=="","cancel route")
 	keyboard(KEY_G)

@@ -1,4 +1,4 @@
-AFTERGLOW   /   MUMBAI                                            V1.5
+AFTERGLOW   /   MUMBAI                                            V1.6
 A playable development build. Unzip the archive before opening Afterglow.
 The universal Mac build is ad hoc signed and has no Apple notarization.
 This game uses no network connection or paid resources.
@@ -20,6 +20,12 @@ On a controller use the left stick to pan, bumpers to zoom, X to pin,
 Y to flip, D-pad to browse, A to activate and B to return. Use G or
 click the minimap during play. Resume keeps your current drive intact.
 
+To navigate, press G and pick a place, search a street or drop a pin.
+Choose Guide me or press N to resume driving with turn cues. The map
+shows the remaining route in mint when you reopen it. R recentres.
+Miss a turn and the guide will look for another way. Open G and choose
+End route to cancel. Start Here moves the vehicle to the selected pin.
+
 WASD or arrow keys drive. Brake to a stop and hold S to reverse.
 Space operates the handbrake. C cycles views, Q looks back. Drag and
 scroll to explore the chase view. R resets, T turns around, Esc pauses.
@@ -39,8 +45,11 @@ R or Y returns a fallen bike to the road. Settings includes Bike assists.
 Disable this for less roll damping and no electronic traction or brake
 control. Basic standstill support stays active.
 
-V1.5 opens South Mumbai. Gold roads are playable for your vehicle.
-There are 19 starting places and a street search. Try heading inland
+V1.6 includes South Mumbai, the central districts and the western
+and eastern suburbs. There are 34 car starts and 33 motorcycle starts.
+The Sea Link is a car route. Gold roads are playable for your vehicle.
+Try the Kaze 900R from Worli or the Ghat 450 around Powai. For a city
+loop in the Meher ’68 or Tara ’74, start on Marine Drive. Head inland
 at Dinshaw Wachha Road, then follow Jamshedji Tata Road to Veer Nariman
 Road to get back to Marine Drive. The main coast and side streets
 stream as you drive. A warning identifies wrong-way driving or an

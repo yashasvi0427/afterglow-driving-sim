@@ -722,12 +722,6 @@ func guide_stills() -> void:
 		return
 	await shot("17-Free-drive-guide")
 	game.open_locations()
-	var line:PackedVector2Array=game.guide.plan.chart
-	var area:=Rect2(line[0],Vector2.ZERO)
-	for p in line:area=area.expand(p)
-	game.picker.zoom=clampf(minf(619./maxf(1.,area.size.x),438./maxf(1.,area.size.y)),.023,.988)
-	game.picker.centre=area.get_center()
-	game.picker.invalidate()
 	await shot("18-Route-overview")
 	game.close_map()
 	game.guide.clear()
