@@ -437,6 +437,14 @@ func sport_shell() -> void:
 		panels.tri(m,p,q,Color.WHITE,normal)
 		panels.tri(p,q,lip,Color.WHITE,normal)
 		panels.patch(lip,q,Vector3(.146*s,.203,-.192),Vector3(.144*s,.214,.034),Color.WHITE,normal)
+		# Return flanges and lining tie the fairing back to the tubular frame.
+		for edge in [[a,b],[b,c],[c,d],[m,q],[q,lip],[lip,p],[p,d],[n,m]]:
+			var u:Vector3=edge[0]
+			var v:Vector3=edge[1]
+			var sink:=normal*.067
+			trim.patch(u,v,v-sink,u-sink,CHARCOAL)
+			trim.cylinder(u,v,.0045,CHARCOAL,7)
+		trim.tri(m-normal*.043,d-normal*.049,q-normal*.049,CHARCOAL,normal)
 		var vent:=normal*.012
 		trim.tri(n+vent,d+vent*1.97,p+vent*2.,DEEP,normal)
 		trim.tri(m+vent*1.7,p+vent*1.785,n+vent,CHARCOAL,normal)
@@ -553,7 +561,7 @@ func exhaust() -> void:
 		var x:float=.059*(i-.5*(cyl-1))
 		var p:=Vector3(x,base+.344,-.141)
 		chains(pipes,[p,p+Vector3(.0,-.05,-.092),Vector3(x,base+.188,-.26),Vector3(x+.03,base+.072,-.172),Vector3(.123+x*.246,base+.055,-.028),Vector3(.158,base+.068,.167)],.023 if cyl<=2 else .017,Color("#ab9679") if sport else CHROME)
-	var end:=Vector3(.203,.382 if classic else (.474 if sport else .405),axle_r+(.238 if classic else .083))
+	var end:=Vector3(.211,.382 if classic else (.474 if sport else .405),axle_r+(.238 if classic else .083))
 	var begin:=Vector3(.177,base+.111,.241)
 	if super_bike:
 		end.y=.438
@@ -638,7 +646,7 @@ func controls() -> void:
 		var glass_at:=Vector3((half+.069)*s,.182 if sport else .216,-.111 if not sport else -.213)
 		var shape:=Vector3(.102,.058,.025) if sport else (Vector3(.067,.067,.023) if classic else Vector3(.094,.061,.026))
 		var yaw:=Basis(Y,-s*.425)*Basis(X,-.246)
-		chains(bar,[b-Z*.013,b+Vector3(.117*s,.137,-.082 if sport else -.069),glass_at],.009,DARK if sport else CHROME)
+		chains(bar,[b-Z*.013,b+Vector3(.109*s,.115,-.248 if sport else -.161),glass_at-yaw.z*.021],.009,DARK if sport else CHROME)
 		Form.ellipsoid(handle,glass_at,shape,CHARCOAL,yaw)
 		Form.ellipsoid(mirror,glass_at+yaw.z*.014,shape*Vector3(.927,.908,.792),Color("#9ba8ad"),yaw)
 		var pad:=MeshInstance3D.new()

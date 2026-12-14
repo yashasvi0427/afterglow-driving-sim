@@ -146,9 +146,18 @@ func limbs(s:float) -> void:
 	leg.knee=k.bake(self,"Knee slider",Kit.solid(.71))
 	k=Kit.new()
 	F.ellipsoid(k,Vector3.ZERO,Vector3(.061,.049,.053),BLACK)
-	k.box(Vector3(0,.036,0),Vector3(.092,.024,.046),stripe)
-	k.box(Vector3(0,.047,.005),Vector3(.073,.008,.033),SEAM)
-	k.box(Vector3(.0,.038,.029),Vector3(.038,.009,.022),BLACK)
+	F.ellipsoid(k,Vector3(0,.032,.003),Vector3(.052,.019,.036),SEAM)
+	F.ellipsoid(k,Vector3(0,.045,.002),Vector3(.044,.009,.029),RUBBER)
+	for a:float in [-1.,1.]:
+		var side:=.038*a
+		k.beam(Vector3(side,.044,.022),Vector3(.015*a,.052,.033),.006,.004,stripe)
+		k.beam(Vector3(side,.044,.022),Vector3(.041*a,.041,-.018),.006,.004,stripe)
+	for j in range(3):
+		var p:=Vector3(0,.054,.011-.01*j)
+		k.cylinder(p-X*.023,p+X*.023,.0024,SEAM,6)
+	for j in range(4):
+		var p:=Vector3((j-1.5)*.023,.038,-.028)
+		F.ellipsoid(k,p,Vector3(.011,.007,.015),BLACK,Basis.IDENTITY,10,6)
 	F.ellipsoid(k,Vector3(-s*.046,-.019,.024),Vector3(.024,.023,.044),RUBBER)
 	for j in range(4):
 		var knuckle:=Vector3((j-1.5)*.024,.029,-.034)

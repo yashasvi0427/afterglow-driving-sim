@@ -18,7 +18,7 @@ func run() -> void:
 	game.testing=true
 	root.add_child(game)
 	game.driver.override_inputs=true
-	if clip!="stills":
+	if not clip.begins_with("stills") and clip!="bikes":
 		game.quality=0
 		game.apply_quality()
 	await wait_frames(3)
