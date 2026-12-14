@@ -1,0 +1,21 @@
+{
+  "source": "ccc472f7b90c70661b4e82968ecb6fe44db0bd4b3bffff8fdb162da6081c00a9",
+  "timestamp": "2026-12-13T21:20:59Z",
+  "license": "© OpenStreetMap contributors. ODbL 1.0. Geofabrik Western Zone. See https://www.openstreetmap.org/copyright",
+  "groups": {
+    "runway": 352,
+    "woods": 1060,
+    "track": 1463,
+    "airport": 24,
+    "park": 2275,
+    "feature": 172,
+    "building": 115747,
+    "zone": 1965,
+    "landmark": 224,
+    "station": 219,
+    "foot": 8
+  },
+  "objects": 123509,
+  "file_sha256": "45240d6e7ec2a2c035c4dca52c6cce962346762b33cb1a7baab1abf1201549af",
+  "bytes": 7202179
+}
