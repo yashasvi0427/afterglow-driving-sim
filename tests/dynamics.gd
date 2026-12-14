@@ -1,6 +1,7 @@
 extends SceneTree
 ## Reproducible, sensor-driven experiments on the same chassis as the game.
 ## Run without render throttling with --headless --fixed-fps 120.
+const Condition = preload("res://src/vehicle/condition.gd")
 const Car = preload("res://src/vehicle/car.gd")
 var results := {}
 var checks := 0
@@ -193,8 +194,11 @@ func impact(lead: int, offset: float) -> void:
 	require(a.impact_peak>30.0 and b.impact_peak>30.0 and a.impact_count>=1,stage+" contact signal")
 	if offset > 0.0:
 		require(omega > 0.22,stage+" rotation")
+		require(a.impact_zone=="front-right" and b.impact_zone=="rear-left",stage+" contact regions")
 	else:
 		require(omega < 0.37,stage+" centred contact")
+		require(a.impact_zone=="front-centre" and b.impact_zone=="rear-centre",stage+" contact centroids")
+	require(a.impact_count==1 and b.impact_count==1,stage+" single impact event")
 
 func hill(kg: int) -> void:
 	var basis := Basis(Vector3.RIGHT,atan(0.1))
@@ -284,6 +288,13 @@ func run() -> void:
 	await hill(0)
 	await hill(240)
 	require(results.grade_10pct_240kg.front_compression_mm > results.grade_10pct_0kg.front_compression_mm+4.0,"payload compression")
+	await corner_stop(.1,0.,0.,false)
+	await corner_stop(-.1,0.,0.,false)
+	await corner_stop(0.,.32,0.,false)
+	await corner_stop(0.,.32,240.,true)
+	await corner_stop(0.,0.,240.,false)
+	require(results["stop_grade+10_steer00_load0_dry"].m < results["stop_grade-10_steer00_load0_dry"].m,"braking over a grade")
+	await service_fixture()
 	var seconds := 1e-6 * (Time.get_ticks_usec()-started)
 	var report := {"version":Engine.get_version_info().string,"physics_hz":Engine.physics_ticks_per_second,"observations":results,"simulated_ticks":ticks_run,"elapsed_wall_s":seconds,"checks":checks,"failures":failures}
 	print("DYNAMICS %d assertions, %d failures, %d measured ticks in %.3f wall seconds"%[checks,failures,ticks_run,seconds])
@@ -295,3 +306,68 @@ func run() -> void:
 	if not failures:
 		print("DYNAMICS_OK")
 	quit(1 if failures else 0)
+
+func corner_stop(grade:float,angle:float,kg:float,wet:bool) -> void:
+	var frame:=Basis(Vector3.RIGHT,atan(grade))
+	var key:="stop_grade%+03d_steer%02d_load%d_%s"%[roundi(grade*100),roundi(angle*100),kg,"wet" if wet else "dry"]
+	begin(key,frame)
+	var c:=spawn(Vector3.ZERO,60.,frame)
+	c.add_payload(kg)
+	c.mu_factor=.605 if wet else 1.
+	c.controls(0,1,angle)
+	var peak:=0.
+	var limit:=0.
+	var distance:=0.
+	var last:=c.position
+	var yaw:=0.
+	for i in range(720):
+		await physics_frame
+		tick+=1
+		record(c)
+		var step:=c.position-last
+		distance+=step.slide(frame.y).length()
+		last=c.position
+		peak=maxf(peak,c.load_front)
+		for w in c.wheels:
+			if w.load>1.:
+				var mu:=c.spec.friction*c.mu_factor*w.local_mu*clampf(1.-.075*(w.load/3000.-1.),.8,1.12)
+				limit=maxf(limit,w.tyre_force.length()/(mu*w.load))
+		yaw=maxf(yaw,absf(c.angular_velocity.y))
+		if i>3 and absf(c.forward_speed)<.14 and c.speed<.25: break
+	result({"grade":grade,"steering_fraction":angle,"payload_kg":kg,"grip_multiplier":c.mu_factor,"m":distance,"lateral_m":c.position.x,"time_s":tick/120.,"front_peak_N":peak,"peak_friction_fraction":limit,"max_yaw_rate":yaw})
+	require(c.speed<.3 and distance>11. and distance<44. and limit<1.0001,key+" friction budget and stop")
+	if angle>0: require(c.position.x>.25 and yaw>.08,key+" steering authority")
+
+func deviation(condition:Condition,label:String) -> float:
+	begin("alignment_"+label)
+	var c:=spawn(Vector3.ZERO,30.)
+	condition.apply(c)
+	c.controls(.17,0,0)
+	for i in range(300):
+		await physics_frame
+		tick+=1
+		record(c)
+	result({"steering_bias_rad":c.alignment,"lateral_m":c.position.x,"scuffs":Array(condition.scuffed)})
+	return c.position.x
+
+func service_fixture() -> void:
+	var service:=Condition.new()
+	var flat:=await deviation(service,"nominal")
+	service.toe_error=deg_to_rad(1.13)
+	service.scuffed.append("wing-left")
+	var damaged:=await deviation(service,"fault")
+	var snapshot:=service.store_state()
+	if out_path!="":
+		var path:=out_path.path_join("condition.json")
+		var handle:=FileAccess.open(path,FileAccess.WRITE)
+		handle.store_string(snapshot)
+		handle.close()
+		snapshot=FileAccess.get_file_as_string(path)
+	var loaded:=Condition.new()
+	require(loaded.restore_state(snapshot),"condition round trip")
+	require(not loaded.restore_state("{}"),"reject missing fields without resetting existing state")
+	var reloaded:=await deviation(loaded,"reloaded")
+	loaded.align_wheels()
+	var fixed:=await deviation(loaded,"corrected")
+	require(absf(flat)<.015 and damaged>.48 and absf(reloaded-damaged)<.015,"alignment persistency")
+	require(absf(fixed-flat)<.015 and loaded.scuffed.has("wing-left"),"service restores steering independently of cosmetic marks")

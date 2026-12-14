@@ -9,6 +9,7 @@ const Boulevard = preload("res://src/world/boulevard.gd")
 const Hills = preload("res://src/world/hills.gd")
 const Marine = preload("res://src/world/marine.gd")
 const Light = preload("res://src/presentation/light.gd")
+const MotorAudio = preload("res://src/presentation/motor_audio.gd")
 const Chase = preload("res://src/presentation/chase.gd")
 const HUD = preload("res://src/presentation/hud.gd")
 const Driver = preload("res://src/game/driver.gd")
@@ -19,6 +20,7 @@ signal recovered(station:float, returning:bool)
 var graphics := true
 var initial_route := "marine"
 var player := Car.new()
+var motor:MotorAudio
 var taxi := Car.new()
 var driver := Driver.new()
 var chase := Chase.new()
@@ -51,6 +53,10 @@ func _ready() -> void:
 	if graphics:
 		Hatch.new().attach(player)
 		Hatch.new().attach(taxi,true)
+		if DisplayServer.get_name()!="headless":
+			motor=MotorAudio.new()
+			add_child(motor)
+			motor.start(player)
 	add_child(chase)
 	hud.car=player
 	add_child(ui)
@@ -260,6 +266,9 @@ func trial_step() -> void:
 
 func _physics_process(dt:float) -> void:
 	elapsed+=dt
+	if motor:
+		motor.hill=course.mountain
+		motor.bonnet=chase.mode==2
 	driver.read()
 	if hold_taxi: taxi.controls(0,1,0)
 	if challenge!=0:
