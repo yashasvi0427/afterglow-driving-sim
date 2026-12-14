@@ -273,10 +273,15 @@ def deck_joins(surface):
     for u,arms in blocks.items():
         if len(arms)!=2:continue
         a,b=arms
-        if a[2]@b[2]>-.33 or abs(a[3]-b[3])>.025:continue
+        if a[2]@b[2]>-.33:continue
+        # A lane gain on an otherwise straight deck needs a taper, too.
+        # The wider section owns the common end. Never fan out at forks
+        # or where an entirely different cross-section meets the road.
+        gap=abs(a[3]-b[3])
+        if gap>.025 and (a[2]@b[2]>-.997 or gap>1.76):continue
         tangent=a[2]-b[2]
         tangent/=np.linalg.norm(tangent)
-        side=np.array([-tangent[1],0.,tangent[0]])*a[3]/(a[2]@tangent)
+        side=np.array([-tangent[1],0.,tangent[0]])*max(a[3],b[3])/(a[2]@tangent)
         for mark,z in ((a,1.),(b,-1.)):
             owner,k=mark[:2]
             ends[owner,k]=side*(z if k==0 else -z)
@@ -286,6 +291,14 @@ def deck_joins(surface):
 
 def raised(tile,points,half,negative,rail_a,rail_b,clearance,group,starts=None,ends=None):
     pts=points.copy()
+    # At a lane change limit the taper to the last 18 metres. Centreline,
+    # height and direction stay on the original mapped 3-D segment.
+    for k,n,edge in [(0,1,starts),(-1,-2,ends)]:
+        if edge is None or np.linalg.norm(edge)<half+.86:continue
+        diff=pts[n]-pts[k]
+        dist=np.linalg.norm(diff)
+        if dist>19.:
+            pts=np.insert(pts,1 if k==0 else -1,pts[k]+diff*(18./dist),axis=0)
     a,b=strips(pts,-half-.06,half+.06)
     for k,edge in [(0,starts),(-1,ends)]:
         if edge is None:continue
