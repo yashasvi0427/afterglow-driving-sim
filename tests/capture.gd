@@ -22,6 +22,8 @@ const BENCH:=[
 	["Contact",4.1,258.,false,0.,0.,true,0],
 	["Edge",3.9,258.,false,0.,0.,true,1],
 	["Stop",3.6,258.,false,0.,0.,true,0]]
+const LENS:=[
+	["Sunset",.7,2400.,false,57.,63.,false,0]]
 const CUTS:=[
 	["Jibhi",.7,44.,false,28.,37.,true,0],
 	["Bridge",1.1,146.,false,33.,40.,true,2],
@@ -56,10 +58,11 @@ func start() -> void:
 		print("Pass city, hill, trials or sample followed by a log directory")
 		quit(1)
 		return
+	root.content_scale_size=Vector2i(1280,720)
 	proof=args.has("proof")
 	profile=args[0]
 	folder=args[1]
-	plan={"city":CITY,"hill":HILL,"trials":BENCH,"sample":SAMPLE,"cuts":CUTS}[profile]
+	plan={"city":CITY,"hill":HILL,"trials":BENCH,"sample":SAMPLE,"cuts":CUTS,"lens":LENS}[profile]
 	DirAccess.make_dir_recursive_absolute(folder)
 	file=FileAccess.open(folder.path_join(profile+"_drive.csv"),FileAccess.WRITE)
 	file.store_line("clip,frame,take_frame,station_m,lateral_m,kmh,throttle,brake,steer_rad,rpm,cam,impulse_Ns,x,y,z,fl_mm,fr_mm,rl_mm,rr_mm")
