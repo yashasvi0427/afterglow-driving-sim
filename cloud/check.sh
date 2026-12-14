@@ -69,6 +69,11 @@ if [[ -f tests/v1_flow.gd ]]; then
   grep -q '^V1_FLOW_OK' "$log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
 fi
+if [[ -f tests/v1_map.gd ]]; then
+  "$engine" --headless --path . --fixed-fps 30 --script res://tests/v1_map.gd --quit-after 1600 -- "$measurements" 2>&1 | tee -a "$log"
+  grep -q '^START_MAP_OK' "$log"
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
+fi
 if [[ -f tests/v1_cars.gd ]]; then
   run_suite v1_cars 28000 CARS_OK
 fi

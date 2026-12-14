@@ -146,6 +146,7 @@ func _process(dt:float) -> void:
 		if pad and app.driver.joystick>=0:
 			var z:=Input.get_joy_axis(app.driver.joystick,JOY_AXIS_TRIGGER_LEFT)-Input.get_joy_axis(app.driver.joystick,JOY_AXIS_TRIGGER_RIGHT)
 			if absf(z)>.14:app.studio.closer(z*dt)
+	if app.page=="locations":app.picker.update(dt)
 	if app.page!="drive":queue_redraw()
 
 func t(x:float,y:float,value:String,px:int=17,c:Color=PAPER,display:=false,align:=0,span:=0.) -> void:
@@ -375,19 +376,6 @@ func cities() -> void:
 	t(1224,636,"Marine Drive",49,PAPER,true,2)
 	t(1224,665,"B A C K   B A Y",14,GOLD,false,2)
 
-func starts() -> void:
-	rail("Marine Drive","STARTING LOCATION      /      MUMBAI")
-	t(56,225,"Select a point on the coastal section.",17,SUB)
-	for i in range(app.locations.size()):
-		var row:Array=app.locations[i]
-		var key:="point:%d"%i
-		item(key,row[0],266+i*55,"Selected" if app.launch_index==i else " ",333.,51.)
-	item("direction","Direction",496,"Southbound" if app.launch_back else "Northbound",333.,52.)
-	primary("begin",56,592,333,"Start here")
-	t(1222,635,app.locations[app.launch_index][0],48,PAPER,true,2)
-	t(1222,666,app.fleet.selected().name,19,SUB,false,2)
-	t(56,692,"Map data © OpenStreetMap contributors",13,SUB)
-
 func preferences() -> void:
 	rail("Settings","AFTERGLOW     /     PREFERENCES",628.)
 	var i:=0
@@ -418,6 +406,7 @@ func controls() -> void:
 		t(x+257,y,keys[i][1],17,SUB)
 		t(x+412,y,keys[i][2],17,MINT)
 		rule(x,y+13,555.)
+	t(1220,164,"G    Map      /      Controller    View",16,GOLD,false,2)
 	t(56,578,"Bike front brake     Shift  /  LB         Combined brakes     S  /  LT         Bike assists     Settings",16,GOLD)
 	t(56,609,"Driver tests     4    Contact      5    Braking      6    Kerb      7    Stop practice      B    Frame sample      F3    Telemetry",17,SUB)
 	chip("back",55,642,156,"Return")
@@ -437,7 +426,7 @@ func _draw() -> void:
 		"kind":categories()
 		"studio":showroom()
 		"city":cities()
-		"locations":starts()
+		"locations":app.picker.draw(self)
 		"settings":preferences()
 		"controls":controls()
 		"pause":halted()

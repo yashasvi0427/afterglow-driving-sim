@@ -37,6 +37,7 @@ var hud_mask := false
 var pickup := false
 var goal := Vector3.ZERO
 var filming := false
+var mini_zoom:=1.
 var seated:=false
 var fuel_ratio:=-1.
 var redline_rpm:=0.
@@ -118,11 +119,15 @@ func meter() -> void:
 	elif car.abs_active:
 		text(c+Vector2(0,-112),"ABS",15,SUN,0,1)
 
+func near_map(p:Vector2) -> bool:
+	if seated:return (p-Vector2(4,193)).distance_to(MAP_C*.72)<64.
+	return p.distance_to(MAP_C)<89.
+
 func mini_point(pos:Vector3) -> Vector2:
 	var v := pos-car.global_position
 	var z := car.global_basis.z.slide(Vector3.UP).normalized()
 	var x := Vector3.UP.cross(z)
-	return MAP_C + Vector2(v.dot(x),v.dot(z))*(.72 if track.mountain else .43)
+	return MAP_C + Vector2(v.dot(x),v.dot(z))*(.72 if track.mountain else .43)*mini_zoom
 
 func path(points: PackedVector2Array,shade: Color,width: float) -> void:
 	if points.size()>1: draw_polyline(points,shade,width,true)
@@ -132,7 +137,7 @@ func local_map() -> void:
 	var radius := 85.0
 	draw_circle(c,93,Color(.02,.031,.057,.45),true,-1,true)
 	draw_circle(c,89,Color(.055,.10,.13,.92),true,-1,true)
-	var range_m := 145.0 if track.mountain else 226.0
+	var range_m := (145.0 if track.mountain else 226.0)/mini_zoom
 	var lo := track.index_at(s-range_m)
 	var hi := track.index_at(s+range_m)
 	# Draw narrow strips of clipped coastline. The marker follows the actual rigid body.

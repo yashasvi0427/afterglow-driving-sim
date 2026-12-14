@@ -32,6 +32,8 @@ func run() -> void:
 			await cabin_stills()
 		"collection":await collection()
 		"stills-bikes":await show_bikes()
+		"stills-map":await map_stills()
+		"mapping":await map_movie()
 		"bikes":await bikes()
 		_:
 			printerr("Unknown shot list")
@@ -261,3 +263,78 @@ func bikes() -> void:
 			await wait_frames(1)
 		print("TAKE ",game.fleet.selected().id," v=",game.player.speed*3.6," impact=",game.player.impact_peak," bank=",game.player.bank," lateral=",game.lateral)
 		if game.player.speed<6. or game.player.impact_peak>480. or game.player.fallen:flags+=1
+
+func map_stills() -> void:
+	game.change_model(3)
+	game.action("select")
+	game.action("city")
+	await wait_frames(3)
+	await shot("01-Map")
+	game.action("city_view")
+	await shot("02-Mumbai")
+	game.action("search")
+	game.picker.text_query="Gate"
+	game.picker.filter_list()
+	await shot("03-Search")
+	game.picker.text_query="Gateway"
+	game.picker.filter_list()
+	game.picker.submit_search()
+	await shot("04-Landmark")
+	game.action("begin")
+	await shot("05-Snap")
+	game.picker.close_search()
+	game.action("point:1")
+	game.action("recentre")
+	game.action("direction")
+	game.picker.zoom_at(3.)
+	await shot("06-Churchgate")
+	game.picker.drop(Vector2(317,-698))
+	await shot("07-Road-pin")
+	game.action("begin")
+	game.descent_time=.804
+	await shot("08-Descent")
+	game.descent_time=2.367
+	await wait_frames(3)
+	game.driver.manual(.8,.0,.0)
+	await wait_frames(19)
+	await shot("09-Free-drive")
+	game.command(KEY_G)
+	await shot("10-Driving-map")
+	game.close_map()
+	game.change_model(10)
+	game.action("select")
+	game.action("city")
+	game.action("point:4")
+	game.picker.zoom_at(1.)
+	await shot("11-Chowpatty")
+	game.action("direction")
+	await shot("12-Heading")
+	print("CHART ",game.picker.chart.timings," drawn ",game.picker.chart.draw_batches," of ",game.picker.chart.groups.size())
+
+func map_movie() -> void:
+	game.change_model(5)
+	await wait_frames(16)
+	game.action("select")
+	await wait_frames(17)
+	game.action("city")
+	await wait_frames(20)
+	var page:=game.picker
+	game.action("search")
+	for c in "Churchgate":
+		page.text_query+=c
+		page.filter_list()
+		await wait_frames(3)
+	await wait_frames(8)
+	page.submit_search()
+	for j in range(21):
+		page.zoom_at(.231)
+		await wait_frames(1)
+	await wait_frames(6)
+	page.drop(Vector2(289,-785))
+	await wait_frames(21)
+	game.action("begin")
+	await wait_frames(75)
+	game.driver.manual(.86,0.,-.035)
+	await wait_frames(78)
+	print("TAKE ",game.page," ",game.station," ",game.player.speed*3.6," ",game.player.impact_peak)
+	if game.page!="drive" or game.player.speed<6. or game.player.impact_peak>1200.:flags+=1

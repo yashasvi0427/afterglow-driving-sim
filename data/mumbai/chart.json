@@ -1,0 +1,347 @@
+{
+  "meta": {
+    "bbox": [
+      72.768,
+      18.885,
+      73.0,
+      19.3
+    ],
+    "detail_bbox": [
+      72.786,
+      18.889,
+      72.862,
+      18.997
+    ],
+    "source": "western-zone-latest.osm.pbf",
+    "sha256": "ccc472f7b90c70661b4e82968ecb6fe44db0bd4b3bffff8fdb162da6081c00a9",
+    "license": "© OpenStreetMap contributors. ODbL 1.0. Geofabrik Western Zone. See https://www.openstreetmap.org/copyright",
+    "timestamp": "2026-12-13T21:20:59Z"
+  },
+  "projection": "+proj=aeqd +lon_0=72.82103 +lat_0=18.92764 +ellps=WGS84 +units=m +no_defs",
+  "bounds": [
+    -5450,
+    -41150,
+    18650,
+    4640
+  ],
+  "ids_sha256": "4be792c42e730c218c22d6bd338694a34d7f974df4d12666c37126a7bc84efce",
+  "places": [
+    {
+      "source": "n1640185017",
+      "label": "Nariman Point",
+      "zone": "South",
+      "aliases": "",
+      "x": 269.23,
+      "z": 60.99,
+      "osm": "Nariman Point"
+    },
+    {
+      "source": "n4583583498",
+      "label": "Marine Drive",
+      "zone": "South",
+      "aliases": "Netaji Subhash Chandra Bose Road Queen's Necklace",
+      "x": -30.77,
+      "z": -80.22,
+      "osm": "Marine Drive"
+    },
+    {
+      "source": "n245654272",
+      "label": "Churchgate",
+      "zone": "South",
+      "aliases": "Churchgate",
+      "x": 643.97,
+      "z": -475.25,
+      "osm": "Churchgate"
+    },
+    {
+      "source": "n1640184983",
+      "label": "Colaba",
+      "zone": "South",
+      "aliases": "Colaba Causeway",
+      "x": 520.31,
+      "z": 1389.06,
+      "osm": "Colaba"
+    },
+    {
+      "source": "n3708838354",
+      "label": "Fort",
+      "zone": "South",
+      "aliases": "",
+      "x": 1420.39,
+      "z": -622.86,
+      "osm": "Fort"
+    },
+    {
+      "source": "n2630028159",
+      "label": "Kala Ghoda",
+      "zone": "South",
+      "aliases": "",
+      "x": 1218.69,
+      "z": -90.6,
+      "osm": "Kala Ghoda"
+    },
+    {
+      "source": "w434893333",
+      "label": "Gateway of India",
+      "zone": "South",
+      "aliases": "Apollo Bunder",
+      "x": 1425.69,
+      "z": 628.28,
+      "osm": "Gateway of India"
+    },
+    {
+      "source": "w38718382",
+      "label": "Girgaon Chowpatty",
+      "zone": "South",
+      "aliases": "Girgaum Chowpatty Beach",
+      "x": -967.43,
+      "z": -2989.93,
+      "osm": "Girgaum Chowpatty Beach"
+    },
+    {
+      "source": "n2630075006",
+      "label": "Marine Lines",
+      "zone": "South",
+      "aliases": "Marine Lines station",
+      "x": 283.25,
+      "z": -2006.17,
+      "osm": "Marine Lines"
+    },
+    {
+      "source": "w402022935",
+      "label": "Wankhede Stadium",
+      "zone": "South",
+      "aliases": "Cricket",
+      "x": 471.79,
+      "z": -1221.07,
+      "osm": "Wankhede Stadium"
+    },
+    {
+      "source": "w107441516",
+      "label": "CSMT",
+      "zone": "South",
+      "aliases": "Chhatrapati Shivaji Maharaj Terminus Victoria station CST",
+      "x": 1514.15,
+      "z": -1353.08,
+      "osm": "Chhatrapati Shivaji Maharaj Terminus"
+    },
+    {
+      "source": "w54224946",
+      "label": "Flora Fountain",
+      "zone": "South",
+      "aliases": "Hutatma Chowk",
+      "x": 1102.88,
+      "z": -537.03,
+      "osm": "Flora Fountain"
+    },
+    {
+      "source": "w42352120",
+      "label": "Oval Maidan",
+      "zone": "South",
+      "aliases": "",
+      "x": 837.49,
+      "z": -209.16,
+      "osm": "Oval Maidan"
+    },
+    {
+      "source": "w1466720480",
+      "label": "Rajabai Clock Tower",
+      "zone": "South",
+      "aliases": "University",
+      "x": 948.59,
+      "z": -224.1,
+      "osm": "Rajabai Clock Tower"
+    },
+    {
+      "source": "n9348211565",
+      "label": "Cuffe Parade",
+      "zone": "South",
+      "aliases": "",
+      "x": -224.01,
+      "z": 1312.06,
+      "osm": "Cuffe Parade"
+    },
+    {
+      "source": "n1640611539",
+      "label": "Mantralaya",
+      "zone": "South",
+      "aliases": "",
+      "x": 463.92,
+      "z": -105.74,
+      "osm": "Mantralaya"
+    },
+    {
+      "source": "n469318604",
+      "label": "Malabar Hill",
+      "zone": "South",
+      "aliases": "",
+      "x": -1860.29,
+      "z": -3378.57,
+      "osm": "Malabar Hill"
+    },
+    {
+      "source": "w38883141",
+      "label": "Hanging Gardens",
+      "zone": "South",
+      "aliases": "Pherozeshah Mehta",
+      "x": -1700.07,
+      "z": -3205.24,
+      "osm": "Pherozeshah Mehta Gardens (Hanging Gardens)"
+    },
+    {
+      "source": "n1640611527",
+      "label": "Haji Ali",
+      "zone": "Central",
+      "aliases": "",
+      "x": -1263.14,
+      "z": -5534.53,
+      "osm": "Haji Ali"
+    },
+    {
+      "source": "n674855624",
+      "label": "Worli",
+      "zone": "Central",
+      "aliases": "",
+      "x": -332.64,
+      "z": -9309.04,
+      "osm": "Worli"
+    },
+    {
+      "source": "n674751026",
+      "label": "Lower Parel",
+      "zone": "Central",
+      "aliases": "",
+      "x": 978.35,
+      "z": -8340.43,
+      "osm": "Lower Parel"
+    },
+    {
+      "source": "n2630075004",
+      "label": "Dadar",
+      "zone": "Central",
+      "aliases": "Dadar station",
+      "x": 2296.99,
+      "z": -10138.06,
+      "osm": "Dadar"
+    },
+    {
+      "source": "n1640461328",
+      "label": "Shivaji Park",
+      "zone": "Central",
+      "aliases": "",
+      "x": 1908.75,
+      "z": -11191.63,
+      "osm": "Shivaji Park"
+    },
+    {
+      "source": "n631525426",
+      "label": "Mahim",
+      "zone": "Central",
+      "aliases": "",
+      "x": 1979.45,
+      "z": -12693.64,
+      "osm": "Mahim"
+    },
+    {
+      "source": "n2630075000",
+      "label": "Bandra",
+      "zone": "West",
+      "aliases": "Bandra station",
+      "x": 2019.92,
+      "z": -14095.54,
+      "osm": "Bandra"
+    },
+    {
+      "source": "n1640262758",
+      "label": "BKC",
+      "zone": "West",
+      "aliases": "Bandra Kurla Complex",
+      "x": 4704.09,
+      "z": -15439.37,
+      "osm": "Bandra Kurla Complex"
+    },
+    {
+      "source": "n1640244289",
+      "label": "Juhu",
+      "zone": "West",
+      "aliases": "",
+      "x": 683.7,
+      "z": -19856.16,
+      "osm": "Juhu"
+    },
+    {
+      "source": "n5696928866",
+      "label": "Andheri",
+      "zone": "West",
+      "aliases": "Andheri station",
+      "x": 2671.5,
+      "z": -21259.5,
+      "osm": "Andheri"
+    },
+    {
+      "source": "n4759418251",
+      "label": "Powai",
+      "zone": "East",
+      "aliases": "",
+      "x": 9082.1,
+      "z": -21153.26,
+      "osm": "Powai"
+    },
+    {
+      "source": "n632314632",
+      "label": "Chembur",
+      "zone": "East",
+      "aliases": "",
+      "x": 8098.65,
+      "z": -14079.35,
+      "osm": "Chembur"
+    },
+    {
+      "source": "n3347009325",
+      "label": "Borivali",
+      "zone": "West",
+      "aliases": "Borivali station",
+      "x": 3820.31,
+      "z": -33366.37,
+      "osm": "Borivali"
+    },
+    {
+      "source": "n1643351703",
+      "label": "Mulund",
+      "zone": "East",
+      "aliases": "Mulund station",
+      "x": 14269.95,
+      "z": -27069.48,
+      "osm": "Mulund"
+    },
+    {
+      "source": "w56683663@n457459010",
+      "label": "Bandra–Worli Sea Link",
+      "zone": "Central",
+      "x": -242.79,
+      "z": -12431.42,
+      "osm": "Rajiv Gandhi Sea Link",
+      "aliases": "Bandra Worli Sea Link Rajiv Gandhi BWSL"
+    }
+  ],
+  "cartography": {
+    "cells": 3210,
+    "vertices": {
+      "0": 10152,
+      "1": 39696,
+      "2": 1953,
+      "3": 4857,
+      "4": 132303,
+      "5": 7210,
+      "6": 279394,
+      "7": 135406,
+      "8": 37860,
+      "9": 19744,
+      "10": 13456,
+      "11": 9676
+    },
+    "bytes": 2821660,
+    "decoded_bytes": 5623540,
+    "sha256": "f9b422db71d254985d02ce60a34efb6b14018488e12848124667849e0dc493a4"
+  }
+}

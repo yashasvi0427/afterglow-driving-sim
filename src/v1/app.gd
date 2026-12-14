@@ -8,16 +8,21 @@ const Bike=preload("res://src/vehicle/motorcycle.gd")
 const Studio=preload("res://src/v1/studio.gd")
 const TrafficArt=preload("res://src/v1/traffic_art.gd")
 const Ambience=preload("res://src/v1/ambience.gd")
+const Picker=preload("res://src/v1/picker.gd")
+const Guard=preload("res://src/v1/spawn_guard.gd")
 const Shell=preload("res://src/v1/shell.gd")
 const TITLE_STATION:=1516.
 const PREFS:="user://mumbai-v1.cfg"
 const NAMES:=["Economy","Balanced","High"]
 const PAD:={JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_X:KEY_C,JOY_BUTTON_Y:KEY_R,JOY_BUTTON_B:KEY_T,
-	JOY_BUTTON_DPAD_LEFT:KEY_1,JOY_BUTTON_DPAD_UP:KEY_2,JOY_BUTTON_DPAD_RIGHT:KEY_L,JOY_BUTTON_DPAD_DOWN:KEY_H}
+	JOY_BUTTON_BACK:KEY_G,JOY_BUTTON_DPAD_LEFT:KEY_1,JOY_BUTTON_DPAD_UP:KEY_2,JOY_BUTTON_DPAD_RIGHT:KEY_L,JOY_BUTTON_DPAD_DOWN:KEY_H}
 var fleet:=Fleet.new()
 var studio:=Studio.new()
 var view:=Camera3D.new()
 var shell:=Shell.new()
+var picker:=Picker.new()
+var destination:Dictionary={}
+var place_caption:=""
 var traffic:=Node3D.new()
 var soundscape:Ambience
 var body:Node3D
@@ -47,7 +52,7 @@ var angle_time:=0.
 var launch_index:=0
 var launch_back:=false
 var descent_time:=0.
-var locations:=[["Nariman Point",276.7],["Churchgate",979.5],["Marine Lines",1723.],["Back Bay",3145.]]
+var locations:=[["Nariman Point",276.7],["Churchgate",979.5],["Marine Lines",1723.],["Back Bay",3145.],["Girgaon Chowpatty",3828.],["Wankhede Stadium",1532.],["Marine Drive",359.]]
 var was_trial:=false
 
 func _init() -> void:
@@ -106,6 +111,7 @@ func _ready() -> void:
 	ui.add_child(hud)
 	ui.add_child(shell)
 	shell.build(self)
+	picker.setup(self)
 	apply_sound()
 	Input.joy_connection_changed.connect(refresh_pad)
 	refresh_pad(0,false)
@@ -202,6 +208,7 @@ func staged() -> void:
 	rev_time=0.
 
 func enter(next:String,keys:Array,first:="") -> void:
+	if page=="locations" and next!="locations":picker.leave()
 	page=next
 	if player is Bike and body:
 		body.show_rider=display_rider if page in ["studio","compare"] else true
@@ -263,17 +270,28 @@ func open_city() -> void:
 	city_frame()
 
 func open_locations() -> void:
-	staged()
+	var retain:=page=="drive" or page=="pause"
+	from_locations=page
+	if retain:
+		cancel_test()
+		paused_game=true
+		get_tree().paused=true
+		chase.dragging=false
+	else:
+		staged()
 	player.visible=true
-	var options:=["begin"]
-	for i in range(locations.size()):options.append("point:%d"%i)
-	options.append("direction")
-	enter("locations",options)
-	preview()
+	picker.open(retain)
+
+func close_map() -> void:
+	if picker.live:
+		if from_locations=="pause":
+			open_pause()
+			shell.pick("relocate")
+		else:resume()
+	else:open_city()
 
 func preview() -> void:
-	player.place(course.spawn(locations[launch_index][1],launch_back,0.,player.spec.cg_height))
-	preview_frame()
+	picker.favourite(launch_index)
 
 func change_model(i:int,first:="model") -> void:
 	if i==fleet.index and page=="studio":return
@@ -309,12 +327,20 @@ func spawn(m:float,back:=false,speed_kmh:=0.,extra:=0.,reset_other:=true) -> voi
 	super.spawn(m,back,speed_kmh,extra,reset_other)
 	position_cab(density>0 or was_trial)
 
-func start_drive() -> void:
+func start_drive(pose:Dictionary={}) -> void:
+	if pose.is_empty():
+		pose=picker.guard.station(locations[launch_index][1],launch_back,player)
+		if pose.is_empty():return
+		place_caption=locations[launch_index][0]
+	else:
+		if not picker.guard.recheck(pose,player):return
+		place_caption=picker.start_name
+	destination=pose.duplicate()
 	staged()
 	player.visible=true
 	taxi.visible=density>0
 	chase.mode=0
-	spawn(locations[launch_index][1],launch_back)
+	spawn(pose.metre,pose.back)
 	hud.odometer=0.
 	descent_time=0.
 	enter("descent",[])
@@ -324,7 +350,7 @@ func progress() -> float:
 	return clampf(descent_time/2.38,0.,1.)
 
 func location_title() -> String:
-	return locations[launch_index][0]
+	return place_caption
 
 func fly_in() -> void:
 	var u:=progress()
@@ -425,15 +451,14 @@ func adjust(key:String,n:int) -> void:
 			apply_sound()
 		"lamp":set_lamps(not headlights)
 		"fullscreen":fullscreen()
-		"direction":
-			launch_back=not launch_back
-			preview()
+		"direction":picker.flip()
 		_:
 			if page=="studio" and key=="select":change_model(fleet.next_index(n),"select")
 			else:shell.advance(n)
 	write_options()
 
 func action(key:String) -> void:
+	if page=="locations" and picker.action(key):return
 	if key.begins_with("paint:"):
 		choose_colour(int(key.get_slice(":",1)))
 		return
@@ -478,7 +503,7 @@ func back() -> void:
 		"kind":open_title("garage")
 		"compare":open_studio("compare",false)
 		"city":open_studio()
-		"locations":open_city()
+		"locations":close_map()
 		"controls":
 			if from_controls=="settings":
 				open_settings()
@@ -569,7 +594,15 @@ func write_options() -> void:
 
 func _input(event:InputEvent) -> void:
 	if page=="boot" or page=="descent":return
+	if page=="locations" and picker.handle(event):return
 	if shell.handle(event):return
+	if page=="drive" and event is InputEventMouseButton and event.pressed and not hud.quiet and hud.near_map(event.position):
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			hud.mini_zoom=clampf(hud.mini_zoom*(1.19 if event.button_index==MOUSE_BUTTON_WHEEL_UP else .84),.64,2.44)
+			return
+		if event.button_index==MOUSE_BUTTON_LEFT:
+			open_locations()
+			return
 	if event is InputEventKey and event.pressed and not event.echo:
 		command(event.physical_keycode if event.physical_keycode else event.keycode)
 	elif event is InputEventJoypadButton and event.pressed and PAD.has(event.button_index):
@@ -601,6 +634,7 @@ func command(k:Key) -> void:
 				hud.display(recorder.end(station),6.)
 				hud.timing=""
 			else:recorder.begin(get_viewport(),course.route_name,station,hud.economy)
+		KEY_G:open_locations()
 		KEY_F:fullscreen()
 		KEY_C:hud.display(chase.next_view())
 		KEY_H:hud.quiet=not hud.quiet
