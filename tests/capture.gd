@@ -22,6 +22,11 @@ const BENCH:=[
 	["Contact",4.1,258.,false,0.,0.,true,0],
 	["Edge",3.9,258.,false,0.,0.,true,1],
 	["Stop",3.6,258.,false,0.,0.,true,0]]
+const CUTS:=[
+	["Jibhi",.7,44.,false,28.,37.,true,0],
+	["Bridge",1.1,146.,false,33.,40.,true,2],
+	["Switchback",1.2,6262.,false,15.,36.,true,0],
+	["Valley",1.1,7092.,true,27.,37.,true,0]]
 const SAMPLE:=[
 	["Sunset",1.4,2385.,false,42.,60.,false,0],
 	["Contact",2.05,258.,false,0.,0.,true,0]]
@@ -54,12 +59,12 @@ func start() -> void:
 	proof=args.has("proof")
 	profile=args[0]
 	folder=args[1]
-	plan={"city":CITY,"hill":HILL,"trials":BENCH,"sample":SAMPLE}[profile]
+	plan={"city":CITY,"hill":HILL,"trials":BENCH,"sample":SAMPLE,"cuts":CUTS}[profile]
 	DirAccess.make_dir_recursive_absolute(folder)
 	file=FileAccess.open(folder.path_join(profile+"_drive.csv"),FileAccess.WRITE)
 	file.store_line("clip,frame,take_frame,station_m,lateral_m,kmh,throttle,brake,steer_rad,rpm,cam,impulse_Ns,x,y,z,fl_mm,fr_mm,rl_mm,rr_mm")
 	game=Drive.new()
-	game.initial_route="jibhi" if profile=="hill" else "marine"
+	game.initial_route="jibhi" if profile in ["hill","cuts"] else "marine"
 	root.add_child(game)
 	game.hud.filming=true
 	game.driver.override_inputs=true
@@ -151,21 +156,24 @@ func camera(t:float) -> void:
 		"Stop": game.hud.diagnostic=true
 
 func _physics_process(_delta:float) -> bool:
+	if ready and frame>=length:
+		end_take()
 	if ready and steer:
 		if current=="Pick-up" and pilot.finished: game.driver.manual(0,0,0,1.)
 		else: pilot.follow()
 	return false
 
-func _process(_delta:float) -> bool:
-	if not ready: return false
-	if frame>=length:
+func end_take() -> void:
+	if current!="":
 		var hit:=game.player.impact_peak
 		print("END_TAKE ",current," at=",snappedf(game.station,.01)," km/h=",snappedf(game.player.speed*3.6,.01)," peak=",snappedf(hit,.1))
 		if current=="Pick-up":
 			if game.hits or not game.practice or not game.practice.done: fail+=1
 		elif (steer and (game.hits>0 or game.player.speed<1.)) or (current=="Contact" and hit<700.): fail+=1
 		next_take()
-		if not ready: return false
+
+func _process(_delta:float) -> bool:
+	if not ready: return false
 	camera(frame/float(length))
 	var c:=game.player
 	file.store_line("%s,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%.1f,%d,%.1f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.2f"%[

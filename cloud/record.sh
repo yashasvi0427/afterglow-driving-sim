@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 dest="${1:?Choose an external media directory}"
 clip="${2:-sample}"
 size="${3:-1280x720}"
-case "$clip" in city|hill|trials|sample) ;; *) echo "Choose city, hill, trials or sample" >&2; exit 2;; esac
+case "$clip" in city|hill|trials|sample|cuts) ;; *) echo "Choose city, hill, trials, cuts or sample" >&2; exit 2;; esac
 mkdir -p "$dest"
 dest="$(cd "$dest" && pwd)"
 engine="${GODOT_BIN:-godot}"

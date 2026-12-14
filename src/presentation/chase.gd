@@ -19,6 +19,7 @@ var fixed := false
 var fixed_pose := Transform3D.IDENTITY
 var fixed_fov := 52.0
 var zoom := 1.0
+var after_placement:=0
 
 func bind(car:Car) -> void:
 	target = car
@@ -43,6 +44,7 @@ func snap() -> void:
 	jolt = 0.0
 	rear_view = false
 	fixed = false
+	after_placement=2
 	tick(0.0,true)
 
 func next_view() -> String:
@@ -64,7 +66,8 @@ func pointer(event:InputEvent) -> void:
 
 func _process(delta:float) -> void:
 	if target and not fixed:
-		tick(minf(delta,.1))
+		tick(minf(delta,.1),after_placement>0)
+		after_placement=maxi(0,after_placement-1)
 	elif fixed:
 		global_transform = fixed_pose
 		fov = fixed_fov
@@ -72,6 +75,13 @@ func _process(delta:float) -> void:
 func tick(delta:float, instant:=false) -> void:
 	timer += delta
 	var tr := target.global_transform if instant else target.get_global_transform_interpolated()
+	# Interpolation history can still refer to the old carriageway for one
+	# draw after a reset from input. Do not damp a teleport as a suspension bump.
+	if tr.origin.distance_squared_to(target.global_position)>3.24:
+		tr=target.global_transform
+		instant=true
+	if absf(eye_y-tr.origin.y)>2.05:
+		instant=true
 	var v := target.linear_velocity
 	var speed := target.speed
 	var mount := tr.origin
@@ -101,7 +111,7 @@ func tick(delta:float, instant:=false) -> void:
 	jolt = maxf(jolt-2.6*delta,0)
 	if mode==2:
 		var dir := -tr.basis.z
-		global_position = mount+tr.basis.y*.68+dir*.77
+		global_position = mount+tr.basis.y*.74+dir*.898
 		if rear_view:
 			dir = tr.basis.z
 			global_position = mount+tr.basis.y*.738+dir*1.935
