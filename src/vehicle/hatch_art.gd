@@ -18,6 +18,7 @@ const STRIP := Color("#ff4432")
 const AMBER := Color("#ffa040")
 var car: Car
 var cab := false
+var shade: MeshInstance3D
 var hubs: Array[Node3D] = []
 var body := Kit.new()
 var trim := Kit.new()
@@ -87,6 +88,16 @@ func attach(chassis: Car, taxi := false) -> void:
 		rim_instance.mesh = rim
 		pivot.add_child(rim_instance)
 		hubs.append(pivot)
+	shade = MeshInstance3D.new()
+	shade.name = "Ambient contact"
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(2.74,5.14)
+	shade.mesh = mesh
+	var shader := ShaderMaterial.new()
+	shader.shader = preload("res://src/presentation/blob.gdshader")
+	shade.material_override = shader
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shade)
 	update_pose()
 
 func _process(_dt: float) -> void:
@@ -98,6 +109,23 @@ func update_pose() -> void:
 		var hub := hubs[i]
 		hub.position = w.arm-Y*w.length
 		hub.basis = Basis(Y,w.steer) * Basis(X,w.spin) * Basis(Y,PI if i%2==0 else 0.0)
+	var grounded := 0
+	var ground := Vector3.ZERO
+	var centre := Vector3.ZERO
+	for w in car.wheels:
+		if w.touching:
+			ground += w.surface_normal
+			centre += w.contact
+			grounded += 1
+	if grounded >= 3:
+		var n := ground.normalized()
+		var f := -car.global_basis.z.slide(n).normalized()
+		var p := car.global_position
+		shade.global_transform = Transform3D(Basis(f.cross(n),n,-f),p-n*((p-centre/grounded).dot(n)-.023)-f*.13)
+		shade.visible = true
+	else:
+		shade.visible = car.freeze
+		shade.position = Vector3(0,-car.spec.cg_height+.014,.13)
 	brake_piece.visible = car.brake > .08 or car.handbrake > .08
 	reverse_piece.visible = car.direction < 0
 	night_piece.visible = lamps_on
@@ -187,28 +215,23 @@ func shell() -> void:
 			trim.cylinder(Vector3(side*.615,-.20,axle),Vector3(side*.64,-.20,axle),.365,DEEP,24)
 		trim.box(Vector3(side*.831,-.335,.14),Vector3(.058,.076,1.70),BLACK)
 		polished.box(Vector3(side*.863,-.33,.14),Vector3(.008,.014,1.62),SATIN)
-		for seam in [-.682,.312,1.182]:
-			var low := -.307 if seam < 1 else .122
+		for seam in [-.630,.312,1.182]:
 			var last := Vector3.ZERO
-			for j in range(9):
-				var h := lerpf(.294,low,j/8.0)
-				var z:float = seam + .052*sin(PI*j/8.0)
+			for j in range(3,10):
+				var z:float = seam + .032*sin(PI*(j-3)/6.0)
 				var panel := contour(z,side)
-				var where := panel[4]
-				for l in range(3, panel.size()-1):
-					if h < panel[l].y and h >= panel[l+1].y:
-						where = panel[l].lerp(panel[l+1],inverse_lerp(panel[l].y,panel[l+1].y,h))
-				var next := Vector3(where.x+.002*side,h,z)
-				if j>0: trim.cylinder(last,next,.004,BLACK,5,-1,false)
+				var next := panel[j]+X*side*.003
+				if j>3: trim.cylinder(last,next,.004,BLACK,6,-1,false)
 				last = next
 		for z in [.118,.958]:
 			var h: float = .227 + .033*z
 			var back := Vector3(side*(.864+.019*z),h,z)
 			trim.box(back,Vector3(.023,.047,.174),BLACK)
 			polished.box(back+X*side*.013+Y*.007,Vector3(.023,.019,.138),CHROME)
-		var mirror := Vector3(side*.974,.422,-.65)
+		var mirror := Vector3(side*.995,.422,-.65)
 		trim.beam(Vector3(side*.777,.335,-.60),mirror,.052,.052,BLACK)
-		trim.box(mirror,Vector3(.196,.114,.134),BLACK,Basis(Y,side*.23))
+		trim.cylinder(mirror-X*side*.096,mirror+X*side*.095,.068,BLACK,10,.062)
+		trim.cylinder(mirror+X*side*.095,mirror+X*side*.121,.061,BLACK,10,.034)
 		body.box(mirror-Y*.04,Vector3(.19,.047,.135),Color.WHITE,Basis(Y,side*.23))
 		polished.box(mirror+Z*.069,Vector3(.164,.068,.012),CHROME,Basis(Y,side*.23))
 		lamps.box(mirror-Z*.065,Vector3(.144,.013,.02),IVORY,Basis(Y,side*.23))
@@ -244,7 +267,7 @@ func cabin() -> void:
 			var u := Vector3(side*b[3],b[4],b[0])
 			var v := Vector3(side*a[3],a[4],a[0])
 			var na := Vector3(side,0.24,0.0).normalized()
-			var vis := glass if i>0 and i<9 else body
+			var vis := glass if i>0 and i<8 else body
 			vis.patch(s,t,u,v,Color.WHITE,na)
 			var belt1 := section(a[0],BODY)
 			var belt2 := section(b[0],BODY)
@@ -253,7 +276,7 @@ func cabin() -> void:
 			polished.cylinder(s+X*side*.019,t+X*side*.019,.007,SATIN,6,-1,false)
 			var pillar := body if i<4 or i>=8 else roof
 			pillar.cylinder(u,v,.035, Color.WHITE,10,-1,false)
-		for z in [.295,1.117,1.48]:
+		for z in [.295,1.117]:
 			var a := section(z,GREENHOUSE)
 			var b := section(z-.025,GREENHOUSE)
 			var s := Vector3(side*(a[1]+.006),a[2],z)
@@ -261,9 +284,11 @@ func cabin() -> void:
 			var strut := .091 if z<1.0 else .078
 			var dark := trim if z<1.2 else body
 			dark.beam(s,t,strut,.038,BLACK if z<1.2 else Color.WHITE,X)
-		trim.beam(Vector3(side*.663,.864,1.56),Vector3(side*.729,.402,1.684),.137,.045,BLACK,X)
-		var cpost := PackedVector3Array([Vector3(side*.758,.374,1.437),Vector3(side*.668,.890,1.474),Vector3(side*.666,.877,1.56),Vector3(side*.743,.416,1.799)])
-		body.patch(cpost[0],cpost[1],cpost[2],cpost[3],Color.WHITE,Vector3(side,.2,.13).normalized())
+		trim.cylinder(Vector3(side*.765,.38,1.378),Vector3(side*.662,.906,1.378),.016,BLACK,7)
+		polished.cylinder(Vector3(side*.788,.36,1.281), Vector3(side*.779,.38,1.38),.008,CHROME,6)
+		for j in range(3):
+			var p := Vector3(side*(.711-.009*j),.62+.036*j,1.532)
+			trim.beam(p,p+Vector3(0,.016,.086),.009,.011,BLACK,X)
 		for z in [-1.105,-1.076]:
 			trim.beam(Vector3(0,.333,z),Vector3(side*.69,.313,z),.019,.012,BLACK)
 	# Spoiler, high-mounted stop light, aerial and rear defogger wires.
@@ -276,9 +301,12 @@ func cabin() -> void:
 	for i in range(8):
 		var z := 1.71 + i*.022
 		var sec := section(z,GREENHOUSE)
-		var start := Vector3(0,sec[5]+.002,z+.004)
-		for side in [-1,1]:
-			trim.cylinder(start,Vector3(side*.621,sec[4]+.017,z+.003),.0017,SATIN,4,-1,false)
+		for side in [-1.0,1.0]:
+			var start := Vector3(0,sec[5]+.003,z+.006)
+			for f in [.45,.82,.93]:
+				var end := Vector3(side*sec[3]*f,lerpf(sec[5],sec[4],pow(f,3.0))+.003,z+.006)
+				trim.beam(start,end,.0029,.0022,Color("#27333b"),Y)
+				start = end
 	trim.cylinder(Vector3(0,.44,1.937),Vector3(0,.44,1.989),.034,BLACK)
 	trim.beam(Vector3(0,.45,1.978),Vector3(.447,.474,1.955),.019,.02,BLACK)
 	trim.beam(Vector3(.16,.476,1.966),Vector3(.612,.51,1.894),.025,.013,DEEP)
@@ -308,7 +336,7 @@ func licence(back:bool) -> void:
 	var fill := AMBER if cab else Color("#ebe8d9")
 	lamps.box(p+n*.011,Vector3(.518,.122,.011),fill)
 	lamps.box(p+n*.018-Vector3(.237*n.z,0,0),Vector3(.039,.12,.001),Color("#274978"))
-	text_badge("MH 01 SV 1186" if cab else "MH 01 AG 0427",p+n*.021 + X*.019*n.z,.050,BLACK,not back)
+	text_badge("MH 01 SV 1186" if cab else "MH 01 AG 0427",p+n*.021 + X*.019*n.z,.043,BLACK,not back)
 	for side in [-1.0,1.0]:
 		polished.cylinder(p+X*side*.259,p+X*side*.259+n*.021,.007,SATIN,6)
 
@@ -339,7 +367,7 @@ func rear() -> void:
 		rev.box(Vector3(.671*side,.196,2.139),Vector3(.083,.022,.009),IVORY)
 		trim.box(Vector3(.68*side,-.201,2.109),Vector3(.102,.110,.036),DEEP)
 		lamps.box(Vector3(.683*side,-.188,2.131),Vector3(.071,.025,.012),RED)
-		trim.beam(Vector3(side*.741,-.139,2.085),Vector3(side*.701,.12,2.101),.008,.014,BLACK,Z)
+		trim.beam(Vector3(side*.699,-.139,2.072),Vector3(side*.681,.12,2.079),.008,.010,BLACK,Z)
 		polished.cylinder(Vector3(.515*side,-.318,2.085),Vector3(.515*side,-.318,2.163),.044,SATIN,20)
 		trim.cylinder(Vector3(.515*side,-.318,2.164),Vector3(.515*side,-.318,2.169),.034,DEEP,20)
 		# Original interlocked chevron crest.
