@@ -2,6 +2,7 @@ extends RefCounted
 ## Authoring parameters describe fictional vehicles. Catalogue numbers are design
 ## estimates. Measured simulation results are reported separately by the tests.
 const Car=preload("res://src/vehicle/car.gd")
+const Motorcycle=preload("res://src/vehicle/motorcycle.gd")
 const Coach=preload("res://src/v1/coach.gd")
 const Hatch=preload("res://src/vehicle/hatch_art.gd")
 var records:Array=[]
@@ -38,7 +39,7 @@ func paint() -> Color:
 	return Color(selected().colours[swatch()][1])
 
 func create_vehicle() -> Car:
-	var chassis:=Car.new()
+	var chassis:Car=Motorcycle.new() if selected().kind=="bike" else Car.new()
 	chassis.configure(selected())
 	return chassis
 

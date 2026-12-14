@@ -33,7 +33,7 @@ func spring(front: bool) -> float:
 	return front_spring if front else rear_spring
 
 func static_load(front: bool) -> float:
-	return 4.905 * mass_kg * (rear_arm if front else front_arm) / wheel_base()
+	return (9.81 if bike else 4.905) * mass_kg * (rear_arm if front else front_arm) / wheel_base()
 
 func droop(front: bool) -> float:
 	return static_load(front) / spring(front)
@@ -59,6 +59,7 @@ var clearance:=.165
 var moment:=Vector3(1410.,1610.,518.)
 var code:="kiran"
 var bike:=false
+var electronics:=true
 var suspension_extra:=.116
 var throttle_rise:=4.2
 var primary_ratio:=1.

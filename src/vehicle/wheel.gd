@@ -35,6 +35,9 @@ var local_mu := 1.0
 var abs_active := false
 var drive_limited := false
 var sample_count := 0
+var contact_radius:=0.
+var lean_trail:=0.
+var lateral_thrust:=0.
 
 func _init(s: Spec, i: int) -> void:
 	spec = s
@@ -160,15 +163,19 @@ func resolve(state: PhysicsDirectBodyState3D, dt: float, roll: float, drive: flo
 		var mu := spec.friction * mu_factor * local_mu * clampf(1.0 - 0.075 * (load / 3000.0 - 1.0), 0.80, 1.12)
 		var budget := load * mu
 		var f_lat := -(spec.front_stiffness if front else spec.rear_stiffness) * sideways / (speed + 2.4)
+		if spec.bike:
+			f_lat+=lateral_thrust*budget
+			if brake>budget*r*1.26 and not use_abs and absf(omega*r)<speed*.28:
+				f_lat*=.22
 		# At high pedal pressure modulate each brake against available grip.
 		# Partial throttle allows slip. Traction control prevents endless wheelspin.
 		if use_abs and speed > 1.6 and brake > budget * r * 0.955:
 			brake = budget * r * 0.955
 			abs_active = true
-		if absf(drive) > budget * r * spec.tcs:
+		if (not spec.bike or spec.electronics) and absf(drive) > budget * r * spec.tcs:
 			drive = signf(drive) * budget * r * spec.tcs
 			drive_limited = true
-		if spec.tcs>1.02 and absf(omega*r-contact_speed)>maxf(1.12,speed*.137) and drive*omega>0.:
+		if (not spec.bike or spec.electronics) and spec.tcs>1.02 and absf(omega*r-contact_speed)>maxf(1.12,speed*.137) and drive*omega>0.:
 			drive*=1.-.45*smoothstep(.13,.36,absf(omega*r-contact_speed)/maxf(4.,speed))
 			drive_limited=true
 		var rolling := spec.rolling_factor * load * r * clampf(contact_speed * 3.0, -1.0, 1.0)
@@ -177,7 +184,7 @@ func resolve(state: PhysicsDirectBodyState3D, dt: float, roll: float, drive: flo
 		# The contact force changes wheel speed within this same step. Solve
 		# longitudinal slip implicitly instead of subtracting two large torques
 		# explicitly at walking pace. Static brake torque may balance wheel torque.
-		var k := 56600.0 / maxf(speed, 1.75)
+		var k := (20800. if spec.bike else 56600.0) / maxf(speed, 1.75)
 		var locked_force := clampf(-k * contact_speed, -budget, budget)
 		var brake_sign := signf(free_w - locked_force * r * dt / iw)
 		var candidate_w := free_w - brake_sign * brake_step

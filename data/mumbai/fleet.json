@@ -803,5 +803,554 @@
     ],
     "sprint60": 1.6,
     "validation": "runway"
+  },
+  {
+    "id": "raahi",
+    "kind": "bike",
+    "name": "Raahi 125",
+    "shape": "City commuter",
+    "series": "Urban",
+    "engine": "125 cc  /  Single",
+    "tagline": "Quick in traffic, easy on fuel.",
+    "hp": 11,
+    "nm": 11,
+    "kg": 188,
+    "layout": "Chain",
+    "sprint": 0,
+    "vmax": 95,
+    "gearbox": "5-speed seq.",
+    "clearance": 168,
+    "tank": 10.4,
+    "litres100": 2.1,
+    "cylinders": 1,
+    "timbre": 0.838,
+    "dimensions": [0.738, 1.11, 1.012, 1.017],
+    "plate": "MH 03 RH 0125",
+    "colours": [
+      [
+        "Tulsi",
+        "#196565"
+      ],
+      [
+        "Moonstone",
+        "#e9e8e0"
+      ],
+      [
+        "Ocean",
+        "#145881"
+      ],
+      [
+        "Ember",
+        "#ca462b"
+      ],
+      [
+        "Onyx",
+        "#212532"
+      ],
+      [
+        "Turmeric",
+        "#eba438"
+      ]
+    ],
+    "rider_kg": 72,
+    "cycle": {
+      "style": "daily",
+      "lean": 32,
+      "seat": 0.771,
+      "rake": 26,
+      "travel": 0.138,
+      "bar": 0.89,
+      "neck": 0.239,
+      "foot": 0.61
+    },
+    "physics": {
+      "torque": [
+        [0, 4.3],
+        [1450, 6.1],
+        [3600, 9.13],
+        [5710, 11],
+        [6710, 10.94],
+        [8240, 9.93],
+        [9040, 8.27],
+        [9770, 6.4]
+      ],
+      "front_drive": 0,
+      "wheel_radius": 0.315,
+      "tyre_half_width": 0.05,
+      "track": 0,
+      "front_arm": 0.666,
+      "rear_arm": 0.613,
+      "cg_height": 0.607,
+      "front_spring": 19100,
+      "rear_spring": 21400,
+      "front_antiroll": 0,
+      "rear_antiroll": 0,
+      "damper_bump": 1240,
+      "damper_rebound": 1750,
+      "wheel_inertia": 0.381,
+      "friction": 0.893,
+      "front_brake_bias": 0.693,
+      "brake_torque": 688,
+      "steer_limit": 0.619,
+      "ratios": [2.861, 1.789, 1.35, 1.07, 0.873],
+      "primary_ratio": 3.35,
+      "final_drive": 3.21,
+      "idle_rpm": 1450,
+      "upshift": 9000,
+      "redline": 9770,
+      "launch": 1940,
+      "drag_area": 0.462,
+      "inertia": [101, 80, 29],
+      "shift": 0.269,
+      "front_stiffness": 10340,
+      "rear_stiffness": 11092,
+      "steering_gain": 1,
+      "tcs": 1.047,
+      "speed_limit": 0,
+      "suspension_extra": 0.0891,
+      "throttle_rise": 4.62,
+      "bump_limit": 4888,
+      "rolling_factor": 0.015
+    }
+  },
+  {
+    "id": "riva",
+    "kind": "bike",
+    "name": "Riva 350",
+    "shape": "Classic roadster",
+    "series": "Heritage",
+    "engine": "349 cc  /  Single",
+    "tagline": "Roll on from low revs.",
+    "hp": 20,
+    "nm": 29,
+    "kg": 265,
+    "layout": "Chain",
+    "sprint": 0,
+    "vmax": 121,
+    "gearbox": "5-speed seq.",
+    "clearance": 172,
+    "tank": 13.5,
+    "litres100": 3.5,
+    "cylinders": 1,
+    "timbre": 0.628,
+    "dimensions": [0.81, 1.111, 1.08, 1.096],
+    "plate": "MH 12 RV 0350",
+    "colours": [
+      [
+        "Bordeaux",
+        "#8b222a"
+      ],
+      [
+        "Moonstone",
+        "#e9e8e0"
+      ],
+      [
+        "Ocean",
+        "#145881"
+      ],
+      [
+        "Ember",
+        "#ca462b"
+      ],
+      [
+        "Onyx",
+        "#212532"
+      ],
+      [
+        "Turmeric",
+        "#eba438"
+      ]
+    ],
+    "rider_kg": 72,
+    "cycle": {
+      "style": "classic",
+      "lean": 37,
+      "seat": 0.788,
+      "rake": 26,
+      "travel": 0.127,
+      "bar": 0.937,
+      "neck": 0.264,
+      "foot": 0.693
+    },
+    "physics": {
+      "torque": [
+        [0, 11],
+        [1100, 17.8],
+        [2240, 25.7],
+        [3690, 28.9],
+        [4550, 28.3],
+        [5390, 26.3],
+        [6100, 23.9],
+        [6810, 18.8]
+      ],
+      "front_drive": 0,
+      "wheel_radius": 0.335,
+      "tyre_half_width": 0.064,
+      "track": 0,
+      "front_arm": 0.744,
+      "rear_arm": 0.645,
+      "cg_height": 0.635,
+      "front_spring": 26700,
+      "rear_spring": 28100,
+      "front_antiroll": 0,
+      "rear_antiroll": 0,
+      "damper_bump": 1770,
+      "damper_rebound": 2410,
+      "wheel_inertia": 0.612,
+      "friction": 0.986,
+      "front_brake_bias": 0.712,
+      "brake_torque": 1150,
+      "steer_limit": 0.591,
+      "ratios": [2.64, 1.68, 1.251, 1, 0.824],
+      "primary_ratio": 2.33,
+      "final_drive": 2.956,
+      "idle_rpm": 1100,
+      "upshift": 6240,
+      "redline": 6810,
+      "launch": 1130,
+      "drag_area": 0.528,
+      "inertia": [142, 113, 40],
+      "shift": 0.302,
+      "front_stiffness": 14575,
+      "rear_stiffness": 15635,
+      "steering_gain": 0.89,
+      "tcs": 1.047,
+      "speed_limit": 0,
+      "suspension_extra": 0.082,
+      "throttle_rise": 3.76,
+      "bump_limit": 6890,
+      "rolling_factor": 0.015
+    }
+  },
+  {
+    "id": "vega",
+    "kind": "bike",
+    "name": "Vega 450R",
+    "shape": "Faired sport",
+    "series": "Track",
+    "engine": "449 cc  /  Parallel twin",
+    "tagline": "Turn in early. Tuck in as the road opens.",
+    "hp": 54,
+    "nm": 42,
+    "kg": 246,
+    "layout": "Chain",
+    "sprint": 0,
+    "vmax": 192,
+    "gearbox": "6-speed seq.",
+    "clearance": 142,
+    "tank": 14,
+    "litres100": 4.1,
+    "cylinders": 2,
+    "timbre": 1.239,
+    "dimensions": [0.729, 1.128, 1.018, 1.037],
+    "plate": "MH 01 VG 4501",
+    "colours": [
+      [
+        "Flare",
+        "#ed3924"
+      ],
+      [
+        "Moonstone",
+        "#e9e8e0"
+      ],
+      [
+        "Ocean",
+        "#145881"
+      ],
+      [
+        "Ember",
+        "#ca462b"
+      ],
+      [
+        "Onyx",
+        "#212532"
+      ],
+      [
+        "Turmeric",
+        "#eba438"
+      ]
+    ],
+    "rider_kg": 72,
+    "cycle": {
+      "style": "sport",
+      "lean": 47,
+      "seat": 0.817,
+      "rake": 23.5,
+      "travel": 0.121,
+      "bar": 0.889,
+      "neck": 0.237,
+      "foot": 0.673
+    },
+    "physics": {
+      "torque": [
+        [0, 12],
+        [1490, 18.6],
+        [3810, 27.6],
+        [5420, 35],
+        [7510, 41.2],
+        [8530, 41.5],
+        [9970, 38.8],
+        [10870, 35.1],
+        [11380, 29.5]
+      ],
+      "front_drive": 0,
+      "wheel_radius": 0.305,
+      "tyre_half_width": 0.079,
+      "track": 0,
+      "front_arm": 0.684,
+      "rear_arm": 0.69,
+      "cg_height": 0.612,
+      "front_spring": 29800,
+      "rear_spring": 32900,
+      "front_antiroll": 0,
+      "rear_antiroll": 0,
+      "damper_bump": 1860,
+      "damper_rebound": 2460,
+      "wheel_inertia": 0.52,
+      "friction": 1.112,
+      "front_brake_bias": 0.754,
+      "brake_torque": 1230,
+      "steer_limit": 0.477,
+      "ratios": [2.972, 2.056, 1.612, 1.32, 1.124, 0.966],
+      "primary_ratio": 2.258,
+      "final_drive": 2.929,
+      "idle_rpm": 1490,
+      "upshift": 10540,
+      "redline": 11380,
+      "launch": 3270,
+      "drag_area": 0.342,
+      "inertia": [132, 105, 37],
+      "shift": 0.169,
+      "front_stiffness": 13530,
+      "rear_stiffness": 14514,
+      "steering_gain": 1.22,
+      "tcs": 1.047,
+      "speed_limit": 0,
+      "suspension_extra": 0.0782,
+      "throttle_rise": 4.75,
+      "bump_limit": 6396,
+      "rolling_factor": 0.015
+    }
+  },
+  {
+    "id": "ghat",
+    "kind": "bike",
+    "name": "Ghat 450",
+    "shape": "Adventure tourer",
+    "series": "All roads",
+    "engine": "452 cc  /  Single",
+    "tagline": "Wide bars and long suspension travel.",
+    "hp": 40,
+    "nm": 41,
+    "kg": 277,
+    "layout": "Chain",
+    "sprint": 0,
+    "vmax": 158,
+    "gearbox": "6-speed seq.",
+    "clearance": 230,
+    "tank": 17,
+    "litres100": 3.6,
+    "cylinders": 1,
+    "timbre": 0.817,
+    "dimensions": [0.889, 1.406, 1.151, 1.144],
+    "plate": "MH 46 GT 0450",
+    "colours": [
+      [
+        "Ochre",
+        "#d39a48"
+      ],
+      [
+        "Moonstone",
+        "#e9e8e0"
+      ],
+      [
+        "Ocean",
+        "#145881"
+      ],
+      [
+        "Ember",
+        "#ca462b"
+      ],
+      [
+        "Onyx",
+        "#212532"
+      ],
+      [
+        "Turmeric",
+        "#eba438"
+      ]
+    ],
+    "rider_kg": 72,
+    "cycle": {
+      "style": "tour",
+      "lean": 42,
+      "seat": 0.873,
+      "rake": 27,
+      "travel": 0.183,
+      "bar": 1.021,
+      "neck": 0.242,
+      "foot": 0.749
+    },
+    "physics": {
+      "torque": [
+        [0, 12.2],
+        [1360, 18.2],
+        [2490, 31.4],
+        [3850, 38.4],
+        [5560, 41.1],
+        [6490, 40.5],
+        [7630, 37.66],
+        [8280, 33.87],
+        [9100, 29.3]
+      ],
+      "front_drive": 0,
+      "wheel_radius": 0.359,
+      "tyre_half_width": 0.073,
+      "track": 0,
+      "front_arm": 0.782,
+      "rear_arm": 0.736,
+      "cg_height": 0.705,
+      "front_spring": 23700,
+      "rear_spring": 26900,
+      "front_antiroll": 0,
+      "rear_antiroll": 0,
+      "damper_bump": 1650,
+      "damper_rebound": 2040,
+      "wheel_inertia": 0.716,
+      "friction": 1.03,
+      "front_brake_bias": 0.729,
+      "brake_torque": 1310,
+      "steer_limit": 0.642,
+      "ratios": [2.78, 1.84, 1.42, 1.179, 1.012, 0.892],
+      "primary_ratio": 2.553,
+      "final_drive": 3.135,
+      "idle_rpm": 1360,
+      "upshift": 8260,
+      "redline": 9100,
+      "launch": 1860,
+      "drag_area": 0.547,
+      "inertia": [148, 118, 42],
+      "shift": 0.235,
+      "front_stiffness": 15235,
+      "rear_stiffness": 16343,
+      "steering_gain": 0.91,
+      "tcs": 1.047,
+      "speed_limit": 0,
+      "suspension_extra": 0.1182,
+      "throttle_rise": 4.12,
+      "bump_limit": 7202,
+      "rolling_factor": 0.015
+    }
+  },
+  {
+    "id": "kaze",
+    "kind": "bike",
+    "name": "Kaze 900R",
+    "shape": "Supersport",
+    "series": "Track",
+    "engine": "899 cc  /  Inline four",
+    "tagline": "Short shifts in town. Power high in the rev range.",
+    "hp": 159,
+    "nm": 95,
+    "kg": 271,
+    "layout": "Chain",
+    "sprint": 0,
+    "vmax": 272,
+    "gearbox": "6-speed seq.",
+    "clearance": 135,
+    "tank": 17,
+    "litres100": 5.9,
+    "cylinders": 4,
+    "timbre": 1.529,
+    "dimensions": [0.742, 1.137, 1.057, 1.051],
+    "plate": "MH 04 KZ 0900",
+    "colours": [
+      [
+        "Jade",
+        "#3dba76"
+      ],
+      [
+        "Moonstone",
+        "#e9e8e0"
+      ],
+      [
+        "Ocean",
+        "#145881"
+      ],
+      [
+        "Ember",
+        "#ca462b"
+      ],
+      [
+        "Onyx",
+        "#212532"
+      ],
+      [
+        "Turmeric",
+        "#eba438"
+      ]
+    ],
+    "rider_kg": 72,
+    "cycle": {
+      "style": "super",
+      "lean": 52,
+      "seat": 0.828,
+      "rake": 23.1,
+      "travel": 0.113,
+      "bar": 0.929,
+      "neck": 0.256,
+      "foot": 0.723
+    },
+    "physics": {
+      "torque": [
+        [0, 17.6],
+        [1550, 26.8],
+        [3290, 51],
+        [5160, 69.4],
+        [7100, 81.2],
+        [9680, 92.6],
+        [11130, 94.8],
+        [12670, 89.2],
+        [13240, 81.7],
+        [13700, 75.1]
+      ],
+      "front_drive": 0,
+      "wheel_radius": 0.318,
+      "tyre_half_width": 0.091,
+      "track": 0,
+      "front_arm": 0.677,
+      "rear_arm": 0.745,
+      "cg_height": 0.609,
+      "front_spring": 35900,
+      "rear_spring": 39200,
+      "front_antiroll": 0,
+      "rear_antiroll": 0,
+      "damper_bump": 2180,
+      "damper_rebound": 2870,
+      "wheel_inertia": 0.596,
+      "friction": 1.214,
+      "front_brake_bias": 0.787,
+      "brake_torque": 1445,
+      "steer_limit": 0.445,
+      "ratios": [2.745, 2.011, 1.665, 1.448, 1.265, 1.093],
+      "primary_ratio": 1.723,
+      "final_drive": 2.722,
+      "idle_rpm": 1550,
+      "upshift": 12800,
+      "redline": 13700,
+      "launch": 4890,
+      "drag_area": 0.31,
+      "inertia": [145, 115, 41],
+      "shift": 0.113,
+      "front_stiffness": 14905,
+      "rear_stiffness": 15989,
+      "steering_gain": 1.27,
+      "tcs": 1.047,
+      "speed_limit": 0,
+      "suspension_extra": 0.073,
+      "throttle_rise": 5.63,
+      "bump_limit": 7046,
+      "rolling_factor": 0.015
+    }
   }
 ]
