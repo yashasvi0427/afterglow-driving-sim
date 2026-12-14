@@ -116,7 +116,7 @@ func trip(a:String,b:String,id:int,cap:float) -> void:
 			prior=street
 			turns+=1
 		var danger:=car.impact_count>impacts or game.world_resets>resets or stuck>480 or pilot.error>6.6
-		if tick%36==0 or danger:
+		if tick%36==0 or danger or not contacts:
 			f.store_csv_line(PackedStringArray([tick,pilot.cursor,pilot.error,car.speed*3.6,p.x,p.y,p.z,edge,contacts,car.impact_count,root.get_tree().get_node_count(),game.hud.gps_distance,game.urban.loaded,game.world_resets,pilot.target*3.6,rad_to_deg(float(car.get("bank"))) if pilot.bike else .0]))
 		if pilot.error>gap or danger:
 			var row:={"x":p.x,"z":p.z,"y":p.y,"edge":edge,"street":street,"metres":pilot.cursor,"tick":tick,

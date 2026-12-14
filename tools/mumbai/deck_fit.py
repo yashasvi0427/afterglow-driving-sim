@@ -248,3 +248,46 @@ def marine_lines_east(g,traces):
         fitted=compact(d,xyz,corner)
         traces[k]=np.round(fitted[::-1] if flip else fitted,5)
     print("MARINE_LINES",ids,h,flush=True)
+
+def vertical_curves(g,traces):
+    """Round tangent breaks with parabolic vertical curves.
+
+    The envelope solver caps grades but can instantaneously change from
+    7.7 percent to level. A light bike will leave that sharp crest. Blend
+    the old slopes over bounded intervals inside each elevated way. No
+    plan-view bend, endpoint, connected node or ground-level lip moves.
+    """
+    sections=0
+    displacement=0.
+    for key,source in traces.items():
+        if len(source)<3 or np.max(np.abs(source[:,1]))<1.85:continue
+        if g.parts[key][0] in (56683663,289540742):continue
+        d=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(source[:,[0,2]],axis=0),axis=1))]
+        if d[-1]<8.:continue
+        grade=np.diff(source[:,1])/np.maximum(np.diff(d),1.e-5)
+        changes=np.diff(grade)
+        bends=np.flatnonzero(np.abs(changes)>.005)+1
+        if not len(bends):continue
+        knots,p,initial=stations(source,1.32)
+        adjusted=False
+        for i,k in enumerate(bends):
+            station=d[k]
+            altitude=abs(source[k,1])
+            if altitude<1.85:continue
+            reach=min(13.25,station-.1,d[-1]-station-.1,(altitude-.53)/.083)
+            if i:reach=min(reach,.493*(station-d[bends[i-1]]))
+            if i+1<len(bends):reach=min(reach,.493*(d[bends[i+1]]-station))
+            if reach<2.65:continue
+            # For either direction the derivative is a linear blend of
+            # the incoming and outgoing gradients. At +/- reach, change
+            # in height and in grade are exactly zero.
+            dy=changes[k-1]*np.maximum(0.,reach-np.abs(knots-station))**2/(4.*reach)
+            displacement=max(displacement,np.max(np.abs(dy)))
+            p[:,1]+=dy
+            sections+=1
+            adjusted=True
+        if not adjusted:continue
+        fitted=np.round(compact(knots,p,initial),5)
+        assert np.allclose(source[[0,-1]],fitted[[0,-1]],atol=.0001)
+        traces[key]=fitted
+    print('VERTICAL_CURVES',sections,'maximum height adjustment',round(displacement,4),flush=True)
