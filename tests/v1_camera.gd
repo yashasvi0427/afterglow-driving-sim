@@ -2,6 +2,10 @@ extends SceneTree
 ## Deterministic input through the production session. No custom render geometry.
 const Pilot=preload("res://tests/v1_street_driver.gd")
 var pilot:Pilot
+var phase_origin:=0.
+var distance_min:=INF
+var detail:=false
+var seen_ids:={}
 const Game=preload("res://src/v1/app.gd")
 var game:Game
 var dest:String
@@ -40,6 +44,7 @@ func run() -> void:
 		"stills-south":await south_views()
 		"south":await south_movie()
 		"sample-south":await south_fixtures()
+		"probe-south":await traffic_options()
 		"mapping":await map_movie()
 		"bikes":await bikes()
 		_:
@@ -504,7 +509,16 @@ func south_views() -> void:
 	print("SIGHT_TRAFFIC ",JSON.stringify(game.urban.traffic_flow.report()))
 
 func follow_street() -> void:
-	if pilot:pilot.update(1./120.)
+	if not pilot:return
+	pilot.update(1./120.)
+	if detail:
+		for car in game.urban.traffic_flow.residents:
+			var gap:float=car.global_position.distance_to(game.player.global_position)
+			distance_min=minf(distance_min,gap)
+			if gap<7. and not seen_ids.has(car.ident):
+				seen_ids[car.ident]=true
+				var i:int=car.trip.edges[car.trip.cx]
+				print("NEAR ",car.kind," ",car.ident," at ",car.global_position," ",game.urban.streets.title(i)," ",car.speed," ",car.contact_type," phase=",game.urban.tick_clock," path=",pilot.cursor)
 
 func start_take(id:int,seed_value:int,tier:int) -> void:
 	var traffic:=game.urban.traffic_flow
@@ -523,9 +537,9 @@ func start_take(id:int,seed_value:int,tier:int) -> void:
 	game.density=tier
 	traffic.rng.seed=seed_value
 	traffic.index=0
-	traffic.time=0.
-	game.urban.tick_clock=0.
-	traffic.offset=0.
+	traffic.time=phase_origin
+	game.urban.tick_clock=phase_origin
+	traffic.offset=phase_origin
 	traffic.demand=traffic.LIMIT[tier]
 	traffic.prime(game.player.global_position,16)
 	if not physics_frame.is_connected(follow_street):physics_frame.connect(follow_street)
@@ -535,7 +549,7 @@ func stop_take() -> void:
 	print("TAKE ",game.current_record.id," path=",snappedf(pilot.cursor,.01)," real_m=",snappedf(pilot.distance,.01),
 		" error=",snappedf(pilot.peak,.01)," street=",game.urban.streets.road," km/h=",snappedf(game.player.speed*3.6,.1),
 		" touches=",game.player.impact_count," traffic=",game.urban.traffic_flow.residents.size()," lean=",snappedf(rad_to_deg(pilot.peak_bank),.1))
-	if pilot.peak>4. or game.player.impact_count>0 or not game.on_streets:flags+=1
+	if (pilot.peak>4. or game.player.impact_count>0 or not game.on_streets) and not detail:flags+=1
 	pilot=null
 
 func south_fixtures() -> void:
@@ -550,3 +564,15 @@ func south_movie() -> void:
 	camera(2)
 	await wait_frames(92)
 	stop_take()
+
+func traffic_options() -> void:
+	detail=true
+	for seq in [[18842,2,0.],[27,2,13.],[866,1,22.],[47,2,4.],[4174,1,10.],[12518,2,31.],[2,0,19.],[2026,1,19.],[448,3,14.],[234,2,6.]]:
+		phase_origin=seq[2]
+		seen_ids.clear()
+		distance_min=INF
+		start_take(10,seq[0],seq[1])
+		await wait_frames(340)
+		var dots:=game.urban.traffic_flow.report()
+		print("CONTEXT ",seq," min=",snappedf(distance_min,.01)," traffic=",dots.active," stopped=",dots.red_stops," crashes=",dots.in_contact)
+		stop_take()

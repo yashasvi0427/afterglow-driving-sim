@@ -1,4 +1,4 @@
-AFTERGLOW   /   MUMBAI                                            V1.4
+AFTERGLOW   /   MUMBAI                                            V1.5
 A playable development build. Unzip the archive before opening Afterglow.
 The universal Mac build is ad hoc signed and has no Apple notarization.
 This game uses no network connection or paid resources.
@@ -39,17 +39,31 @@ R or Y returns a fallen bike to the road. Settings includes Bike assists.
 Disable this for less roll damping and no electronic traction or brake
 control. Basic standstill support stays active.
 
-V1.4 covers seven cars and five bikes with seven coastal bookmarks and
-custom lane selection
-on the 3.919 km route. Cycle C through chase, low chase, bonnet, wide, cockpit and
-cinematic cameras. The right-hand-drive interiors include moving gauges
+V1.5 opens South Mumbai. Gold roads are playable for your vehicle.
+There are 19 starting places and a street search. Try heading inland
+at Dinshaw Wachha Road, then follow Jamshedji Tata Road to Veer Nariman
+Road to get back to Marine Drive. The main coast and side streets
+stream as you drive. A warning identifies wrong-way driving or an
+unsupported turn when the matching approach is known. Respect the
+direction of travel while choosing a lane. T works on two-way streets.
+
+Cycle C through chase, low chase, bonnet, wide, cockpit and cinematic
+cameras. The right-hand-drive interiors include moving gauges
 and a live right mirror. Fuel use is an estimate with no progression costs.
 The showroom's acceleration and maximum speeds were sampled on a flat
 simulated runway. Engine and body parameters are fictional estimates.
-Title traffic is animated. A physical oncoming taxi uses a single
-pass in free drive. Open intersections and the wider city remain in work.
-Other unverified geometry is estimated. Vehicle dynamics
-are simulations and cannot be used for real driving or safety decisions.
+The moving vehicles on the launch screen are animated. In free drive,
+local cars, taxis and buses follow short paths. Traffic density caps
+the additional vehicles at 0, 7, 16 or 28. A second fully simulated
+car still runs the original coastal encounter. Try Economy, Near and
+Light if needed. Junction timings and traffic are illustrative.
+
+Artist-built landmarks follow approximate mapped positions. Height,
+road shape between map observations, pavement, signs and facade
+details are estimates. Side streets and ramps can be rough. Some
+small roads, entrances and private links are inaccessible. None of
+the geographic or physical models are suitable for real navigation,
+driving practice or safety decisions.
 
 Map data © OpenStreetMap contributors, ODbL 1.0.
 Credits, licences and map provenance are in the Notices directory.

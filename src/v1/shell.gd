@@ -368,7 +368,8 @@ func cities() -> void:
 	t(56,225,"M A H A R A S H T R A",14,SUB)
 	rule(56,250,322)
 	t(56,306,app.fleet.selected().name,35,PAPER,true)
-	t(56,338,"Drive the waterfront at your own pace.",17,SUB,false,0,320)
+	var streets=app.urban.streets
+	t(56,338,("South Mumbai" if streets.meta.region=="south" else "Mumbai")+"    /    %s km of roads"%str(roundi(streets.meta.counts.km)),17,SUB,false,0,326)
 	item("light","Lighting",375,"Day" if app.day else "Sunset")
 	item("wet","Road surface",431,"Wet" if app.hud.wet else "Dry")
 	primary("city",56,595,327,"Choose a start")
