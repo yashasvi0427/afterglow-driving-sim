@@ -32,7 +32,7 @@ func generate(route:Course, geometry:=true) -> void:
 	collision_root = Node3D.new()
 	collision_root.name = "Contact surfaces"
 	add_child(collision_root)
-	if not track.mountain:
+	if not track.mountain and not track.network_active:
 		var ground := StaticBody3D.new()
 		var col := CollisionShape3D.new()
 		var plane := BoxShape3D.new()
@@ -45,6 +45,7 @@ func generate(route:Course, geometry:=true) -> void:
 		section(i,mini(i+65,route.points.size()-1),geometry)
 	var bars := Kit.new()
 	for end in [0.0,track.length]:
+		if track.network_active and end>0.:continue
 		var s := int(track.points.size()-1 if end > 0 else 0)
 		var a := -track.left[s]-(1.2 if track.mountain else PROMENADE)
 		var b := track.other[s]+track.right[s]+(1.2 if track.mountain else 5.8)
@@ -175,8 +176,9 @@ func section(first:int,last:int,geometry:bool) -> void:
 		strip(road,i,r,rn,c,d,0,0,Color(track.lanes_b[i]/5.0,base.g,0))
 		strip(road,i,l,ln,r,rn,0,0,Color(.2,0,0))
 		# The real kerb width and elevation are author estimates.
-		ridge(curb,i,a-PROMENADE,b-PROMENADE,a,b,KERB,WALL)
-		ridge(curb,i,c,d,c+7.3,d+7.3,KERB,WALL)
+		var sea_open:=track.crossing(m,true,1.5)
+		if not sea_open:ridge(curb,i,a-PROMENADE,b-PROMENADE,a,b,KERB,WALL)
+		if not track.network_active:ridge(curb,i,c,d,c+7.3,d+7.3,KERB,WALL)
 		if not opening:
 			ridge(curb,i,l,ln,r,rn,MEDIAN,WALL)
 			ridge(median,i,l,ln,r,rn,MEDIAN,Color("#a99c8d"))
@@ -190,18 +192,20 @@ func section(first:int,last:int,geometry:bool) -> void:
 				kerb_paint(stripes,i,l,ln,1.0,MEDIAN)
 				kerb_paint(stripes,i,r,rn,-1.0,MEDIAN)
 		if geometry:
-			kerb_paint(stripes,i,a,b,-1.,KERB)
-			kerb_paint(stripes,i,c,d,1.,KERB)
-			strip(walk,i,a-PROMENADE,b-PROMENADE,a,b,KERB,KERB,Color("#bba697"),0.0,PROMENADE)
-			strip(walk,i,c,d,c+12.5,d+12.5,KERB,KERB,Color("#998e8a"),0.0,12.5)
-			ridge(stone,i,a-PROMENADE,b-PROMENADE,a-PROMENADE+.62,b-PROMENADE+.62,.705,Color("#746e71"),-3.65)
-			ridge(stone,i,a-PROMENADE-.055,b-PROMENADE-.055,a-PROMENADE+.68,b-PROMENADE+.68,.746,Color("#b6aca2"),.636)
-			ridge(stone,i,c+4.52,d+4.52,c+4.89,d+4.89,.541,Color("#918281"))
+			if not sea_open:
+				kerb_paint(stripes,i,a,b,-1.,KERB)
+				strip(walk,i,a-PROMENADE,b-PROMENADE,a,b,KERB,KERB,Color("#bba697"),0.0,PROMENADE)
+				ridge(stone,i,a-PROMENADE,b-PROMENADE,a-PROMENADE+.62,b-PROMENADE+.62,.705,Color("#746e71"),-3.65)
+				ridge(stone,i,a-PROMENADE-.055,b-PROMENADE-.055,a-PROMENADE+.68,b-PROMENADE+.68,.746,Color("#b6aca2"),.636)
+			if not track.network_active:
+				kerb_paint(stripes,i,c,d,1.,KERB)
+				strip(walk,i,c,d,c+12.5,d+12.5,KERB,KERB,Color("#998e8a"),0.0,12.5)
+				ridge(stone,i,c+4.52,d+4.52,c+4.89,d+4.89,.541,Color("#918281"))
 			if i%3==0 and not opening:
 				var center := track.points[i]+track.rights[i]*(l+r)*.5
 				paint.box(center+UP*.201,Vector3(.13,.075,.134),Color("#ffac34"))
-		ridge(barriers,i,a-PROMENADE,b-PROMENADE,a-PROMENADE+.64,b-PROMENADE+.64,.74,WALL)
-		ridge(barriers,i,c+4.54,d+4.54,c+4.91,d+4.91,.56,WALL)
+		if not sea_open:ridge(barriers,i,a-PROMENADE,b-PROMENADE,a-PROMENADE+.64,b-PROMENADE+.64,.74,WALL)
+		if not track.network_active:ridge(barriers,i,c+4.54,d+4.54,c+4.91,d+4.91,.56,WALL)
 	if track.mountain:
 		hit_mesh(road,1,"Asphalt")
 		hit_mesh(gravel,1,"Shingle",.66)

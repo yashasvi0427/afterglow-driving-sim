@@ -19,11 +19,12 @@ func generate(route:Course) -> void:
 	random.seed=421016
 	far_material.shader=Haze
 	backdrop=JSON.parse_string(FileAccess.get_file_as_string("res://data/roads/bay.json"))
-	land()
+	if not track.network_active:land()
 	add_child(blocks)
 	landmarks()
-	streets()
-	skyline()
+	if not track.network_active:
+		streets()
+		skyline()
 	var water:=Coast.new()
 	add_child(water)
 	water.setup(track)

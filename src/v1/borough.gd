@@ -1,0 +1,259 @@
+extends Node3D
+## Local physics stays ahead of the driver. The street layer and decorative
+## cells share independent lifetimes and are never part of the saved pose.
+const Network=preload("res://src/v1/network.gd")
+const Archive=preload("res://src/v1/tile_archive.gd")
+const Grain=preload("res://src/presentation/grain.gd")
+const Asphalt=preload("res://src/v1/streets.gdshader")
+const Road=preload("res://src/world/road.gd")
+const CELL:=Network.CELL
+const GRIP:={1:.73,2:.57,3:.49,4:1.,5:.975,6:.84,7:.674,8:.814,9:.814,10:1.,16:.785,19:.785,21:1.}
+const BLOCK:=[11,14,17,18,20]
+const CONTROL_RATE:=.079
+const NA:=Vector2i(-1000,-1000)
+var streets:=Network.new()
+var atlas:=Archive.new()
+var cells:Dictionary={}
+var distance_level:=1
+var quality:=1
+var graphics:=false
+var active:=false
+var material:=ShaderMaterial.new()
+var target:=Vector3.ZERO
+var recent:=NA
+var queue:Array[Vector2i]=[]
+var loaded:=0
+var dropped:=0
+var faults:=0
+var peak:=0
+var generated_us:=0
+var longest_us:=0
+var max_triangles:=0
+var tick_clock:=0.
+var pending_refresh:=0.
+var next_update:=0.
+var last_position:=Vector3.ZERO
+var temp_age:=0.
+var sampled:Dictionary={}
+var saved:Dictionary={}
+var stages:Dictionary={}
+var game
+var near_coast:=true
+var area_name:=""
+var landmarks
+var city_blocks
+var traffic_flow
+var measure_only:=false
+var active_criteria:=false
+var focus_zone:=NA
+var urgency:=false
+
+func setup(session,graphics_on:bool) -> bool:
+	name="South Mumbai"
+	game=session
+	graphics=graphics_on
+	if not streets.read_index(session.course):
+		push_error("Cannot open street graph")
+		return false
+	if not atlas.setup("roads",streets.meta.region):
+		push_error("Cannot open streets")
+		return false
+	var route=game.course
+	material.shader=Asphalt
+	if graphics:material.set_shader_parameter("grain",Grain.get_texture())
+	active=true
+	route.network_active=true
+	route.streets=streets
+	route.gaps=streets.coast_ranges.duplicate()
+	route.town=streets.inland.duplicate()
+	route.bay=streets.seaward.duplicate()
+	return true
+
+func configure(tier:int,far_level:int,wet:bool) -> void:
+	var change:=quality!=tier or distance_level!=far_level
+	quality=tier
+	distance_level=far_level
+	material.set_shader_parameter("rain",float(wet))
+	if change:recent=NA
+
+func draw_surface(parent:Node3D,shapes:Dictionary) -> void:
+	var xyz:=PackedVector3Array()
+	var uv:=PackedVector2Array()
+	for k:int in shapes:
+		if k==21:continue
+		var vertices:PackedVector3Array=shapes[k]
+		xyz.append_array(vertices)
+		var tag:=PackedVector2Array()
+		tag.resize(vertices.size())
+		tag.fill(Vector2(k,0.))
+		uv.append_array(tag)
+	if xyz.is_empty():return
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=xyz
+	arrays[Mesh.ARRAY_TEX_UV]=uv
+	var m:=ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	m.surface_set_material(0,material)
+	var ground:=MeshInstance3D.new()
+	ground.name="Pavement"
+	ground.mesh=m
+	ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ground)
+	max_triangles=maxi(max_triangles,xyz.size()/3)
+
+static func collision(parent:Node3D,faces:PackedVector3Array,mask:int,grip:float,label:String) -> void:
+	if faces.is_empty():return
+	var geom:=ConcavePolygonShape3D.new()
+	geom.set_faces(faces)
+	geom.backface_collision=true
+	var collider:=CollisionShape3D.new()
+	collider.shape=geom
+	var body:=StaticBody3D.new()
+	body.collision_layer=mask
+	body.collision_mask=2
+	body.name=label
+	body.set_meta(&"grip",grip)
+	body.add_child(collider)
+	parent.add_child(body)
+
+func contact(part:Node3D,shapes:Dictionary) -> void:
+	var masks:={}
+	for k:int in shapes:
+		if not GRIP.has(k) and not BLOCK.has(k):continue
+		var factor:=float(GRIP.get(k,0.))
+		var group:PackedVector3Array=masks.get(factor,PackedVector3Array())
+		group.append_array(shapes[k])
+		masks[factor]=group
+	for grip:float in masks:
+		collision(part,masks[grip],1 if grip>0 else 4,grip,"Guide" if grip==0. else ("Asphalt" if grip==1. else "Surface"))
+
+func load_tile(key:Vector2i) -> bool:
+	if cells.has(key):return true
+	if not atlas.sections.has(key):return false
+	var start:=Time.get_ticks_usec()
+	var data:=atlas.read(key)
+	if data.is_empty():
+		faults+=1
+		return false
+	var part:=Node3D.new()
+	part.name="Streets_%d_%d"%[key.x,key.y]
+	part.set_meta(&"cell",key)
+	contact(part,data.geometry)
+	if graphics:draw_surface(part,data.geometry)
+	add_child(part)
+	if not data.detail.is_empty():part.set_meta(&"street",data.detail)
+	cells[key]=part
+	loaded+=1
+	peak=maxi(peak,cells.size())
+	var time:=Time.get_ticks_usec()-start
+	generated_us+=time
+	longest_us=maxi(longest_us,time)
+	return true
+
+func release(key:Vector2i) -> void:
+	if not cells.has(key):return
+	var old:Node3D=cells[key]
+	cells.erase(key)
+	remove_child(old)
+	old.queue_free()
+	dropped+=1
+
+func clear_all() -> void:
+	for k in cells.keys():release(k)
+	queue.clear()
+	recent=NA
+
+func nearby(centre:Vector2i,r:int) -> Array[Vector2i]:
+	var list:Array[Vector2i]=[]
+	for i in range(centre.x-r,centre.x+r+1):
+		for j in range(centre.y-r,centre.y+r+1):
+			var k:=Vector2i(i,j)
+			if atlas.sections.has(k):list.append(k)
+	return list
+
+func radius() -> int:
+	if not graphics:return 1
+	return [2,3,4][distance_level]
+
+func refresh(key:Vector2i,eager:bool) -> void:
+	var r:=radius()
+	var future:=nearby(key,r)
+	var centre:=Vector2(target.x,target.z)/CELL
+	var by_distance:=func(a:Vector2i,b:Vector2i):
+		return (Vector2(a)+Vector2(.5,.5)).distance_squared_to(centre)<(Vector2(b)+Vector2(.5,.5)).distance_squared_to(centre)
+	future.sort_custom(by_distance)
+	queue.clear()
+	for k:Vector2i in cells.keys():
+		var q:Vector2i=(k-key).abs()
+		if q.x>r+1 or q.y>r+1:release(k)
+	for k in future:
+		if cells.has(k):continue
+		var delta:=(k-key).abs()
+		if (delta.x<=1 and delta.y<=1) or eager:load_tile(k)
+		else:queue.append(k)
+	recent=key
+
+func focus(p:Vector3,eager:=false) -> void:
+	target=p
+	var key:=Network.cell(Network.xz(target))
+	if key!=recent or eager:refresh(key,eager)
+
+func probe(p:Vector3) -> void:
+	# Collision probes may refer to another district while the map is up.
+	# Retain the current camera area until the player confirms the new start.
+	var key:=Network.cell(Network.xz(p))
+	if key==focus_zone and cells.has(key):return
+	if cells.size()>(2*radius()+3)**2+24:
+		for old:Vector2i in cells.keys():
+			var delta:=(old-recent).abs()
+			if maxi(delta.x,delta.y)>radius()+1:release(old)
+	for k in nearby(key,1):load_tile(k)
+	focus_zone=key
+
+func stream() -> void:
+	if queue.is_empty():return
+	var deadline:=Time.get_ticks_usec()+(1800 if quality>0 else 1000)
+	while not queue.is_empty():
+		load_tile(queue.pop_front())
+		if Time.get_ticks_usec()>=deadline:break
+
+func teleport(p:Vector3) -> void:
+	focus(p,true)
+	streets.clear_history()
+	sampled={}
+	next_update=0.
+	near_coast=coast_distance(p)<51.
+	last_position=p
+
+func coast_distance(p:Vector3) -> float:
+	if p.x>451. or p.y>15. or p.z>323. or p.x< -1042. or p.z< -3210.:return INF
+	var q:Vector2=game.course.nearest(p)
+	return p.distance_to(game.course.at(q.x))
+
+func tick(dt:float) -> void:
+	tick_clock+=dt
+	next_update-=dt
+	if next_update>0.:return
+	next_update=CONTROL_RATE
+	var player=game.player
+	var p:Vector3=player.global_position
+	focus(p)
+	var look:Vector3=-player.global_basis.z
+	streets.mode=Network.MOTO if player.wheels.size()==2 else Network.AUTO
+	sampled=streets.local(p,look,streets.last_edge,39.)
+	var previous:=streets.direction
+	var issue:=streets.observe(sampled,streets.mode)
+	near_coast=false
+	if not sampled.is_empty():
+		var edge:int=sampled.edge
+		near_coast=bool(streets.flags(edge)&Network.COAST)
+		if not near_coast and sampled.distance<15. and p.x<445. and p.z> -3180. and p.z<298.:
+			near_coast=coast_distance(p)<25.
+	if player.speed>1.3 and issue!="" and issue!=previous:game.hud.display(issue,2.58)
+
+func measurements() -> Dictionary:
+	return {"reads":atlas.reads,"loaded":loaded,"dropped":dropped,"live":cells.size(),"peak":peak,
+		"longest_cell_us":longest_us,"cpu_build_us":generated_us,"decode_us":atlas.micros,
+		"decoded_bytes":atlas.bytes,"largest_cell":atlas.largest,"faults":faults,"lookups":streets.lookups,
+		"candidate_edges":streets.tested,"max_visible_cell_triangles":max_triangles}

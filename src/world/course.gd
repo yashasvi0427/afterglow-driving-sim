@@ -25,6 +25,16 @@ var upper_place:=""
 var slope_name:=""
 var city := ""
 var slots: Array[float] = []
+var network_active:=false
+var town:Array[Vector2]=[]
+var bay:Array[Vector2]=[]
+var streets
+
+func crossing(d:float,sea_side:bool,margin:=0.) -> bool:
+	if not network_active:return false
+	for opening:Vector2 in (bay if sea_side else town):
+		if d>=opening.x-margin and d<=opening.y+margin:return true
+	return false
 
 func _init(key: String="marine") -> void:
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://data/roads/%s.json"%key))

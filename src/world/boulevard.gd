@@ -51,7 +51,7 @@ func setup(road: Road) -> void:
 			if minf(median_width(s-8.),minf(median_width(s),median_width(s+8.)))>1.735 and not track.in_gap(s,13.):
 				bed(s-11.,s-1.)
 				bed(s+1.,s+11.)
-		if not track.in_gap(s,8.5):
+		if not track.in_gap(s,8.5) and not track.crossing(s,false,6.) and not track.crossing(s,true,6.):
 			if id%2==0: seat(s,edge-6.42)
 			else: seat(s,outer+2.98,true)
 			if id%4==1: bin_at(s+2.9,edge-6.97)
@@ -91,16 +91,16 @@ func lining() -> void:
 		var edge:=-track.value(track.left,s)
 		var land:=outer+random.randf_range(1.58,3.06)
 		var side:=edge-random.randf_range(.876,1.596)
-		if not track.in_gap(s,4.8) and absf(s-1023.)>61. and absf(s-350.)>12.:
+		if not track.in_gap(s,4.8) and not track.crossing(s,false,8.2) and absf(s-1023.)>61. and absf(s-350.)>12.:
 			plant(s,land,1 if i%5==2 else 0)
 			if i%5==3: plant(s+5.64,outer+7.4,0)
 		# Keep long, open views across the bay and clear the scripted kerb run.
-		if not track.in_gap(s,8.82) and (s<201. or s>301.) and absf(s-1004.)>40.:
+		if not track.in_gap(s,8.82) and not track.crossing(s,true,6.) and (s<201. or s>301.) and absf(s-1004.)>40.:
 			if i%6==0 or i%6==3:
 				plant(s,side,0 if i%4!=0 else 1,.93)
 			elif i%9==2 and s<2000.:
 				plant(s,side,1)
-		if i%5==2 and not track.in_gap(s,5.5):
+		if i%5==2 and not track.in_gap(s,5.5) and not track.crossing(s,false,7.):
 			var p:=track.at(s,outer+3.87,.126)
 			var basis:=track.basis_at(s)
 			for dx in range(-2,3):
@@ -201,6 +201,7 @@ func drain(s:float,x:float) -> void:
 
 func junctions() -> void:
 	for slot in range(1,track.gaps.size()-1):
+		if track.network_active:break
 		var bounds:=track.gaps[slot]
 		var s:=(bounds.x+bounds.y)*.5
 		var lateral:=track.value(track.other,s)+track.value(track.right,s)
@@ -239,6 +240,7 @@ func junctions() -> void:
 	for item in [[157.,false,"मरीन ड्राइव्ह","Marine Drive"],[321.,false,"चर्चगेट","Churchgate"],[751.,false,"चर्चगेट","Churchgate"],[1144.,false,"मरीन लाईन्स","Marine Lines"],[1950.,false,"गिरगाव","Girgaon"],[3204.,false,"चौपाटी","Chowpatty"],[2524.,true,"मरीन लाईन्स","Marine Lines"],[1123.,true,"नरिमन पॉईंट","Nariman Point"],[618.,true,"नरिमन पॉईंट","Nariman Point"]]:
 		var d:float=item[0]
 		var back:bool=item[1]
+		if track.crossing(d,not back,4.):continue
 		var axis:=track.basis_at(d)
 		var edge:=-track.value(track.left,d)-1.017
 		if back:
