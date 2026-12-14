@@ -73,7 +73,7 @@ func aspect(edge:int,time:float) -> int:
 	return GREEN if period<13.9 else (AMBER if period<16.38 else RED)
 
 func controls(edge:int) -> bool:
-	if not net.flags(edge)&Net.SIGNAL:return false
+	if not net.flags(edge)&Network.SIGNAL:return false
 	if enabled.has(edge):return enabled[edge]
 	var length:=net.length_of(edge)
 	var allow:=length>4.
@@ -82,9 +82,9 @@ func controls(edge:int) -> bool:
 	if allow and length<17.2:
 		var start:=net.node(edge,false)
 		var first:=net.line(edge)[0]
-		for prev in net.candidates(Net.xz(first),2.3):
+		for prev in net.candidates(Network.xz(first),2.3):
 			if net.node(prev,true)!=start or net.group(prev)==net.group(edge):continue
-			if net.flags(prev)&(Net.JUNCTION|Net.SIGNAL):
+			if net.flags(prev)&(Network.JUNCTION|Network.SIGNAL):
 				allow=false
 				break
 	enabled[edge]=allow
