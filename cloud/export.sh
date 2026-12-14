@@ -33,9 +33,14 @@ with zipfile.ZipFile(tpz) as z:
         if name.startswith('linux'): path.chmod(0o755)
 print("Verified matching templates.")
 PY
-"$engine" --headless --path . --import >"$output/import.log" 2>&1
-"$engine" --headless --path . --export-release "macOS" "$output/Afterglow.zip" >"$output/mac.log" 2>&1
-"$engine" --headless --path . --export-release "Linux" "$output/Afterglow.x86_64" >"$output/linux.log" 2>&1
+run_engine(){
+  local log="$1"
+  shift
+  "$engine" --headless --path . "$@" >"$output/$log.log" 2>&1 || { tail -18 "$output/$log.log" >&2; return 1; }
+}
+run_engine import --import
+run_engine mac --export-release "macOS" "$output/Afterglow.zip"
+run_engine linux --export-release "Linux" "$output/Afterglow.x86_64"
 if grep -hE '(^ERROR:|SCRIPT ERROR|SHADER ERROR)' "$output"/{import,mac,linux}.log; then exit 3; fi
 test -s "$output/Afterglow.zip"
 test -s "$output/Afterglow.x86_64"
