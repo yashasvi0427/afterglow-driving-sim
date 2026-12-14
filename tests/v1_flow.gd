@@ -148,6 +148,16 @@ func go() -> void:
 	game.driver.manual(0,0,0)
 	await frames(8)
 	check(game.player.speed<.4,"Reset to road")
+	game.density=0
+	key(KEY_1)
+	check(not game.taxi.visible and game.taxi.freeze and game.taxi.global_position.y< -200.,"Traffic off persists on road reset")
+	key(KEY_4)
+	check(not game.taxi.freeze and game.taxi.visible,"Contact test uses second body when traffic off")
+	key(KEY_R)
+	check(not game.taxi.visible and game.taxi.freeze,"Contact reset respects traffic setting")
+	game.density=2
+	key(KEY_1)
+	check(game.taxi.visible and not game.taxi.freeze,"Traffic restored")
 	key(KEY_ESCAPE)
 	game.action("garage")
 	check(game.page=="studio" and not paused and game.player.freeze,"Return to garage")

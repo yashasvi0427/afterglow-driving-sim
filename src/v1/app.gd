@@ -39,7 +39,7 @@ var launch_index:=0
 var launch_back:=false
 var descent_time:=0.
 var locations:=[["Nariman Point",276.7],["Churchgate",979.5],["Marine Lines",1723.],["Back Bay",3145.]]
-var show_build:=false
+var was_trial:=false
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -159,6 +159,7 @@ func staged() -> void:
 	taxi.visible=false
 	taxi.global_position=Vector3(0,-250.,0)
 	driver.reset()
+	was_trial=false
 	chase.dragging=false
 	view.current=true
 	start_time=0.
@@ -239,16 +240,24 @@ func choose_colour(i:int) -> void:
 	shell.pick("colour")
 	write_options()
 
+func position_cab(enabled:bool) -> void:
+	taxi.visible=enabled
+	taxi.freeze=not enabled or player.freeze
+	if not enabled:
+		taxi.global_position=Vector3(0,-250,0)
+		hold_taxi=true
+		cab_active=false
+
+func spawn(m:float,back:=false,speed_kmh:=0.,extra:=0.,reset_other:=true) -> void:
+	super.spawn(m,back,speed_kmh,extra,reset_other)
+	position_cab(density>0 or was_trial)
+
 func start_drive() -> void:
 	staged()
 	player.visible=true
 	taxi.visible=density>0
 	chase.mode=0
 	spawn(locations[launch_index][1],launch_back)
-	if density==0:
-		taxi.global_position=Vector3(0,-250,0)
-		cab_active=false
-		hold_taxi=true
 	hud.odometer=0.
 	descent_time=0.
 	enter("descent",[])
@@ -512,9 +521,9 @@ func command(k:Key) -> void:
 			elif k==KEY_2:spawn(course.mark(137188112)+83.,true)
 			elif k==KEY_7:start_pickup()
 			else:
-				taxi.freeze=false
-				taxi.visible=true
+				was_trial=true
 				start_trial(k-KEY_1+1)
+				was_trial=false
 			hud.odometer=0.
 		KEY_B:
 			hud.quiet=false
@@ -542,7 +551,9 @@ func command(k:Key) -> void:
 
 func _physics_process(dt:float) -> void:
 	if page!="drive":return
+	var original_trial:=challenge
 	super._physics_process(dt)
+	if original_trial!=0 and challenge==0 and density==0:position_cab(false)
 	if driver.joystick>=0:
 		var x:=Input.get_joy_axis(driver.joystick,JOY_AXIS_RIGHT_X)
 		var y:=Input.get_joy_axis(driver.joystick,JOY_AXIS_RIGHT_Y)
@@ -583,7 +594,7 @@ func title_frame() -> void:
 	view.h_offset=-1.41
 	view.far=4900.
 	view.near=.044
-	view.global_position=base*Vector3(-4.95+.19*sway,.863+.19*sin(angle_time*.32),-3.64-.19*sway)
+	view.global_position=base*Vector3(-5.415+.089*sway,.796+.076*sin(angle_time*.32),-3.114-.085*sway)
 	view.look_at(base*Vector3(0,.36,.15))
 	for i in range(traffic.get_child_count()):
 		var actor:=traffic.get_child(i) as MeshInstance3D
