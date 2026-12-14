@@ -42,3 +42,16 @@ bash cloud/v1_capture.sh ../screen bikes 1280x720
 ## Source and scope
 
 Geographic data © OpenStreetMap contributors under ODbL 1.0, from Geofabrik's western zone. See `assets/notices/MUMBAI.txt` and the reproducible extraction under `tools/mumbai`. A database feature is not by itself a claim of driveable coverage. Only the original coastal corridor is available through V1.3. Body and engine specifications are authored estimates. Recorded results describe the simulation. Movie playback cadence and headless steps per second do not establish native M2 frame rate.
+
+## V1.4 · Interactive map
+
+The local map uses the saved OpenStreetMap crop. The exact input hash is checked in `tools/mumbai/cartography.py`. The script projects the data to the same local metric frame as both Marine Drive ways, then compresses 3,210 groups of road segments and triangles. Run `python tools/mumbai/cartography.py /path/to/empty/output` with the prerequisites in the geographic notes. Compare the two chart files in `data/mumbai`. A nominal point can represent a neighbourhood or a landmark. The seven quick starts label convenient positions along Marine Drive. Those names indicate nearby districts or attractions. They do not identify exact entrances.
+
+The V1.4 display marks the coastal strip in gold. An off-road pin first offers the nearest suitable position on the selected carriageway. The map displays the offset when it is significant. A mapped-only choice needs a separate clear-road preview before confirmation. In free drive the map preserves the existing vehicle while browsing. The preview inset then shows the current vehicle, and the orientation marker shows the proposed position. The selected vehicle's body, roof and overhangs are checked by a box against static and dynamic bodies. Six downward probes test level ground. Lane-width and junction tests precede the overlap query. A second check at confirmation protects against changed conditions. The guard refuses changes if there is no suitable candidate. It is conservative near junctions and boundaries.
+
+`tests/v1_map.gd` samples both directions and all vehicles, rechecks altered poses, inserts physical obstacles and settles the vehicles on seven marked starts. The graphical flow additionally tests drag and scroll targets, synthetic gamepad inputs and keyboard search.
+
+```sh
+bash cloud/v1_capture.sh ../screen stills-map 1280x720
+bash cloud/v1_capture.sh ../screen mapping 1280x720
+```

@@ -1,4 +1,4 @@
-AFTERGLOW   /   MUMBAI                                            V1.3
+AFTERGLOW   /   MUMBAI                                            V1.4
 A playable development build. Unzip the archive before opening Afterglow.
 The universal Mac build is ad hoc signed and has no Apple notarization.
 This game uses no network connection or paid resources.
@@ -9,7 +9,16 @@ R revs the engine, L toggles the lights, A and D orbit, + and − zoom,
 Z returns to the initial view. Use [ and ] to switch models, X to compare.
 The shoulder buttons cycle models. Use Enter to choose a column.
 Select the current vehicle with Enter. In the city screen, choose
-light and road conditions. Pick a location, direction and Start here.
+light and road conditions. Choose a gold start or click the map for
+the nearest playable lane. Check the preview and choose Start Here.
+
+Drag or use WASD to pan. Scroll or use + and − to zoom. Slash opens
+search, P drops a pin, left and right flip heading. R recentres and
+0 shows Mumbai. Grey locations are map references. Find nearest road
+offers a preview before placing the car or bike at another location.
+On a controller use the left stick to pan, bumpers to zoom, X to pin,
+Y to flip, D-pad to browse, A to activate and B to return. Use G or
+click the minimap during play. Resume keeps your current drive intact.
 
 WASD or arrow keys drive. Brake to a stop and hold S to reverse.
 Space operates the handbrake. C cycles views, Q looks back. Drag and
@@ -30,7 +39,8 @@ R or Y returns a fallen bike to the road. Settings includes Bike assists.
 Disable this for less roll damping and no electronic traction or brake
 control. Basic standstill support stays active.
 
-V1.3 covers seven cars and five bikes with four coastal starting points
+V1.4 covers seven cars and five bikes with seven coastal bookmarks and
+custom lane selection
 on the 3.919 km route. Cycle C through chase, low chase, bonnet, wide, cockpit and
 cinematic cameras. The right-hand-drive interiors include moving gauges
 and a live right mirror. Fuel use is an estimate with no progression costs.
