@@ -300,7 +300,7 @@ func showroom() -> void:
 		t(834,64,"%02d    /    %02d"%[n+1,max_n],19,col,false,1)
 		for d in [-1,1]:
 			var tag:="prev" if d<0 else "next"
-			var x:=834.+d*110.
+			var x:float=834.+d*110.
 			arrow(x,57,GOLD if hot==tag else col,float(d),8.)
 			target(tag,x-33,28,66,57)
 		chip("compare",1045,612,174,"Compare specs")

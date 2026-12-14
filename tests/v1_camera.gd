@@ -1,0 +1,103 @@
+extends SceneTree
+## Deterministic input through the production session. No custom render geometry.
+const Game=preload("res://src/v1/app.gd")
+var game:Game
+var dest:String
+var clip:String
+var frame:=0
+var flags:=0
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	var args:=OS.get_cmdline_user_args()
+	clip=args[0]
+	dest=args[1]
+	game=Game.new()
+	game.testing=true
+	root.add_child(game)
+	game.driver.override_inputs=true
+	if clip!="stills":
+		game.quality=0
+		game.apply_quality()
+	await wait_frames(3)
+	match clip:
+		"stills":await stills()
+		"launch":await launch()
+		_:
+			printerr("Unknown shot list")
+			flags+=1
+	print("V1_DONE ",clip," ",frame," flags=",flags)
+	if game.motor:game.motor.silence()
+	if game.soundscape:game.soundscape.stop()
+	await wait_frames(6)
+	quit(int(flags>0))
+
+func wait_frames(count:int) -> void:
+	for i in range(count):
+		await process_frame
+		frame+=1
+
+func shot(label:String) -> void:
+	await wait_frames(2)
+	await RenderingServer.frame_post_draw
+	var picture:=root.get_texture().get_image()
+	var err:=picture.save_jpg(dest.path_join(label+".jpg"),.965)
+	if err!=OK:flags+=1
+	print("SHOT ",label," ",picture.get_size()," ",game.page," ",game.fleet.selected().name," ",snappedf(game.player.speed*3.6,.1))
+
+func stills() -> void:
+	await shot("01-Title")
+	game.action("settings")
+	await shot("02-Settings")
+	game.action("controls")
+	await shot("03-Controls")
+	game.back()
+	game.back()
+	game.action("start")
+	await shot("04-Showroom")
+	game.studio.turn(-1.81,.07)
+	game.action("paint:4")
+	game.action("rev")
+	game.rev_time=1.12
+	await shot("05-Paint")
+	game.action("select")
+	await shot("06-City")
+	game.action("city")
+	game.action("point:1")
+	await shot("07-Location")
+	game.action("begin")
+	game.descent_time=1.2
+	await shot("08-Fly")
+	game.descent_time=2.375
+	await wait_frames(3)
+	game.driver.manual(.78,0,0)
+	await shot("09-Drive")
+	game.open_pause()
+	await shot("10-Pause")
+	game.action("settings")
+	game.action("light")
+	game.back()
+	game.resume()
+	await shot("11-Day")
+
+func launch() -> void:
+	await wait_frames(32)
+	game.action("start")
+	for i in range(61):
+		if i==9:game.action("rev")
+		if i==27:game.action("paint:4")
+		if i>11:game.studio.turn(-.034,.001)
+		await wait_frames(1)
+	game.action("select")
+	await wait_frames(17)
+	game.action("city")
+	game.action("point:1")
+	await wait_frames(18)
+	game.action("begin")
+	for i in range(162):
+		if game.page=="drive":game.driver.manual(.94,0,0)
+		await wait_frames(1)
+	print("LAUNCH ",game.page," station=",game.station," speed=",game.player.speed*3.6)
+	if game.page!="drive" or game.player.speed<4.:flags+=1
