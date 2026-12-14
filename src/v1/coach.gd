@@ -502,7 +502,7 @@ func utility_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 
 # All front trim is drawn on the same swept section as the bumper.
 # u runs across half of the moulding, v from the lower edge to the bonnet.
-func nose(side:float,u:float,v:float,depth:=.0) -> Vector3:
+func bumper_point(side:float,u:float,v:float,depth:=.0) -> Vector3:
 	var r:=u*u
 	var x:=body_width*(u-.036*pow(u,8.))
 	var z:=fore-.055+.048*r+.361*pow(u,12.)+pow(v-.5,2.)*.055
@@ -528,10 +528,10 @@ func return_panel(p:Vector3,side:float) -> Vector3:
 	return row[4]-X*side*.062-Y*.038
 
 func nose_patch(kit:Kit,s:float,u:float,w:float,lower:Vector2,upper:Vector2,depth:float,tint:Color) -> void:
-	var a:=nose(s,u,lower.x,depth)
-	var b:=nose(s,w,lower.y,depth)
-	var c:=nose(s,w,upper.y,depth)
-	var d:=nose(s,u,upper.x,depth)
+	var a:=bumper_point(s,u,lower.x,depth)
+	var b:=bumper_point(s,w,lower.y,depth)
+	var c:=bumper_point(s,w,upper.y,depth)
+	var d:=bumper_point(s,u,upper.x,depth)
 	kit.patch(a,b,c,d,tint,Vector3(s*u*u,.0,-1.+pow(u,4.)))
 
 func air_intake(s:float,one:float,two_:float,base:float,top:float,fin_count:int) -> void:
@@ -557,8 +557,8 @@ func front_moulding(s:float) -> void:
 	var rows:=[]
 	for i in range(41):
 		var u:=i/40.
-		var rim:=nose(s,u,1.)
-		rows.append(PackedVector3Array([nose(s,u,.0),nose(s,u,.23),nose(s,u,.68),rim,return_panel(rim,s)]))
+		var rim:=bumper_point(s,u,1.)
+		rows.append(PackedVector3Array([bumper_point(s,u,.0),bumper_point(s,u,.23),bumper_point(s,u,.68),rim,return_panel(rim,s)]))
 	loft(body,rows,Color.WHITE,Vector3(.6*s,.29,-1.),true)
 	var lip:PackedVector3Array=rows[-1]
 	for i in range(lip.size()-2):
@@ -568,8 +568,8 @@ func front_moulding(s:float) -> void:
 	for j in range(29):
 		var u:=j/29.
 		var w:=(j+1.)/29.
-		var a:=nose(s,u,.012,.031)
-		var b:=nose(s,w,.012,.031)
+		var a:=bumper_point(s,u,.012,.031)
+		var b:=bumper_point(s,w,.012,.031)
 		var h:=Y*(.021 if sport else .028)
 		var tuck:=Vector3(-.085*s,0.,.153)
 		trim.patch(a,b,b+h,a+h,BLACK,Vector3(u*u*s,0.,-1.))
@@ -600,7 +600,7 @@ func front_moulding(s:float) -> void:
 	for i in range(3 if agni else 2):
 		var u:=(.559+.104*i) if agni else (.589+.132*i)
 		var axis:=Vector3(s*pow(u,5.),.0,-1.).normalized()
-		projector(nose(s,u,.743,.019),r,axis)
+		projector(bumper_point(s,u,.743,.019),r,axis)
 
 func modern_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 	var agni:=code=="agni"
@@ -626,7 +626,7 @@ func modern_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 			lamps.beam(centre+X*s*.414-Y*.054,end-X*s*.089-Y*.036,.022,.023,RED)
 			lamps.beam(end-X*s*.089-Y*.036,end+Y*.038,.023,.024,RED)
 			stop.beam(centre+X*s*.346+Y*.016,end-X*s*.059+Y*.058,.029,.033,STRIP)
-	emblem(nose(1.,.0,.822,.017),-Z)
+	emblem(bumper_point(1.,.0,.822,.017),-Z)
 	emblem(tail+Y*cy+Z*.061,Z)
 
 func extras() -> void:
