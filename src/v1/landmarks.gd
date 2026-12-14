@@ -531,7 +531,22 @@ func cinema() -> void:
 	for i in range(-3,4):
 		shell.box(Vector3(i*1.4,12.65,14.938),Vector3(.55,15.655-abs(i)*.876,.542),mint if i%2 else Pearl)
 	trim.box(Vector3(0,9.74,15.227),Vector3(13.14,3.15,.35),Deep)
-	lettering(Vector3(0.,9.784,15.457),"R E G A L",2.16,Gold,1,Basis.IDENTITY,189.)
+	lettering(Vector3(0.,9.784,15.49),"R E G A L",2.16,Gold,1,Basis.IDENTITY,189.)
+	for s:float in [-1.,1.]:
+		trim.box(Vector3(0.,9.74+s*1.523,15.422),Vector3(13.36,.095,.097),Copper)
+		trim.box(Vector3(s*6.602,9.74,15.422),Vector3(.098,3.126,.099),Copper)
+		for i in range(24):
+			lights.box(Vector3((i-11.5)*.538,9.74+s*1.336,15.457),Vector3(.074,.077,.084),Gold)
+	for j in range(-7,8):
+		trim.box(Vector3(j*2.61,4.177,17.108),Vector3(.275,.907,.157),Copper)
+		lights.box(Vector3(j*2.61,4.177,17.208),Vector3(.064,.582,.097),Gold)
+	# A stepped canopy and ticket windows at street level.
+	trim.box(Vector3(0.,1.379,15.032),Vector3(6.14,2.759,1.561),Glass)
+	trim.box(Vector3(.0,.914,15.842),Vector3(6.41,.138,.375),Copper)
+	trim.box(Vector3(.0,2.764,15.741),Vector3(6.587,.395,.881),Pearl)
+	for j in range(-2,3):
+		trim.box(Vector3(j*1.48,1.373,15.862),Vector3(.067,2.628,.081),Copper)
+	lettering(Vector3(.0,2.294,15.911),"B O X   O F F I C E",.429,Pearl,1)
 	for s:float in [-1.,1.]:
 		for k in range(3):
 			shell.box(Vector3(12.61*s,7.89+k*2.94,13.67),Vector3(12.36,1.645,.423),Glass)

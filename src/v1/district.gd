@@ -296,7 +296,10 @@ func install(parent:Node3D,key:Vector2i,builder) -> void:
 		for entry:Array in data.detail[tag]:
 			var loc:=Vector2(entry[0],entry[1])
 			if loc.distance_squared_to(Vector2(1102.88,-537.))<12.96*12.96:continue
-			if loc.distance_squared_to(Vector2(1209.2,337.1))<22.4*22.4:continue
+			var regal:=loc-Vector2(1209.2,337.1)
+			if regal.length_squared()<22.4*22.4:continue
+			var frontage:=regal.dot(Vector2(.772,-.636))
+			if tag=="tree" and frontage>0. and frontage<46. and absf(regal.dot(Vector2(.636,.772)))<10.4:continue
 			filtered.append(entry)
 		data.detail[tag]=filtered
 	var walls:=barrier_faces(data.geometry,data.detail)

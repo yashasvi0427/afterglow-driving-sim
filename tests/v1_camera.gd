@@ -44,6 +44,14 @@ func run() -> void:
 		"stills-south":await south_views()
 		"stills-skyline":await city_art()
 		"stills-sites":await locations_stills()
+		"stills-guide":await guide_stills()
+		"stills-traffic":await traffic_stills()
+		"stills-finish":
+			await guide_stills()
+			await locations_stills()
+			game.day=false
+			game.twilight()
+			await city_art()
 		"south":await south_movie()
 		"link":await link_movie(6,1,241)
 		"probe-link":
@@ -437,15 +445,15 @@ func monuments() -> void:
 	game.view.fov=51.
 	var k:=2
 	for row in [
-			["Gateway",Vector3(1342.1,3.8,568.6),Vector3(1425.4,11.,628.4),38.],
+			["Gateway",Vector3(1378.2,2.643,593.6),Vector3(1425.4,11.,628.4),36.],
 			["Quay",Vector3(1428.1,18.51,695.5),Vector3(1339.,13.38,591.),52.],
 			["Palace",Vector3(1353.2,5.07,647.79),Vector3(1290.,16.457,646.42),54.],
 			["Railway",Vector3(1413.3,6.13,-1346.94),Vector3(1501.,20.,-1353.),48.],
 			["Rajabai",Vector3(793.21,2.72,-177.23),Vector3(952.,26.5,-236.6),43.],
 			["Court",Vector3(846.41,4.53,-381.21),Vector3(976.,9.817,-383.5),49.],
-			["Fountain",Vector3(1071.71,1.877,-543.),Vector3(1102.9,3.85,-537.),34.],
+			["Fountain",Vector3(1070.82,2.439,-540.1),Vector3(1102.9,3.85,-537.),34.],
 			["Cricket",Vector3(312.,62.303,-1208.661),Vector3(490.,7.51,-1259.6),57.],
-			["Cinema",Vector3(1237.11,3.73,299.),Vector3(1209.2,8.,337.1),47.],
+			["Cinema",Vector3(1244.11,3.93,307.87),Vector3(1210.2,7.85,337.1),46.],
 			["Coastal-ramp",Vector3(-175.,17.21,-2531.74),Vector3(62.,2.,-2511.),53.]]:
 		game.urban.teleport(row[1])
 		game.view.current=true
@@ -608,14 +616,15 @@ func city_art() -> void:
 		["Bandra",Vector3(-532.,31.94,-12737.67),Vector3(-169.,12.4,-12631.),45.],
 		["Haji-Ali",Vector3(-1189.2,8.04,-5958.732),Vector3(-1277.,11.3,-6098.),29.],
 		["Worli",Vector3(-698.,27.17,-9241.),Vector3(0.,81.,-8799.),34.],
-		["Science",Vector3(-743.,11.78,-6992.),Vector3(-658.,13.,-6912.),31.],
-		["BKC",Vector3(4650.,71.,-15406.),Vector3(4732.,22.,-15557.),61.],
+		["Science",Vector3(-670.,22.91,-6957.7),Vector3(-658.,11.6,-6912.),40.],
+		["BKC",Vector3(4556.,26.1,-15547.),Vector3(4822.,16.8,-15741.),48.],
 		["Lower-Parel",Vector3(285.,144.,-8889.),Vector3(866.,105.,-8302.),36.],
-		["Fountain",Vector3(1071.71,1.877,-543.),Vector3(1102.9,3.85,-537.),34.],
-		["Cinema",Vector3(1237.11,3.73,299.),Vector3(1209.2,8.,337.1),47.],
-		["Gateway",Vector3(1342.1,3.8,568.6),Vector3(1425.4,11.,628.4),38.],
+		["Fountain",Vector3(1070.82,2.439,-540.1),Vector3(1102.9,3.85,-537.),34.],
+		["Cinema",Vector3(1244.11,3.93,307.87),Vector3(1210.2,7.85,337.1),46.],
+		["Gateway",Vector3(1378.2,2.643,593.6),Vector3(1425.4,11.,628.4),36.],
 		["Juhu",Vector3(-155.,9.27,-20214.),Vector3(448.,4.8,-20277.),27.],
-		["Powai",Vector3(9113.,74.,-21267.),Vector3(9362.,13.,-22122.),43.]]
+		["Powai",Vector3(9139.,51.,-21291.),Vector3(8843.,8.3,-21901.),35.],
+		["Borivali-station",Vector3(3845.,12.74,-33488.),Vector3(3770.,2.32,-33381.),38.]]
 	for row in lineup:
 		game.urban.teleport(row[1])
 		game.view.current=true
@@ -693,3 +702,79 @@ func link_movie(which:int,tier:int,seed1:int) -> void:
 	# can end behind slower vehicles and report their measured speeds.
 	if clip=="link" and game.player.speed*3.6<64.:flags+=1
 	stop_take()
+
+func guide_stills() -> void:
+	game.range_level=1
+	game.quality=1
+	game.density=2
+	game.apply_quality()
+	if not await interior_launch(3,"Churchgate"):return
+	game.open_locations()
+	game.picker.landmark(landmark_id("Gateway of India"))
+	await shot("16-Destination")
+	game.action("guide")
+	for j in range(51):
+		await wait_frames(1)
+		if not game.guide.worker:break
+	if game.guide.plan.is_empty() or game.page!="drive":
+		flags+=1
+		printerr("FAIL no guide")
+		return
+	await shot("17-Free-drive-guide")
+	game.open_locations()
+	var line:PackedVector2Array=game.guide.plan.chart
+	var area:=Rect2(line[0],Vector2.ZERO)
+	for p in line:area=area.expand(p)
+	game.picker.zoom=clampf(minf(619./maxf(1.,area.size.x),438./maxf(1.,area.size.y)),.023,.988)
+	game.picker.centre=area.get_center()
+	game.picker.invalidate()
+	await shot("18-Route-overview")
+	game.close_map()
+	game.guide.clear()
+	if not await interior_launch(10,"Mahim"):return
+	game.open_locations()
+	game.picker.landmark(landmark_id("Bandra"))
+	game.action("guide")
+	for j in range(60):
+		await wait_frames(1)
+		if not game.guide.worker:break
+	if game.guide.plan.is_empty():
+		flags+=1
+		printerr("FAIL no bike guide")
+		return
+	game.driver.manual(.523,.0,.0)
+	await wait_frames(17)
+	camera(4)
+	await shot("19-Ghat-instruments")
+	camera(0)
+	await shot("20-North-on-the-Ghat")
+	game.driver.manual(.0,.0,.0)
+	game.guide.clear()
+
+func traffic_stills() -> void:
+	game.density=3
+	if not await interior_launch(1,"Lower Parel"):return
+	await wait_frames(17)
+	game.hud.visible=false
+	game.view.current=true
+	game.view.fov=44.
+	game.view.h_offset=0.
+	game.set_physics_process(false)
+	game.player.freeze=true
+	game.player.visible=false
+	var seen:={}
+	var actors:=game.urban.traffic_flow.residents
+	print("TRAFFIC_MODELS ",actors.size())
+	for actor in actors:
+		if seen.has(actor.kind):continue
+		seen[actor.kind]=true
+		var t:=actor.global_transform
+		var scale:=2.05 if actor.kind==1 else 1.
+		var side:=-1. if actor.kind%2==1 else 1.
+		game.view.global_position=t*(Vector3(3.795*side,.77,-4.637)*scale)
+		game.view.look_at(t.origin,Vector3.UP)
+		await shot("21-Ambient-%d-front"%actor.kind)
+		if actor.kind in [0,1]:
+			game.view.global_position=t*(Vector3(2.76,.89,4.233)*scale)
+			game.view.look_at(t.origin,Vector3.UP)
+			await shot("22-Ambient-%d-rear"%actor.kind)
