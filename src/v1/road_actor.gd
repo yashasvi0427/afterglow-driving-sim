@@ -33,6 +33,7 @@ var waiting:=false
 var advanced:=0
 var blocked_since:=.0
 var rolling:=false
+var intent:Array[Transform3D]=[]
 var guide:=Transform3D.IDENTITY
 var goal_position:=Vector3.ZERO
 var planned:=Transform3D.IDENTITY

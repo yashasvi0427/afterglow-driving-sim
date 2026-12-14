@@ -725,6 +725,8 @@ func _physics_process(dt:float) -> void:
 	hud.fuel_ratio=fuel_litres/float(current_record.tank)
 	var original_trial:=challenge
 	super._physics_process(dt)
+	if cab_active and density>0 and challenge==0 and not practice and urban.traffic_flow.brake_taxi:
+		taxi.controls(.0,1.,cab_controls.steer)
 	if original_trial!=0 and challenge==0 and density==0:position_cab(false)
 	if driver.joystick>=0:
 		var x:=Input.get_joy_axis(driver.joystick,JOY_AXIS_RIGHT_X)

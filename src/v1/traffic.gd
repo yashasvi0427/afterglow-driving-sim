@@ -4,6 +4,7 @@ extends Node3D
 const Net=preload("res://src/v1/network.gd")
 const Plan=preload("res://src/v1/lane_plan.gd")
 const Signals=preload("res://src/v1/junctions.gd")
+const Conflicts=preload("res://src/v1/conflicts.gd")
 const Commuter=preload("res://src/v1/commuters.gd")
 const Actor=preload("res://src/v1/road_actor.gd")
 const Y:=Vector3.UP
@@ -14,6 +15,9 @@ var game
 var streets:Net
 var signals:Signals
 var residents:Array[Actor]=[]
+var yields:=0
+var brake_taxi:=false
+var cab_wait:=.0
 var nearby:=PackedInt32Array()
 var hub:=Vector3(INF,0.,0.)
 var rng:=RandomNumberGenerator.new()
@@ -73,6 +77,8 @@ func clear() -> void:
 	initial=true
 	hub=Vector3(INF,0.,0.)
 	activity=0.
+	brake_taxi=false
+	cab_wait=.0
 	if game.hud:game.hud.traffic_icons.clear()
 
 func refresh(p:Vector3) -> void:
@@ -239,6 +245,7 @@ func decide(car:Actor,p:Vector3) -> void:
 	car.step_period=2./120. if sq<70.**2 else (6./120. if sq<139.**2 else 14./120.)
 	car.wait_control=7./120. if sq<83.**2 else (13./120. if sq<144.**2 else 22./120.)
 	car.wet=game.hud.wet
+	car.intent.clear()
 	var plan:=car.trip
 	var old:=car.wanted
 	var target:=plan.limit(car.progress,car.speed,signals,time,car.half_length)
@@ -257,6 +264,16 @@ func decide(car:Actor,p:Vector3) -> void:
 		if tr.origin.distance_squared_to(car.guide.origin)>2304.:continue
 		gap=minf(gap,nearby_limit(car,tr.origin,-tr.basis.z,other.half_width,other.half_length,
 			other.linear_velocity.length() if other.unpiloted else other.speed,other.ident))
+	var ahead:=gap
+	if game.taxi.visible and game.cab_active:
+		ahead=minf(ahead,Conflicts.avoid_cab(car,game.taxi.global_transform,game.taxi.linear_velocity))
+	for other:Actor in residents:
+		if other==car or other.unpiloted:continue
+		if other.guide.origin.distance_squared_to(car.guide.origin)>2304.:continue
+		ahead=minf(ahead,Conflicts.along(car,other))
+	if ahead<gap:
+		gap=ahead
+		yields+=1
 	if gap<38.:
 		var follow:=sqrt(maxf(0.,gap-.793)*(4.42 if car.kind==1 else 5.871))
 		target=minf(target,follow)
@@ -316,6 +333,10 @@ func tick(dt:float,now:float) -> void:
 				populate(p,initial or (residents.size()<3 and not game.player.speed>4.))
 		icons()
 		if residents.size()>=mini(6,demand) or time-offset>2.48:initial=false
+	cab_wait-=dt
+	if cab_wait<=.0:
+		cab_wait=.061
+		brake_taxi=game.taxi.visible and game.cab_active and Conflicts.cab_needs_brakes(game.taxi,residents)
 	near=0
 	sparse=0
 	road_time+=dt
@@ -336,4 +357,4 @@ func report() -> Dictionary:
 		"seconds":road_time,"vehicle_metres":travelled,"taxis":city_cabs,"buses":coaches,"cars":commuting,"rickshaws":three_wheels,"scooters":scooters,
 		"edges":route_count,"illegal":illegal,"right_bias":contraflow,"red_passes":red_passes,
 		"red_stops":red_stops,"resumed":restarts,"in_contact":contact_count,"player_or_cab":car_contact,
-		"brake_commands":brake_changes,"route_time_us":plans_us,"max_plan_us":plan_peak_us,"decisions":computations}
+		"yields":yields,"brake_commands":brake_changes,"route_time_us":plans_us,"max_plan_us":plan_peak_us,"decisions":computations}
