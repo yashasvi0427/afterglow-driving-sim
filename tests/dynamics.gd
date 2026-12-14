@@ -188,7 +188,7 @@ func impact(lead: int, offset: float) -> void:
 				exit = now
 				after = true
 	var loss := 0.5 * a.mass * (entry.length_squared()-exit.length_squared()) / 1000.0
-	result({"hit_tick":contacted,"a_before_kmh":entry.x*3.6,"b_before_kmh":entry.y*3.6,"a_after_kmh":exit.x*3.6,"b_after_kmh":exit.y*3.6,"longitudinal_loss_kJ":loss,"max_yaw_rate_rad_s":omega,"max_yaw_deg":rad_to_deg(yaw),"peak_contact_Ns":a.impact_peak,"a_zone":a.impact_zone,"b_zone":b.impact_zone,"events":a.impact_count})
+	result({"hit_tick":contacted,"a_before_kmh":entry.x*3.6,"b_before_kmh":entry.y*3.6,"a_after_kmh":exit.x*3.6,"b_after_kmh":exit.y*3.6,"longitudinal_loss_kJ":loss,"max_yaw_rate_rad_s":omega,"max_yaw_deg":rad_to_deg(yaw),"peak_contact_Ns":a.impact_peak,"a_zone":a.impact_zone,"b_zone":b.impact_zone,"events":a.impact_count,"a_impulse_Ns_xyz":xyz(a.impact_vector),"b_impulse_Ns_xyz":xyz(b.impact_vector)})
 	require(after and exit.x < entry.x and exit.y > entry.y and loss > 0.2,stage+" momentum transfer")
 	require(absf(exit.x+exit.y-entry.x-entry.y)<0.85,stage+" longitudinal momentum")
 	require(a.impact_peak>30.0 and b.impact_peak>30.0 and a.impact_count>=1,stage+" contact signal")
@@ -285,6 +285,8 @@ func run() -> void:
 	await impact(30,0)
 	await impact(10,0)
 	await impact(10,1.08)
+	await glancing_contact(.37)
+	await glancing_contact(0.)
 	await hill(0)
 	await hill(240)
 	require(results.grade_10pct_240kg.front_compression_mm > results.grade_10pct_0kg.front_compression_mm+4.0,"payload compression")
@@ -371,3 +373,41 @@ func service_fixture() -> void:
 	var fixed:=await deviation(loaded,"corrected")
 	require(absf(flat)<.015 and damaged>.48 and absf(reloaded-damaged)<.015,"alignment persistency")
 	require(absf(fixed-flat)<.015 and loaded.scuffed.has("wing-left"),"service restores steering independently of cosmetic marks")
+
+func xyz(v:Vector3) -> Array:
+	return [v.x,v.y,v.z]
+
+func glancing_contact(tangential:float) -> void:
+	begin("glance_friction_%02d"%roundi(tangential*100))
+	var a:=spawn(Vector3.ZERO,40.,Basis(Vector3.UP,deg_to_rad(-6.)))
+	var b:=spawn(Vector3(2.037,0.,-1.8),30)
+	a.physics_material_override.friction=tangential
+	b.physics_material_override.friction=tangential
+	var first:=-1
+	var last_a:=a.linear_velocity
+	var last_b:=b.linear_velocity
+	var after_a:=Vector3.ZERO
+	var after_b:=Vector3.ZERO
+	var peak:=0.
+	var separation:=0.
+	for i in range(189):
+		await physics_frame
+		tick+=1
+		record(a)
+		record(b,"B")
+		if a.car_contacts>0 and first<0: first=tick
+		if first<0:
+			last_a=a.linear_velocity
+			last_b=b.linear_velocity
+		elif tick==first+3:
+			after_a=a.linear_velocity
+			after_b=b.linear_velocity
+			separation=b.linear_velocity.x-a.linear_velocity.x
+		peak=maxf(peak,maxf(absf(a.angular_velocity.y),absf(b.angular_velocity.y)))
+	result({"friction":tangential,"hit_tick":first,"a_pre_mps":xyz(last_a),"b_pre_mps":xyz(last_b),
+		"a_post_mps":xyz(after_a),"b_post_mps":xyz(after_b),"a_impulse_Ns_xyz":xyz(a.impact_vector),
+		"b_impulse_Ns_xyz":xyz(b.impact_vector),"peak_contact_Ns":a.impact_peak,"a_zone":a.impact_zone,
+		"b_zone":b.impact_zone,"lateral_separation_mps":separation,"yaw_peak":peak,"events":a.impact_count})
+	require(first>0 and first<168 and a.impact_peak>35.,"lateral contact recorded")
+	require(absf(a.impact_vector.x)>absf(a.impact_vector.z) and peak>.034,"glance is transverse and induces rotation")
+	require(a.impact_peak<results.impact_40_10_000.peak_contact_Ns*.5,"glance is lighter than the closing impact")

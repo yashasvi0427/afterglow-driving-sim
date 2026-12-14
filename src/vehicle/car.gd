@@ -38,6 +38,7 @@ var shift_time := 0.0
 var lifetime := 0.0
 var driven_distance := 0.0
 var car_contacts := 0
+var impact_vector:=Vector3.ZERO
 var payload := 0.0
 var alignment := 0.0
 
@@ -120,6 +121,7 @@ func place(tr: Transform3D, velocity_mps: float = 0.0) -> void:
 	impact_peak = 0.0
 	impact_zone = ""
 	car_contacts = 0
+	impact_vector = Vector3.ZERO
 	impact_position = Vector3.ZERO
 
 func controls(gas: float, foot_brake: float, right: float, parking: float = 0.0, reverse: bool = false) -> void:
@@ -201,6 +203,7 @@ func _read_impacts(state: PhysicsDirectBodyState3D) -> void:
 		if strongest > impact_peak:
 			impact_peak = strongest
 			impact_position = p
+			impact_vector = manifolds[obj][0]
 			impact_zone = section + "-" + corner
 		if cooldown == 0.0:
 			impact_count += 1
