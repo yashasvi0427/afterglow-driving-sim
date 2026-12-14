@@ -46,6 +46,7 @@ func run() -> void:
 		"stills-sites":await locations_stills()
 		"stills-guide":await guide_stills()
 		"stills-traffic":await traffic_stills()
+		"stills-garage":await garage_stills()
 		"stills-finish":
 			await guide_stills()
 			await locations_stills()
@@ -776,3 +777,31 @@ func traffic_stills() -> void:
 			game.view.global_position=t*(Vector3(2.76,.89,4.233)*scale)
 			game.view.look_at(t.origin,Vector3.UP)
 			await shot("22-Ambient-%d-rear"%actor.kind)
+
+func garage_stills() -> void:
+	# A reproducible view of each showroom model without interface chrome.
+	# Use the real showroom, lamps and orbit distance limits.
+	game.quality=2
+	game.apply_quality()
+	game.open_studio()
+	for id in range(12):
+		game.change_model(id)
+		game.shell.visible=false
+		game.studio.touched=true
+		var code:String=game.fleet.selected().id
+		var small:=id>=7
+		game.studio.pitch=.081 if not small else .071
+		game.studio.angle=2.171 if small else 2.256
+		game.studio.zoom=[.671,.643,.653,.61,.611,.601,.634,.704,.734,.707,.802,.699][id]
+		await wait_frames(3)
+		game.set_process(false)
+		game.view.h_offset=0.
+		if small:game.view.v_offset=-.121
+		await shot("Garage-%02d-%s"%[id,code])
+		game.studio.angle=-1.593 if small else -1.672
+		game.studio.pitch=.043
+		game.studio.frame(game.view,.0,small,id>0 and not small)
+		game.view.h_offset=.012
+		await shot("Line-%02d-%s"%[id,code])
+		game.view.v_offset=.0
+		game.set_process(true)
