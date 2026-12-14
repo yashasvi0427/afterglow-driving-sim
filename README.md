@@ -6,7 +6,7 @@ Start beside the hotels at Nariman Point. A teal Kiran 1.3 S is waiting with its
 
 ## Play
 
-* On a Mac, extract the packaged build and open **Afterglow.app**. The private build is ad-hoc signed and has no Apple notarization. If it is blocked, keep system security enabled and use the source project.
+* On a Mac, extract the packaged build into a fresh folder outside synced Documents or Desktop storage and open **Afterglow.app**. The private build is ad-hoc signed and has no Apple notarization. If it is blocked, keep system security enabled and use the source project.
 * For source, extract the project ZIP into a fresh folder. Import `Afterglow/project.godot` in the standard build of Godot 4.7.2 and press **F5**. The main scene is `src/game/drive.tscn`. A first import needs time to build font and shader caches. An existing Godot executable can also launch it using `godot --path .` from this folder.
 * On Linux x86-64, extract the separate Linux ZIP and leave `Afterglow.pck` beside `Afterglow.x86_64`. Run `./Afterglow.x86_64` in a graphical session.
 
@@ -39,7 +39,7 @@ For gamepad mappings and the Mac launch notes see [Start here](docs/Start%20here
 
 Two bounded road sections, one original front-drive vehicle design, a second simulated vehicle, four independent suspension and tyre contacts, live instruments, procedural engine and tyre sound, a stop exercise and repeatable demos. Driving distances follow the mapped axes through the road network. Mumbai uses a 3.919 km outbound axis including the Nariman Point approach. The return axis measures 3.945 km. The hill road is 7.648 km in plan and 7.695 km along its estimated profile.
 
-Side streets and entrances are scenic. The pickup marker is fictional. The project has no fare economy, branching street network, full traffic system or tournament yet. The ride, impact and alignment models are game parameters. See [scope, measurements and known limits](docs/BASELINE.md) and [the evidence map](docs/EVIDENCE.md).
+Side streets and entrances are scenic. The pickup marker is fictional. The project has no fare economy, branching street network, full traffic system or tournament yet. The ride, impact and alignment models are game parameters. An impact reading with a tilde (for example, ~5611 N·s) comes from a momentum estimate on a very brief contact. See [scope, measurements and known limits](docs/BASELINE.md) and [the evidence map](docs/EVIDENCE.md).
 
 ## Develop and verify
 
@@ -48,10 +48,10 @@ From this project folder, with a compatible Godot executable on PATH and Python 
 ```bash
 export GODOT_BIN=godot
 bash cloud/check.sh ../check
-CHECK_HANDLING=1 FULL_ROUTE=1 bash cloud/check.sh ../full
+CHECK_CORNERING=1 CHECK_HANDLING=1 FULL_ROUTE=1 bash cloud/check.sh ../full
 python3 tests/audit_results.py ../full ../check
 ```
 
-The complete run includes both directions on both roads. For wall-clock measurements, graphics, Movie Maker, export and recovery see the [reproduction guide](docs/REPRODUCE.md). Read the [system guide](docs/ARCHITECTURE.md) before adding new cities or vehicle types. [The design proposal](docs/Afterglow-Design-Brief.md), [starter task](FIRST_TASK.md), [conventions](AGENTS.md) and original nine reference points are retained in the project.
+The complete run includes both directions on both roads, steering at three process rates and nine traction and cornering trials. For wall-clock measurements, graphics, Movie Maker, export and recovery see the [reproduction guide](docs/REPRODUCE.md). Read the [system guide](docs/ARCHITECTURE.md) before adding new cities or vehicle types. [The design proposal](docs/Afterglow-Design-Brief.md), [starter task](FIRST_TASK.md), [conventions](AGENTS.md) and original nine reference points are retained in the project.
 
 Map data © OpenStreetMap contributors under [ODbL 1.0](https://www.openstreetmap.org/copyright). Modified Copernicus DEM GLO-30. See [credits and data terms](assets/notices/CREDITS.txt). Code and original art remain in private version control. Third-party materials retain their own terms.
