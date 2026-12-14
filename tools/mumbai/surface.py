@@ -256,9 +256,41 @@ def strips(pts,low,high):
 def ribbon(a,b):return panels(a[:-1],b[:-1],b[1:],a[1:])
 
 
-def raised(tile,points,half,negative,rail_a,rail_b,clearance,group):
+def deck_joins(surface):
+    # An OSM node may split a bend into multiple ways. Two cross-sections
+    # perpendicular to their own axes leave a pie-shaped crack on the outer
+    # shoulder. Give degree-two spans one shared section at every such joint.
+    blocks=defaultdict(list)
+    for group in surface.grade:
+        line=surface.p[group]
+        w,seq,_=surface.g.parts[group]
+        half=lanes(surface.g,w)[0]+.06
+        for k,n in [(0,1),(-1,-2)]:
+            if abs(line[k,1])<.011:continue
+            vec=xz(line[n]-line[k])
+            blocks[seq[k]].append((group,k,vec/max(.001,np.linalg.norm(vec)),half))
+    ends={}
+    for u,arms in blocks.items():
+        if len(arms)!=2:continue
+        a,b=arms
+        if a[2]@b[2]>-.33 or abs(a[3]-b[3])>.025:continue
+        tangent=a[2]-b[2]
+        tangent/=np.linalg.norm(tangent)
+        side=np.array([-tangent[1],0.,tangent[0]])*a[3]/(a[2]@tangent)
+        for mark,z in ((a,1.),(b,-1.)):
+            owner,k=mark[:2]
+            ends[owner,k]=side*(z if k==0 else -z)
+    print("MITRED_RIBBONS",len(ends)//2,flush=True)
+    return ends
+
+
+def raised(tile,points,half,negative,rail_a,rail_b,clearance,group,starts=None,ends=None):
     pts=points.copy()
     a,b=strips(pts,-half-.06,half+.06)
+    for k,edge in [(0,starts),(-1,ends)]:
+        if edge is None:continue
+        a[k]=pts[k]-edge
+        b[k]=pts[k]+edge
     tile.add(DECK,ribbon(a,b))
     plinth=np.array([0.,-.57,0.])
     tile.add(SOFFIT,ribbon(a+plinth,b+plinth))
@@ -486,6 +518,7 @@ class Surface:
                 continue
             self.running.append(shape)
             self.parts.append(group)
+        self.weld=deck_joins(self) if g.region=="mumbai" else {}
         self.street=Store(self.running)
         self.nonzero=Store(self.raised)
         self.trenches=Store(self.trench)
@@ -562,7 +595,8 @@ class Surface:
         grade=self.grade.get(group,0)
         half,n,left=lanes(g,w)
         start,end=first and self.junction(node0),last and self.junction(node1)
-        if grade:raised(tile,path,half,grade<0,not start,not end,self.clearance,group)
+        if grade:raised(tile,path,half,grade<0,not start,not end,self.clearance,group,
+            self.weld.get((group,0)) if first else None,self.weld.get((group,-1)) if last else None)
         kind=road_class(t)
         if w not in g.marine_ids:
             stencil(tile,path,half,n,direction(t),kind,4.9 if start else .11,4.9 if end else .11)
