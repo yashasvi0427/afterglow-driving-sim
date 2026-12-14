@@ -7,7 +7,7 @@ var cycles:int
 var history:Array=[]
 var problems:Array[String]=[]
 var results:={}
-var version:=Engine.get_version_info().string
+var version:String=Engine.get_version_info().string
 
 func _initialize() -> void:
 	call_deferred("check_all")
