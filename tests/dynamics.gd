@@ -287,6 +287,8 @@ func run() -> void:
 	await impact(10,1.08)
 	await glancing_contact(.37)
 	await glancing_contact(0.)
+	require(absf(results.glance_friction_37.a_impulse_Ns_xyz[2])>125. and absf(results.glance_friction_00.a_impulse_Ns_xyz[2])<1.,"tangential contact responds to material friction")
+	require(results.glance_friction_37.b_zone=="door-left" and results.glance_friction_37.a_zone=="front-right","glance distinguishes door and bumper")
 	await hill(0)
 	await hill(240)
 	require(results.grade_10pct_240kg.front_compression_mm > results.grade_10pct_0kg.front_compression_mm+4.0,"payload compression")
