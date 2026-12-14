@@ -441,7 +441,7 @@ class Surface:
             # generated faces and keep the graph link and restriction intact.
             dist=float(np.sum(delta(geometry)))
             count=max(1,math.ceil(dist/146.))
-            pieces=[geometry] if count==1 else [stretch(geometry,dist*k/count,dist*(k+1)/count) for k in range(count)]
+            pieces=[geometry] if count==1 else [stretch(geometry,dist*k/count-.052,dist*(k+1)/count+.052) for k in range(count)]
             for index,part in enumerate(pieces):
                 if part is None:continue
                 owner=cell((part[0]+part[-1])*.5)

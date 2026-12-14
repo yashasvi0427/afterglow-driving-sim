@@ -1,0 +1,158 @@
+"""Fit a continuous game surface to ambiguous approaches.
+
+A bridge tag does not contain an elevation profile. Two estimated ramps
+can occupy the same space, especially where a carriageway fans out. Work
+on the undirected surface strips, matching their heights only within the
+overlap. The output never introduces a legal turn or moves an OSM node.
+"""
+from collections import defaultdict
+from heapq import heappush,heappop,heapify
+import numpy as np
+import shapely as geo
+
+
+def stations(path,pitch):
+    distance=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(path[:,[0,2]],axis=0),axis=1))]
+    marks=np.arange(pitch,distance[-1],pitch)
+    # Keep original corners and avoid sub-centimetre slopes.
+    ends=np.searchsorted(distance,marks)
+    marks=marks[np.minimum(marks-distance[ends-1],distance[ends]-marks)>.22]
+    knots=np.sort(np.r_[distance,marks])
+    xyz=np.stack([np.interp(knots,distance,v) for v in path.T],axis=1)
+    return knots,xyz,np.searchsorted(knots,distance)
+
+
+def compact(d,xyz,corners):
+    # Remove only temporary stations that still have a constant slope.
+    slope=np.diff(xyz[:,1])/np.maximum(.0001,np.diff(d))
+    keep=np.r_[True,np.abs(np.diff(slope))>.00002,True]
+    keep[corners]=True
+    return xyz[keep]
+
+
+def cap(values,pipes):
+    queue=[(v,i) for i,v in enumerate(values)]
+    heapify(queue)
+    while queue:
+        u,i=heappop(queue)
+        if u>values[i]:continue
+        for j,cost in pipes[i]:
+            t=u+cost
+            if t<values[j]-1.e-9:
+                values[j]=t
+                heappush(queue,(t,j))
+
+
+def fit(g,traces,width):
+    """Upper envelope for physically reachable grades, in metres.
+
+    An extra zero-height constraint flattens a low shared approach. Decks
+    far enough apart to clear a vehicle are left separate. There is no
+    survey of individual ramps and some short spans stay level.
+    """
+    original=list(traces)
+    gids=np.array(original)
+    widths=np.array([width(g,g.parts[k][0])[0] for k in original])
+    axes=geo.STRtree([geo.LineString(traces[k][:,[0,2]]) for k in original])
+    paths={}
+    groups=[]
+    knots={}
+    ceiling=[]
+    pipes=defaultdict(list)
+    starts={}
+    joins=defaultdict(list)
+    ends={}
+    def pair(i,j,cost=0.):
+        pipes[i].append((j,cost));pipes[j].append((i,cost))
+    for idx,k in enumerate(original):
+        line=traces[k]
+        if np.max(np.abs(line[:,1]))<=.00001:continue
+        d,p,corners=stations(line,2.23)
+        paths[k]=p
+        knots[k]=d,corners
+        begin=len(ceiling)
+        end=begin+len(d)-1
+        starts[k]=begin
+        ceiling.extend(np.abs(p[:,1]))
+        groups.extend([idx]*len(d))
+        for j,length in enumerate(np.diff(d)):
+            pair(begin+j,begin+j+1,length*.07685)
+        a,b=g.parts[k][1][0],g.parts[k][1][-1]
+        ends[k]=(a,b)
+        joins[a].append((k,begin))
+        joins[b].append((k,end))
+    if not paths:return traces
+    for u,arms in joins.items():
+        hub=arms[0][1]
+        for k,i in arms[1:]:pair(hub,i)
+        degree=len({g.edges[j].group for j in g.nfrom[u]+g.nto[u]})
+        if degree<3:continue
+        for k,i in arms:
+            d=knots[k][0]
+            r=widths[groups[i]]+1.7
+            steps=np.flatnonzero((d if starts[k]==i else d[-1]-d)<r)
+            for step in steps:pair(hub,starts[k]+int(step))
+    # Query only near strips. A through connection to the preceding
+    # segment is not a crossing. Keep its slope on the other side.
+    points=np.concatenate(list(paths.values()),axis=0)
+    samples=geo.points(points[:,[0,2]])
+    owners=np.array(groups)
+    i,j=axes.query(samples,predicate='dwithin',distance=widths[owners]+widths.max())
+    mask=owners[i]!=j
+    i,j=i[mask],j[mask]
+    distance=geo.distance(samples[i],axes.geometries[j])
+    mask=distance<widths[owners[i]]+widths[j]-.57
+    i,j=i[mask],j[mask]
+    near=geo.line_locate_point(axes.geometries[j],samples[i])
+    ground=set()
+    overlap=set()
+    for a,b,station in zip(i.tolist(),gids[j].tolist(),near.tolist()):
+        ka=original[groups[a]]
+        if b not in paths:
+            ground.add(a)
+            continue
+        d=knots[b][0]
+        m=int(np.searchsorted(d,station))
+        if m>=len(d) or (m>0 and station-d[m-1]<d[m]-station):m-=1
+        z=starts[b]+m
+        if m==0 or m==len(d)-1:
+            u=ends[b][0 if m==0 else 1]
+            if u in ends[ka] and len(joins[u])==2:continue
+        if z==a:continue
+        # Consecutive samples must agree across an oblique overlap too.
+        if m>0:overlap.add(tuple(sorted((a,z-1))))
+        overlap.add(tuple(sorted((a,z))))
+        if m+1<len(d):overlap.add(tuple(sorted((a,z+1))))
+    y=list(ceiling)
+    before=np.sum(np.abs(points[:,1])>4.)
+    sgn=np.sign(points[:,1])
+    remaining=sorted(overlap)
+    total=0
+    for round_id in range(80):
+        cap(y,pipes)
+        change=0
+        for i in ground:
+            if 1.e-6<y[i]<3.04:
+                y[i]=0.
+                change+=1
+        keep=[]
+        for i,j in remaining:
+            if abs(y[i]*sgn[i]-y[j]*sgn[j])>=3.04:
+                keep.append((i,j))
+                continue
+            if sgn[i]!=sgn[j]:y[i]=y[j]=0.
+            pair(i,j)
+            change+=1
+        total+=change
+        remaining=keep
+        if not change:break
+    else:raise ValueError("Approach constraints did not converge")
+    for k,p in paths.items():
+        i=starts[k]
+        win=slice(i,i+len(p))
+        p[:,1]=sgn[win]*y[win]
+        d,corners=knots[k]
+        traces[k]=np.round(compact(d,p,corners),5)
+    print("APPROACHES","groups",len(paths),"stations",len(y),"constraints",total,
+          "iterations",round_id,"above 4m",before,"retained",int(np.sum(np.asarray(y)>4.)),flush=True)
+    return traces

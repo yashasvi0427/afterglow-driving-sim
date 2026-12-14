@@ -142,6 +142,7 @@ def path3(g,group,alt):
             # A small bridge over a drain can keep road level. Raising the
             # deck on a short span creates a hump at an adjacent junction.
             points[:,1]=0.
+            points=np.asarray([(g.p[u][0],.0,g.p[u][1]) for u in nodes],dtype=float)
     return deglitch(np.round(points,3))
 
 
@@ -184,6 +185,9 @@ def blocks(g):
         points=path3(g,group,height)
         if len(points)<2:raise RuntimeError(f"Zero points {group} {g.parts[group]}")
         traces[group]=points
+    if g.region=="mumbai":
+        from deck_fit import fit
+        fit(g,traces,lanes)
     return traces
 
 
