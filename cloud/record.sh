@@ -24,7 +24,7 @@ for d in ("assets","data","src","tests"):
     shutil.copytree(d,dest/d,ignore=shutil.ignore_patterns("raw","__pycache__"))
 settings=Path("project.godot").read_text()
 settings=settings.replace("viewport_width=1280","viewport_width="+w).replace("viewport_height=720","viewport_height="+h)
-settings+="\n[editor]\nmovie_writer/mjpeg_quality=0.91\n"
+settings=settings.replace("[editor]","[editor]\nmovie_writer/mjpeg_quality=0.91",1)
 (dest/"project.godot").write_text(settings)
 PY
 "$engine" --headless --path "$copy" --import >"$dest/$clip-import.log" 2>&1
