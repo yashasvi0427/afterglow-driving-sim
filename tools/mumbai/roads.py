@@ -138,6 +138,10 @@ def path3(g,group,alt):
             samples.append(b)
         points=np.array(samples)
         points[:,1]=np.sign(points[:,1])*np.maximum(np.abs(points[:,1])-LIP,.0)
+        if abs(points[0,1])+abs(points[-1,1])<.001 and np.max(np.abs(points[:,1]))<1.4:
+            # A small bridge over a drain can keep road level. Raising the
+            # deck on a short span creates a hump at an adjacent junction.
+            points[:,1]=0.
     return deglitch(np.round(points,3))
 
 
@@ -159,6 +163,11 @@ def flags(g,group,idx):
 def lanes(g,w):
     t=g.ways[w][0]
     half,n=dimensions(t)
+    # The projected width of the southbound coastal underpass mouth
+    # overlaps the narrow surface link. Keep safe inferred lane envelopes
+    # in this merge. The original surveyed axis is never shifted.
+    if w==22852916:half,n=1.937,1
+    if w==1078682564:half,n=3.55,2
     # Exclude painted lane estimates that would make each lane implausibly
     # narrow. A single narrow two-way road uses a shared centre with a small
     # bias to the left when there is room.

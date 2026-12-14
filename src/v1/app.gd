@@ -843,7 +843,7 @@ func street_position(dt:float) -> bool:
 		hud.s=station
 		hud.lateral=lateral
 		var floor_error:=absf(player.global_position.y)>24.
-		var stranded:=local.is_empty() or (local.distance>31.)
+		var stranded:bool=local.is_empty() or (local.distance>31.)
 		if player.global_basis.y.y<.17 or floor_error or stranded:
 			flip_time+=dt
 			if flip_time>2.5 or floor_error:
