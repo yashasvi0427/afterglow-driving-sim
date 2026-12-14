@@ -25,7 +25,15 @@ for label in linux mac; do
     wrapper=()
     flags=(--headless)
   fi
-  "${wrapper[@]}" "$build/Afterglow.x86_64" --main-pack "$pack" "${flags[@]}" --fixed-fps 30 \
+  # Official release templates deliberately disable path overrides. Install
+  # the pack alongside an unmodified copy of the binary under its own name.
+  cp "$build/Afterglow.x86_64" "$dest/outside/Drive.x86_64"
+  cp "$pack" "$dest/outside/Drive.pck"
+  "$dest/outside/Drive.x86_64" --headless --fixed-fps 120 --quit-after 30 >"$dest/$label-boot.log" 2>&1
+  grep -q '^AFTERGLOW_DRIVE_READY' "$dest/$label-boot.log"
+  if grep -E 'SCRIPT ERROR|^ERROR:|SHADER ERROR' "$dest/$label-boot.log"; then exit 2; fi
+  # The matching full Godot runner accepts the external test harness.
+  "${wrapper[@]}" "${GODOT_BIN:-godot}" --main-pack "$pack" "${flags[@]}" --fixed-fps 30 \
     --script "$dest/outside/check.gd" --quit-after 112 -- "$dest" "$label" >"$log" 2>&1 || { tail -34 "$log"; exit 1; }
   if grep -E 'SCRIPT ERROR|^ERROR:|SHADER ERROR|^FAIL ' "$log"; then exit 2; fi
   grep '^PACK_TEST_OK ' "$log"
