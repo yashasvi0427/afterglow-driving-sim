@@ -63,7 +63,7 @@ func verify(label:String) -> bool:
 	expect(ids[-1]==plan.to_edge and plan.chart.size()==plan.line.size(),"end and map")
 	expect(game.hud.gps_name!="" and game.hud.gps_distance>=0 and game.hud.gps_path.size()>=2,"instrument directions")
 	var record:={"route":label,"mode":sign,"metres":distance,"shape":length2,"solver_us":plan.time_us,
-		"edges":ids.size(),"visited":plan.visits,"cues":plan.turns.size(),"endpoint":plan.to_edge}
+		"edges":ids.size(),"visited":plan.visits,"cues":plan.turns.size(),"endpoint":plan.to_edge,"first_pass":plan.first_pass}
 	data.append(record)
 	print("GUIDANCE ",JSON.stringify(record))
 	return true
@@ -180,6 +180,36 @@ func replan() -> void:
 	expect(loop.edges.size()>1 and loop.length>net.length_of(first)*.20,"loop rather than reverse")
 	expect(nav.errors==0,"worker errors")
 
+func direction_pin() -> void:
+	# A pin that has been deliberately turned around in the map must
+	# keep the requested arrival side even when the other side of this
+	# road was reached earlier. Check both directions via input events.
+	for times in [1,2]:
+		if not await place_start("Chembur",0):
+			expect(false,"explicit pin origin")
+			return
+		var p:=game.player.global_position
+		keyboard(KEY_G)
+		game.picker.landmark(identify("Mulund"))
+		var old:=int(game.picker.current.get("edge",-1))
+		expect(old>=0 and game.picker.current.get("can_flip",false),"two directional destination")
+		if old<0:return
+		for j in range(times):
+			if j==0:press(JOY_BUTTON_Y)
+			else:keyboard(KEY_LEFT)
+			var new_edge:=int(game.picker.current.get("edge",-1))
+			expect(new_edge==game.urban.streets.opposite(old),"explicit opposite lane")
+			old=new_edge
+		var requested:=float(game.picker.current.get("distance",-1.))
+		expect(game.picker.current.get("explicit_heading",false),"requested arrival heading recorded")
+		keyboard(KEY_N)
+		await await_guide()
+		if not verify("Mulund explicit heading %d"%times):return
+		var selected:=game.guide.plan
+		expect(not selected.first_pass and selected.to_edge==old,"keep requested arrival direction")
+		expect(absf(float(selected.target)-requested)<.05,"keep requested arrival position")
+		expect(game.player.global_position.distance_to(p)<.2,"new direction leaves player in place")
+
 func check_routes() -> void:
 	var args:=OS.get_cmdline_user_args()
 	results=args[0]
@@ -202,6 +232,7 @@ func check_routes() -> void:
 		await start_trip("Nariman Point","Borivali",1,true)
 		await bridge_trip()
 		await replan()
+		await direction_pin()
 	details.close()
 	var out:=FileAccess.open(results.path_join("guidance.json"),FileAccess.WRITE)
 	out.store_string(JSON.stringify({"routes":data,"workers":game.guide.jobs,"errors":game.guide.errors,"arrivals":game.guide.achieved,"reroutes":game.guide.revisits,"checks":cases,"failed":failed},"\t"))

@@ -83,24 +83,31 @@ fi
 if [[ "${FLEET_SPEEDS:-0}" == 1 ]]; then
   "$engine" --headless --path . --fixed-fps 120 --script res://tests/v1_bench.gd --quit-after 28000 -- "$measurements" strict 2>&1 | tee -a "$log"
   grep -q '^BENCH_OK' "$log"
+  "$engine" --headless --path . --fixed-fps 30 --script res://tests/v1_launch.gd --quit-after 3300 -- "$measurements" 2>&1 | tee "$measurements/v1_launch.log" | tee -a "$log"
+  grep -q '^LAUNCH_OK' "$measurements/v1_launch.log"
+  python3 tests/compare_launch.py "$measurements"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
 fi
 if [[ -f tests/v1_district.gd ]]; then
   for pair in v1_network:NETWORK_OK v1_surface:SURFACE_OK v1_district:DISTRICT_OK v1_traffic:TRAFFIC_OK v1_loop:STREET_LOOP_OK \
       v1_guide:GUIDE_OK v1_deck:DECK_OK v1_crossing:CROSSING_OK \
-      v1_traffic_starts:WAIT_OK v1_clearance:LANE_SCAN_DONE; do
+      v1_traffic_starts:WAIT_OK v1_clearance:LANE_SCAN_DONE v1_tour:TOUR_OK; do
     suite="${pair%:*}"
     marker="${pair#*:}"
     params=()
+    limit=98000
     if [[ "$suite" == v1_loop ]]; then
       params=(0,1,2,3,4,5,6,7,8,9,10,11 50)
     elif [[ "$suite" == v1_crossing ]]; then
       params=(fleet)
     elif [[ "$suite" == v1_traffic_starts ]]; then
       params=(all)
+    elif [[ "$suite" == v1_tour ]]; then
+      params=(0,1,2,3,4,5)
+      limit=395000
     fi
     # Lower display cadence reduces overhead. Physics remains 120 Hz.
-    "$engine" --headless --path . --fixed-fps 15 --script "res://tests/$suite.gd" --quit-after 98000 -- "$measurements" "${params[@]}" 2>&1 | tee "$measurements/$suite.log" | tee -a "$log"
+    "$engine" --headless --path . --fixed-fps 15 --script "res://tests/$suite.gd" --quit-after "$limit" -- "$measurements" "${params[@]}" 2>&1 | tee "$measurements/$suite.log" | tee -a "$log"
     grep -q "^$marker" "$measurements/$suite.log"
     if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
   done
