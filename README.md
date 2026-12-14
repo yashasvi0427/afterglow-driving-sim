@@ -1,4 +1,10 @@
-# Afterglow
+# Afterglow · Mumbai V1
+
+The private `v1/mumbai` branch continues the original build. The normal entry point is now **src/v1/afterglow.tscn**. Use Godot 4.7.2 and F5 or `godot --path .`. See [current controls](docs/V1.txt), [V1 checkpoints](docs/V1-ENGINEERING.md) and the [production export script](cloud/v1_export.sh). Only Mumbai is packaged for V1.
+
+The earlier release is preserved at `milestone-1`. To use its development scene from this source tree, run `godot --path . res://src/game/drive.tscn`. Press G within that scene for the two-region study viewer. The following original guide describes that earlier scene and its associated release only.
+
+---
 
 **Milestone 1 · The first two drives · Godot 4.7.2 · GDScript**
 

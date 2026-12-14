@@ -27,6 +27,10 @@ func run() -> void:
 		"launch":await launch()
 		"stills-cars":await fleet_stills("car")
 		"stills-cabin":await cabin_stills()
+		"stills-collection":
+			await fleet_stills("car")
+			await cabin_stills()
+		"collection":await collection()
 		_:
 			printerr("Unknown shot list")
 			flags+=1
@@ -154,3 +158,30 @@ func cabin_stills() -> void:
 			await shot("%02d-%s-bonnet"%[i,code])
 			camera(5)
 			await shot("%02d-%s-cinema"%[i,code])
+
+func collection() -> void:
+	game.open_studio()
+	game.action("compare")
+	await wait_frames(24)
+	for id in [4,5,6]:
+		game.change_model(id)
+		game.studio.angle=-2.09 if id!=6 else 2.14
+		game.studio.pitch=.145
+		game.studio.touched=true
+		game.action("rev")
+		for j in range(32):
+			game.studio.turn(-.017 if id==4 else .017,.001)
+			await wait_frames(1)
+	for id in [4,3,6]:
+		bench_drive(id,false)
+		game.spawn(835.,false,27. if id==4 else 47.)
+		camera(0)
+		game.hud.run_age=14.
+		for j in range(84):
+			game.driver.manual(.86,0,.027 if j>18 else .0)
+			if id==4 and j==31:camera(4)
+			if id==3 and j==35:camera(5)
+			if id==6 and j==54:camera(2)
+			await wait_frames(1)
+		print("TAKE ",game.fleet.selected().id," v=",game.player.speed*3.6," impact=",game.player.impact_peak)
+		if game.player.speed<7. or game.player.impact_peak>500.:flags+=1

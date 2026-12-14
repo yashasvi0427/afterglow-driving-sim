@@ -269,7 +269,7 @@ func windscreen() -> void:
 	var frame:=Vector3(.656,-.16,-.747)
 	if old:frame+=Vector3(-.023,.028,0.)
 	var post:=Vector3(.417,-.252,-.684)
-	foam.beam(post,frame,.037 if not old else .017,.028,CHROME if old else TYRE)
+	foam.beam(post,frame-Y*(.072 if old else .055),.039 if not old else .017,.024,CHROME if old else TYRE)
 	var panel:=Node3D.new()
 	add_child(panel)
 	panel.position=frame
@@ -290,7 +290,8 @@ func windscreen() -> void:
 	panel.add_child(mirror)
 	mirror_loc=frame
 	if not old:
-		foam.box(Vector3(-offset,.216,-.547),Vector3(1.28,.045,.472),TYRE)
+		foam.box(Vector3(-offset,.295,-.323),Vector3(1.546,.046,.344),TYRE)
+		foam.beam(Vector3(-offset-half*.744,.279,-.488),Vector3(-offset+half*.744,.279,-.488),.036,.028,trim)
 
 func refresh_mirror(dt:float) -> void:
 	if not mirror_view:

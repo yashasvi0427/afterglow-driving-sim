@@ -35,8 +35,8 @@ func tick(dt:float,instant:=false) -> void:
 		if rear_view:
 			global_position=pose*Vector3(0,d.y*.839-target.spec.cg_height,d.w+.073)
 		else:
-			global_position=pose*Vector3(0,d.y*.742-target.spec.cg_height,-maxf(.847,d.z*.54))
-		if not rear_view:rotate_object_local(Vector3.RIGHT,-.104)
+			global_position=pose*Vector3(0,d.y*.79-target.spec.cg_height,-maxf(.935,d.z*.554))
+		if not rear_view:rotate_object_local(Vector3.RIGHT,-.078)
 		return
 	timer+=dt
 	var tr:=target.global_transform if instant else target.get_global_transform_interpolated()

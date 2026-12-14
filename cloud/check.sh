@@ -69,4 +69,12 @@ if [[ -f tests/v1_flow.gd ]]; then
   grep -q '^V1_FLOW_OK' "$log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
 fi
+if [[ -f tests/v1_cars.gd ]]; then
+  run_suite v1_cars 28000 CARS_OK
+fi
+if [[ "${FLEET_SPEEDS:-0}" == 1 ]]; then
+  "$engine" --headless --path . --fixed-fps 120 --script res://tests/v1_bench.gd --quit-after 28000 -- "$measurements" strict 2>&1 | tee -a "$log"
+  grep -q '^BENCH_OK' "$log"
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$log"; then exit 1; fi
+fi
 echo "V1_REQUESTED_CHECKS_OK"

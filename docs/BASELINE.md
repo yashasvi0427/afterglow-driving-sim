@@ -1,3 +1,7 @@
+# Development baseline
+
+For the V1 branch, see [V1 engineering and checkpoint results](V1-ENGINEERING.md). The original reference data, measured results and regional limitations remain archived below.
+
 # Afterglow Milestone 1
 
 Measured on 14 December 2026. The [reproduction guide](REPRODUCE.md) lists commands, evidence files and release checks. [Map evidence](EVIDENCE.md) records the extents, geographic limitations, dated reference comparisons and data terms. The full [proposal](Afterglow-Design-Brief.md) remains a longer-term design.
