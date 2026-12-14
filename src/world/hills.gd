@@ -1,5 +1,6 @@
 extends "res://src/world/site.gd"
 ## This mesh is visual only. Wheel probes see the road and gravel ribbons.
+const Cottages = preload("res://src/world/cottages.gd")
 const Forest = preload("res://src/world/forest.gd")
 const Road = preload("res://src/world/road.gd")
 const Grain = preload("res://src/presentation/grain.gd")
@@ -30,6 +31,9 @@ func setup(road:Road) -> void:
 	for i in range(0,track.points.size()-1,84):
 		roadside(road,i,mini(i+84,track.points.size()-1))
 	bridge()
+	var homes:=Cottages.new()
+	add_child(homes)
+	homes.assemble(track,info.buildings)
 
 func terrain() -> void:
 	var packed:=FileAccess.get_file_as_bytes("res://data/roads/hills.bin")

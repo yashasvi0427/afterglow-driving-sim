@@ -88,7 +88,7 @@ func lining() -> void:
 		var edge:=-track.value(track.left,s)
 		var land:=outer+random.randf_range(1.58,3.06)
 		var side:=edge-random.randf_range(.876,1.596)
-		if not track.in_gap(s,4.8) and absf(s-1003.)>23. and absf(s-350.)>12.:
+		if not track.in_gap(s,4.8) and absf(s-1023.)>61. and absf(s-350.)>12.:
 			plant(s,land,1 if i%5==2 else 0)
 			if i%5==3: plant(s+5.64,outer+7.4,0)
 		# Keep long, open views across the bay and clear the scripted kerb run.

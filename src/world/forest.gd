@@ -9,14 +9,19 @@ var sprite:=Kit.solid(.86,.0,false,true)
 
 func far_tree(three:bool) -> ArrayMesh:
 	var kit:=Kit.new()
-	kit.cylinder(-Y*.94,Y*6.8,.222,BARK,4,.136,false)
+	# One triangle per face on a pointed crown. No degenerate top faces.
+	var depth:=5 if three else 4
 	if three:
-		for i in range(3):
-			var start:=Y*(2.85+3.06*i)
-			var col:=Color("#1b3833").lightened(.046*i)
-			kit.cylinder(start,Y*(11.+i*2.22),3.03-i*.666,col,6,.024,false,false)
-	else:
-		kit.cylinder(Y*2.06,Y*15.6,2.749,Color("#214237"),4,.038,false,false)
+		kit.cylinder(-Y*.93,Y*4.01,.189,BARK,3,.126,false)
+	for i in range(3 if three else 1):
+		var start:=Y*(2.85+3.08*i if three else 0.)
+		var col:=Color("#1b3833").lightened(.041*i)
+		var tip:=Y*(10.7+i*2.38 if three else 15.82)
+		for j in range(depth):
+			var n:=normal_at(TAU*j/depth+float(i))
+			var m:=normal_at(TAU*(j+1)/depth+float(i))
+			var radius:=3.34-i*.76
+			kit.tri(start+n*radius,start+m*radius,tip,col,(n+m+Y*.54).normalized())
 	return kit.build(sprite)
 
 func close_tree() -> ArrayMesh:
@@ -27,7 +32,7 @@ func close_tree() -> ArrayMesh:
 		var height:=4.27+tier*1.113
 		var depth:=random.randf_range(1.75,2.69)
 		var radius:=3.24-pow(tier/9.0,1.36)*2.23
-		var n:=11 if tier<8 else 8
+		var n:=8 if tier<7 else 6
 		var off:=tier*.862
 		var green:=Color("#173732").lerp(Color("#52734b"),tier/10.)
 		for j in range(n):
@@ -49,11 +54,11 @@ func close_tree() -> ArrayMesh:
 			kit.tri(ridge,right,tip,tint.lightened(.024),norm)
 			kit.tri(p,left,tip,tint.darkened(.221),-Y)
 			kit.tri(p,tip,right,tint.darkened(.227),-Y)
-			if tier<5 and j%2==0: kit.cylinder(p-Y*.433,tip.lerp(p,.182),.064,BARK,4,.021,false)
+			if tier<3 and j%3==0: kit.cylinder(p-Y*.433,tip.lerp(p,.182),.064,BARK,4,.021,false)
 			var x:=tier%2
 			for s:float in [-1.,1.]:
-				for i in range(3):
-					var mid:=p.lerp(tip,.38+.169*i)
+				for i in range(2 if tier<6 else 0):
+					var mid:=p.lerp(tip,.388+.26*i)
 					var end:=mid+dir*.694+side*s*(1.-.15*i)-Y*(.446+x*.2)
 					kit.tri(mid+Y*.117,mid+dir*.54+Y*.052,end,tint.lightened(random.randf()*.06),norm)
 	kit.cylinder(Y*12.36,Y*15.851,1.129,Color("#486843"),8,.018,false)
@@ -92,13 +97,13 @@ func populate(buffer:PackedFloat32Array) -> void:
 		var distance:=buffer[i+4]
 		var model:=Basis(Y,random.randf_range(-PI,PI)).scaled(Vector3(random.randf_range(.773,1.083),1.,random.randf_range(.835,1.19))*scale_factor)
 		var t:=Transform3D(model,p)
-		var size:=80. if distance<41. else (193. if distance<156. else 472.)
+		var size:=69. if distance<41. else (193. if distance<156. else 472.)
 		var key:=Vector2i(floori(p.x/size),floori(p.z/size))
 		var tiles:Dictionary=close if distance<41. else (mid if distance<156. else far)
 		if not tiles.has(key): tiles[key]=[]
 		tiles[key].append(t)
 	for grouping in close.values():
-		group(cedar,grouping,0.,151.,true)
-		group(cones,grouping,151.,894.,false)
+		group(cedar,grouping,0.,112.,true)
+		group(cones,grouping,112.,851.,false)
 	for grouping in mid.values(): group(cones,grouping,0.,983.,false)
-	for grouping in far.values(): group(distant,grouping,0.,1340.,false)
+	for grouping in far.values(): group(distant,grouping,0.,1200.,false)
