@@ -79,7 +79,7 @@ func build(tall:bool) -> void:
 	for j in range(11):
 		shell.box(top+Vector3((j-5.0)*(width-.41)*.1,2.09,depth*.5+.55),Vector3(.487,4.25,.872),CREAM)
 	for side in [-1.,1.]:
-		var centre:=top+X*side*(width*.5+.43)
+		var centre:Vector3=top+X*side*(width*.5+.43)
 		for k in range(7):
 			panel(glazing,centre+Vector3(0,1.89,(k-3)*.722),.426,2.975,METAL,Basis(Y,side*PI*.5))
 	shell.box(top+Y*4.1,Vector3(12.,3.45,9.52),TAN)
@@ -116,7 +116,7 @@ func offices() -> void:
 			var a:=p+Vector3((i-6.5)*3.785,-.69,11.343)
 			accents.box(a,Vector3(.423,1.975,.876),OAT)
 	for side in [-1.,1.]:
-		var p:=base+X*side*width*.5+Y*upper*.5
+		var p:Vector3=base+X*side*width*.5+Y*upper*.5
 		shell.box(p-X*side*.828,Vector3(3.458,upper+1.1,24.475),OAT)
 		# Set a dark shaft beside one edge for the characteristic split profile.
 		panel(glazing,p+Vector3(side*1.21,0,-5.32),2.27,upper-.86,DEEP,Basis(Y,side*PI*.5))
