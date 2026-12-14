@@ -180,7 +180,20 @@ func end_take() -> void:
 		print("END_TAKE ",current," at=",snappedf(game.station,.01)," km/h=",snappedf(game.player.speed*3.6,.01)," peak=",snappedf(hit,.1))
 		if current=="Pick-up":
 			if game.hits or not game.practice or not game.practice.done: fail+=1
-		elif (steer and (game.hits>0 or game.player.speed<1.)) or (current=="Contact" and hit<700.): fail+=1
+		elif current=="Contact":
+			var a:=game.player
+			var b:=game.taxi
+			var residual:=(a.impact_vector+b.impact_vector).length()
+			var pair:={"a_Ns":hit,"b_Ns":b.impact_peak,"pair_error_Ns":residual,
+				"a_events":a.impact_count,"b_events":b.impact_count,"a_zone":a.impact_zone,"b_zone":b.impact_zone,
+				"estimates":[a.impact_estimated,b.impact_estimated],"indication":game.hud.challenge,
+				"reported_points":[a.car_contacts,b.car_contacts]}
+			print("PAIR ",JSON.stringify(pair))
+			if a.impact_count!=1 or b.impact_count!=1 or game.hits!=1 or hit<4900. or hit>6200.: fail+=1
+			if residual>1. or not a.impact_zone.begins_with("front") or not b.impact_zone.begins_with("rear"): fail+=1
+			if a.impact_estimated!=game.hud.challenge.begins_with("~") or not game.hud.challenge.contains(a.impact_text()): fail+=1
+			if a.impact_estimated!=b.impact_estimated: fail+=1
+		elif steer and (game.hits>0 or game.player.speed<1.): fail+=1
 		next_take()
 
 func _process(_delta:float) -> bool:

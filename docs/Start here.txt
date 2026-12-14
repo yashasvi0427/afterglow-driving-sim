@@ -42,7 +42,9 @@ invented for the game. It makes no claim about access to a real business.
 With your hands off the driving keys, press 4 for a two-car impact, 5
 for a full stop from 60 km/h or 6 for the raised kerb. Press a number
 again to repeat. Try 5, then V and 5 again to feel the change in grip.
-Any driving input takes over the demo.
+Any driving input takes over the demo. A ~ prefix on impact readings means
+the cars separated before the solver reported an impulse. The game then
+estimates it from the change in momentum and the forces on that car.
 
 An Xbox-style controller uses the left stick, RT, LT and A for steering,
 throttle, brake and handbrake. X changes the camera, RB looks back, Y

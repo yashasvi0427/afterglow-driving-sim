@@ -39,6 +39,13 @@ run_suite(){
 }
 run_suite dynamics 31000 DYNAMICS_OK
 run_suite roadcheck 18000 ROAD_CHECK_OK
+# A distant restart in the middle of the scripted drive produced a one-tick
+# collision without a reported manifold impulse on Godot 4.7.2 Linux.
+sample_log="$measurements/restart.log"
+"$engine" --headless --path . --fixed-fps 30 --script res://tests/capture.gd --quit-after 240 -- sample "$measurements" 2>&1 | tee "$sample_log"
+grep -q '^PAIR ' "$sample_log"
+grep -q '^CAPTURE_DONE sample .*flags=0' "$sample_log"
+if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |SHADER ERROR' "$sample_log"; then exit 1; fi
 if [[ "${CHECK_HANDLING:-0}" == 1 ]]; then
   for fps in 30 60 120; do
     session_log="$measurements/session$fps.log"

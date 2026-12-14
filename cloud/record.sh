@@ -30,9 +30,9 @@ PY
 "$engine" --headless --path "$copy" --import >"$dest/$clip-import.log" 2>&1
 if grep -Eq '(^ERROR:|SCRIPT ERROR)' "$dest/$clip-import.log"; then tail "$dest/$clip-import.log"; exit 1; fi
 bash cloud/display.sh "$engine" --verbose --path "$copy" --fixed-fps 30 --resolution "$size" \
-  --write-movie "$dest/$clip.avi" --script res://tests/capture.gd --quit-after 2450 -- "$clip" "$dest" >"$log" 2>&1
+  --write-movie "$dest/$clip.avi" --script res://tests/capture.gd --quit-after 2450 -- "$clip" "$dest" >"$log" 2>&1 || { tail -32 "$log"; exit 1; }
 if grep -E '(^ERROR:|SCRIPT ERROR|SHADER ERROR|^FAIL )' "$log"; then exit 3; fi
-grep -E '^(CAPTURE|TAKE|END_TAKE|Movie Maker)' "$log"
+grep -E '^(CAPTURE|TAKE|END_TAKE|PAIR |Movie Maker)' "$log"
 grep -q "^CAPTURE_DONE .*flags=0" "$log"
 frames=$(awk '/^CAPTURE_DONE /{print $3}' "$log")
 read -r start duration fade < <(python3 - "$frames" <<'PY'
