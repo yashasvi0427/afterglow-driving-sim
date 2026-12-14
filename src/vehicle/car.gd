@@ -105,7 +105,22 @@ func configure(record:Dictionary) -> void:
 	var belt:=d.y*.589-spec.cg_height
 	var nose:=d.z-.16
 	var tail:=d.w-.16
-	_box("Sill",Vector3(0,(bottom+belt)*.5,(tail-nose)*.5),Vector3(d.x*.959,belt-bottom,tail+nose-.278))
+	# Low-slung cars have a tapering undertray. The full-width low point is
+	# between the axles. A square box at the bumper would snag on a step
+	# before the leading tyre could develop a vertical reaction.
+	var taper:=maxf(.0,.166-spec.clearance)
+	_box("Sill",Vector3(0,(bottom+taper+belt)*.5,(tail-nose)*.5),Vector3(d.x*.959,belt-bottom-taper,tail+nose-.278))
+	if taper>.0:
+		var points:=PackedVector3Array()
+		for side:float in [-1.,1.]:
+			for v in [Vector2(-spec.front_arm-.24,bottom+taper+.026),Vector2(-spec.front_arm+.314,bottom),Vector2(spec.rear_arm-.275,bottom),Vector2(spec.rear_arm+.233,bottom+taper+.026)]:
+				points.append(Vector3(d.x*.403*side,v.y,v.x))
+		var belly:=CollisionShape3D.new()
+		var profile:=ConvexPolygonShape3D.new()
+		profile.points=points
+		belly.name="Sloping undertray"
+		belly.shape=profile
+		add_child(belly)
 	_box("Front bumper",Vector3(0,lerpf(bottom,belt,.465),-nose),Vector3(d.x*.899,(belt-bottom)*.75,.32))
 	_box("Rear bumper",Vector3(0,lerpf(bottom,belt,.51),tail),Vector3(d.x*.909,(belt-bottom)*.795,.32))
 	var hull:=PackedVector3Array()

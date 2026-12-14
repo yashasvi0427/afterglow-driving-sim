@@ -40,6 +40,15 @@ var fuel_lamp:MeshInstance3D
 var camera_ref:Camera3D
 var needles:Array[Node3D]=[]
 var needles_max:Array[float]=[]
+var mirror:MeshInstance3D
+var mirror_view:SubViewport
+var rear_camera:Camera3D
+var next_update:=.0
+var quality:=1
+var tint:=Color("#00737c")
+var hood:MeshInstance3D
+var glass_material:=ShaderMaterial.new()
+var mirror_loc:=Vector3.ZERO
 
 func build(vehicle:Car,entry:Dictionary) -> Vector3:
 	car=vehicle
@@ -59,6 +68,7 @@ func build(vehicle:Car,entry:Dictionary) -> Vector3:
 	top_speed=ceil((record.vmax+9.)/20.)*20.
 	red=ceil(car.spec.redline/1000.)*1000.
 	top()
+	windscreen()
 	switchgear()
 	steering()
 	skin.bake(self,"Dashboard",Kit.solid(.682,.062),false)
@@ -85,7 +95,7 @@ func label(value:String,p:Vector3,size:float,c:Color,face:=0) -> Label3D:
 func top() -> void:
 	var w:=half*.912
 	var span:=Vector3(w*2.,.311,.522)
-	var centre:=Vector3(-offset,-.442,-.875)
+	var centre:=Vector3(-offset,-.435,-.875)
 	foam.box(centre,span,TYRE)
 	foam.box(centre+Vector3(0,.131,-.069),Vector3(w*2.,.092,.662),Color("#141926"),Basis(X,.066))
 	skin.box(centre+Z*.307,Vector3(w*2.,.211,.097),trim)
@@ -102,10 +112,11 @@ func top() -> void:
 				skin.beam(a,b,.0011,.001,Color("#5c3727"))
 	for s:float in [-1.,1.]:
 		# Windscreen pillars are trimmed on the cabin-facing side.
-		var bottom:=Vector3(s*half*.88-offset,-.288,-1.076)
-		var high:=Vector3(s*half*.692-offset,.198,-.319)
-		foam.beam(bottom,high,.081,.063,TYRE,X)
-		foam.beam(bottom+X*s*.053,high+X*s*.046,.081,.077,trim,X)
+		var bottom:=Vector3(s*half*.89-offset,-.288,-1.026)
+		var high:=Vector3(s*half*.752-offset,.224,-.33)
+		foam.beam(bottom,high,.068,.066,TYRE,X)
+		foam.beam(bottom+X*s*.041,high+X*s*.039,.043,.062,trim,X)
+		bright.beam(bottom-X*s*.043,high-X*s*.035,.006,.013,CHROME if old else GLASS,X)
 		var side:=Vector3(s*(w-.018)-offset,-.406,-.063)
 		foam.box(side,Vector3(.061,.332,1.615),TYRE)
 		skin.box(side+Y*.036-X*s*.028,Vector3(.047,.095,1.434),trim)
@@ -125,7 +136,7 @@ func top() -> void:
 			bright.box(pad-Z*.003+Y*(i*.0035-.011),Vector3(.285,.001,.109),Color("#4e5459"))
 
 func switchgear() -> void:
-	var main:=Vector3(0,-.235,-.711)
+	var main:=Vector3(0,-.203,-.7)
 	var single:bool=record.id=="agni" or record.id=="meher"
 	var cluster_w:=.197 if not single else .175
 	var height:float=.108 if old else .099
@@ -144,7 +155,7 @@ func switchgear() -> void:
 		digital=label("0",main+Z*.052,.039,IVORY,1)
 		label("KM/H",main-Y*.026+Z*.052,.008,hue)
 		gear=label("D1",main+Y*.042+Z*.049,.019,hue)
-	var console:=Vector3(-offset,-.319,-.484)
+	var console:=Vector3(-offset,-.321,-.553)
 	if old:
 		# The four-button radio and its own warm backlight.
 		skin.box(console,Vector3(.253,.091,.079),TYRE)
@@ -200,7 +211,7 @@ func steering() -> void:
 	var hub:=Kit.new()
 	var detail:=Kit.new()
 	add_child(wheel)
-	wheel.position=Vector3(0,-.321,-.445)
+	wheel.position=Vector3(0,-.371,-.488)
 	var rad:=.184 if old else (.152 if sport else .169)
 	var rim:=trim if old else Color("#1b1e25")
 	leather.torus(Vector3.ZERO,Z,rad,.012 if old else .018,rim,58,10)
@@ -226,9 +237,88 @@ func steering() -> void:
 
 func _process(_dt:float) -> void:
 	if not visible:return
+	if DisplayServer.get_name()!="headless":refresh_mirror(_dt)
 	wheel.basis=Basis(X,-.186)*Basis(Z,-car.steer*8.96)
 	tach.rotation.z=(.746-1.492*minf(1.,car.rpm/red))*PI
 	if speed_needle.is_inside_tree():speed_needle.rotation.z=(.746-1.492*minf(1.,car.speed*3.6/top_speed))*PI
 	digital.text=str(roundi(car.speed*3.6))
 	gear.text="R" if car.direction<0 else "D%d"%car.gear
 
+
+func windscreen() -> void:
+	# Interior visibility is independent of exterior skin geometry. Use the
+	# same front length and pigment for a cowl which never cuts the instruments.
+	var metal:=Kit.new()
+	var car_width:=half*.938
+	var nose:float=car.spec.dimensions.z+eye.z-.076
+	for side:float in [-1.,1.]:
+		for j in range(12):
+			var a:=j/12.
+			var b:=(j+1)/12.
+			var p:=Vector3(-offset,-.314-a*.159,-.99-(nose-.99)*a)
+			var q:=Vector3(-offset,-.314-b*.159,-.99-(nose-.99)*b)
+			var u:=p+X*car_width*side*(1.-a*a*.118)+Y*.025*sin(PI*a)
+			var v:=q+X*car_width*side*(1.-b*b*.118)+Y*.025*sin(PI*b)
+			metal.patch(p,q,v,u,Color.WHITE,Vector3(0,1,-.145).normalized())
+			metal.patch(u,v,v-Y*.073,u-Y*.073,Color.WHITE,X*side)
+			if old:
+				bright.beam(u.lerp(p,.162)+Y*.017,v.lerp(q,.162)+Y*.017,.01,.009,CHROME)
+		skin.beam(Vector3(-offset,-.258,-1.012),Vector3(-offset+side*half*.79,-.24,-1.058),.017,.014,VOID)
+	var material:=preload("res://src/vehicle/hatch_art.gd").finish(Color(record.colours[0][1]),.737)
+	hood=metal.bake(self,"Bonnet crown",material,false)
+	var frame:=Vector3(.656,-.16,-.747)
+	if old:frame+=Vector3(-.023,.028,0.)
+	var post:=Vector3(.417,-.252,-.684)
+	foam.beam(post,frame,.037 if not old else .017,.028,CHROME if old else TYRE)
+	var panel:=Node3D.new()
+	add_child(panel)
+	panel.position=frame
+	panel.rotation.y=-.55
+	var rim:=Kit.new()
+	if old:rim.cylinder(-Z*.051,Z*.003,.106,CHROME,42,.098)
+	else:rim.box(Vector3.ZERO,Vector3(.25,.135,.048),TYRE)
+	rim.bake(panel,"Mirror casing",Kit.solid(.388,.192),false)
+	mirror=MeshInstance3D.new()
+	var quad:=QuadMesh.new()
+	quad.size=Vector2(.177,.177) if old else Vector2(.225,.116)
+	mirror.mesh=quad
+	mirror.position.z=.007 if old else .026
+	mirror.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glass_material.shader=preload("res://src/v1/mirror.gdshader")
+	glass_material.set_shader_parameter("round_shape",old)
+	mirror.material_override=glass_material
+	panel.add_child(mirror)
+	mirror_loc=frame
+	if not old:
+		foam.box(Vector3(-offset,.216,-.547),Vector3(1.28,.045,.472),TYRE)
+
+func refresh_mirror(dt:float) -> void:
+	if not mirror_view:
+		mirror_view=SubViewport.new()
+		mirror_view.name="Right mirror feed"
+		mirror_view.size=Vector2i(160,160) if old else Vector2i(256,128)
+		mirror_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		mirror_view.render_target_clear_mode=SubViewport.CLEAR_MODE_ALWAYS
+		mirror_view.world_3d=get_viewport().world_3d
+		mirror_view.positional_shadow_atlas_size=0
+		add_child(mirror_view)
+		rear_camera=Camera3D.new()
+		mirror_view.add_child(rear_camera)
+		rear_camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+		rear_camera.near=.149
+		rear_camera.far=218.
+		rear_camera.fov=56. if old else 42.
+		rear_camera.current=true
+		glass_material.set_shader_parameter("feed",mirror_view.get_texture())
+	next_update-=dt
+	if next_update>0.:return
+	next_update=1./[8.,15.,24.][quality]
+	var pose:=car.get_global_transform_interpolated()
+	rear_camera.global_position=pose*(eye+mirror_loc+Vector3(.107,.018,.02))
+	var dir:=pose.basis*Vector3(.396,-.115,1.)
+	rear_camera.look_at(rear_camera.global_position+dir,pose.basis.y)
+	mirror_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+
+func paint(c:Color) -> void:
+	var material:=hood.mesh.surface_get_material(0) as ShaderMaterial
+	material.set_shader_parameter("pigment",c)

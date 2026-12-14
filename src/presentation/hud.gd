@@ -37,8 +37,9 @@ var hud_mask := false
 var pickup := false
 var goal := Vector3.ZERO
 var filming := false
+var seated:=false
 var fuel_ratio:=-1.
-var redline_hz:=0.
+var redline_rpm:=0.
 var timing := ""
 
 func _ready() -> void:
@@ -82,8 +83,8 @@ func meter() -> void:
 	draw_circle(c,93,Color(.021,.037,.066,.78),true,-1,true)
 	draw_arc(c,95,0,TAU,96,Color(.95,.93,.87,.35),1.4,true)
 	draw_arc(c,.82*100,.797*PI,2.204*PI,120,Color(.96,.97,1,.19),5,true)
-	var rpm_cap:=ceilf(redline_hz/1000.)*1000.+500. if redline_hz>0 else 7500.
-	var marker:=.797+1.407*(redline_hz/rpm_cap) if redline_hz>0. else 1.984
+	var rpm_cap:=ceilf(redline_rpm/1000.)*1000.+500. if redline_rpm>0 else 7500.
+	var marker:=.797+1.407*(redline_rpm/rpm_cap) if redline_rpm>0. else 1.984
 	draw_arc(c,82,marker*PI,2.204*PI,36,SALMON,5,true)
 	var amount := clampf(car.rpm/rpm_cap,.006,1.0)
 	draw_arc(c,82,.797*PI,PI*(.797+1.407*amount),72,SUN,5,true)
@@ -222,7 +223,7 @@ func top() -> void:
 		var w := fonts[0].get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+40.
 		box(Rect2(640-w*.5,601,w,42),PANEL,11)
 		text(Vector2(640,628),message,18,BRIGHT,0,1,false)
-	if run_age<12 and mode=="FREE DRIVE":
+	if run_age<9 and mode=="FREE DRIVE" and not seated:
 		box(Rect2(346,654,588,39),PANEL,10)
 		text(Vector2(640,679),"W A S D    Drive       SPACE    Handbrake       C    Camera       ESC    Menu",16,BRIGHT,0,1,false)
 
@@ -252,6 +253,9 @@ func _draw() -> void:
 		return
 	if not quiet:
 		top()
+		if seated:draw_set_transform(Vector2(4,193),0,Vector2(.72,.72))
 		local_map()
+		if seated:draw_set_transform(Vector2(349,194),0,Vector2(.72,.72))
 		meter()
+		if seated:draw_set_transform(Vector2.ZERO)
 	if diagnostic: debug_draw()

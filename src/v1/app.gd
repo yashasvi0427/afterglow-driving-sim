@@ -127,7 +127,7 @@ func configure_player() -> void:
 	current_record=fleet.selected()
 	fuel_litres=current_record.tank
 	hud.fuel_ratio=1.
-	hud.redline_hz=0.
+	hud.redline_rpm=0.
 	player=fleet.create_vehicle()
 	player.process_mode=PROCESS_MODE_PAUSABLE
 	player.name=fleet.selected().id
@@ -159,7 +159,11 @@ func configure_player() -> void:
 		var dash:=Cabin.new()
 		cabin=dash
 		head=dash.build(player,current_record)
-	hud.redline_hz=player.spec.redline
+		dash.quality=quality
+		dash.paint(fleet.paint())
+		for m in body.find_children("*","VisualInstance3D",true,false):
+			m.layers=2
+	hud.redline_rpm=player.spec.redline
 	(chase as DriveCam).setup(player,head,current_record.kind=="bike")
 	apply_quality()
 
@@ -260,6 +264,7 @@ func choose_colour(i:int) -> void:
 	var spec:=fleet.selected()
 	fleet.colours[spec.id]=posmod(i,spec.colours.size())
 	if body:fleet.recolour(body)
+	if cabin:cabin.paint(fleet.paint())
 	shell.pick("colour")
 	write_options()
 
@@ -451,6 +456,7 @@ func back() -> void:
 
 func apply_quality() -> void:
 	hud.economy=quality==0
+	if cabin:cabin.quality=quality
 	if not graphics:return
 	lamps.economy(hud.economy)
 	var vp:=get_viewport()
@@ -597,6 +603,7 @@ func _physics_process(dt:float) -> void:
 func _process(dt:float) -> void:
 	if page=="drive":
 		if cabin:cabin.visible=chase.mode==4 and not chase.rear_view
+		hud.seated=chase.mode in [2,4] and not chase.rear_view
 		if motor:motor.bonnet=chase.mode in [2,4]
 		super._process(dt)
 		return
