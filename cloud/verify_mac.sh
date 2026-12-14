@@ -17,6 +17,10 @@ with TemporaryDirectory(prefix="Afterglow-verify.") as t:
     assert meta["CFBundleIdentifier"]=="games.afterglow.drives"
     assert meta["CFBundleExecutable"]=="Afterglow"
     print(meta["CFBundleIdentifier"],meta["CFBundleShortVersionString"])
+    assert meta["LSApplicationCategoryType"]=="public.app-category.simulation-games"
+    if meta["CFBundleShortVersionString"]=="1.6.0":
+        assert meta["CFBundleVersion"]=="160"
+    print("Mac metadata",meta["CFBundleVersion"],meta["LSApplicationCategoryType"])
     exe=app/"Contents/MacOS/Afterglow"
     subprocess.run(["/usr/bin/lipo","-archs",exe],check=True)
     subprocess.run(["/usr/bin/lipo",exe,"-verify_arch","arm64","x86_64"],check=True)

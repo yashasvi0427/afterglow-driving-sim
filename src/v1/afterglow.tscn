@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://src/v1/app.gd" id="1_game"]
 
-[node name="Afterglow" type="Node3D"]
+[node name="Afterglow" type="Node3D" unique_id=1311860902]
 script = ExtResource("1_game")

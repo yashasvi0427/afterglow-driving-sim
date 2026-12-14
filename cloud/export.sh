@@ -57,6 +57,10 @@ with zipfile.ZipFile(root/'Afterglow.zip') as zip:
     info=plistlib.loads(zip.read(next(n for n in files if n.endswith('Contents/Info.plist'))))
     print("Bundle", info['CFBundleIdentifier'],info['CFBundleShortVersionString'],info['CFBundleExecutable'])
     assert info['CFBundleIdentifier']=='games.afterglow.drives'
+    assert info['LSApplicationCategoryType']=='public.app-category.simulation-games'
+    if info['CFBundleShortVersionString']=='1.6.0':
+        assert info['CFBundleVersion']=='160'
+    print("Mac metadata",info['CFBundleVersion'],info['LSApplicationCategoryType'])
     pck=next(n for n in files if n.endswith('.pck'))
     data=zip.read(pck)
     assert len(data)>700000
