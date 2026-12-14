@@ -91,7 +91,7 @@ func shot(key:String) -> void:
 			pin(34.,-1.31,1.53,59.,-7.65,3.85,49.)
 			game.hud.quiet=true
 		"hillalm":
-			game.spawn(w.length-493.,true)
+			game.spawn(w.length-455.,true)
 			pin(w.length-489.,1.47,1.53,w.length-541.,4.,2.6,60.)
 			game.hud.quiet=true
 		"hillturn": game.spawn(w.slots[2])
