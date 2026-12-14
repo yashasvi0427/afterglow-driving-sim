@@ -295,6 +295,7 @@ func riding_events(rendered:bool) -> void:
 		await frames(3)
 		check(art.hubs.size()==2 and cycle.wheels.size()==2,prefix+"two physical wheels and rims")
 		check(cycle.mass==spec.kg and art.bike==cycle,prefix+"mass and matching art")
+		check(art.springs.size()==(1 if spec.id in ["vega","ghat","kaze"] else 2),prefix+"damper layout")
 		check(not art.rider.visible,prefix+"unobstructed garage")
 		key(KEY_U)
 		key(KEY_P)
@@ -323,6 +324,14 @@ func riding_events(rendered:bool) -> void:
 		game.driver.manual(.15,0,.428)
 		await frames(17)
 		check(not cycle.fallen and cycle.bank>.035 and cycle.rider_side>.01,prefix+"active lean and rider movement")
+		if art.mono:
+			var lower:Vector3=art.springs[0].transform*Vector3.UP
+			var expected:Vector3=art.frame_pin(.0).lerp(art.calipers[1].position,.242)
+			check(lower.distance_to(expected)<.001,prefix+"damper follows rear linkage")
+		for chain in range(2):
+			var end:Vector3=art.drive_rows[chain].transform*Vector3.UP
+			var axis:Vector3=art.calipers[1].position+Vector3.RIGHT*art.sprocket.x
+			check(absf(end.distance_to(axis)-.106)<.001,prefix+"rear sprocket strand %d"%chain)
 		check(art.rider.resting<.03 and art.rider.boot_left.y>.30 and art.rider.boot_right.y>.30,prefix+"boots on pegs in motion")
 		for side in range(2):
 			check(art.rider.gloves[side].distance_to(art.grips[side])<.021,prefix+"grip %d"%side)

@@ -53,6 +53,10 @@ var calipers:Array[Node3D]=[]
 var sliders:Array[Node3D]=[]
 var arms:Array[Node3D]=[]
 var springs:Array[Node3D]=[]
+var mono:=false
+var bridge:Node3D
+var drive_rows:Array[Node3D]=[]
+var sprocket:Vector3
 var steering:=Node3D.new()
 var moving_fork:=Node3D.new()
 var frame_light:=Node3D.new()
@@ -91,6 +95,7 @@ func attach(vehicle:Bike) -> void:
 	sport=id in ["vega","kaze"]
 	classic=id=="riva"
 	tour=id=="ghat"
+	mono=sport or tour
 	accent=Color({"raahi":"#d1bd91","riva":"#f1bf6e","vega":"#ffe8c7","ghat":"#eeead4","kaze":"#1d2833"}[id])
 	seat=style.seat
 	axle_f=-bike.spec.front_arm
@@ -240,8 +245,9 @@ func build_wheels() -> void:
 		lower.cylinder(q+X*s*.042,q+X*s*.051,.018,CHROME,6)
 		lower.beam(q+Y*.105,Vector3(s*tyre,r+.021,.107),.012,.032,DARK)
 		sliders.append(Form.rod(self,"Fork",.024,Color("#dcb55c") if sport else CHROME,-1.,true))
-		arms.append(Form.rod(self,"Swing arm",.033,CHARCOAL if classic else DARK,.031,true))
-		springs.append(Form.rod(self,"Shock",.024,AMBER if sport else CHROME,.017,true))
+		arms.append(Form.rod(self,"Swing arm",.046 if mono else .033,CHARCOAL if classic else DARK,.031,true))
+		if not mono or s<.0:springs.append(Form.rod(self,"Shock",.026 if mono else .024,ALLOY if mono else CHROME,.017,true))
+	if mono:bridge=Form.rod(self,"Suspension link",.037,DARK,-1.,true)
 	for j in range(18):
 		var a:=Y.rotated(X,-.981+j*.122)*(r+.033)
 		var b:=Y.rotated(X,-.981+(j+1)*.122)*(r+.033)
@@ -254,6 +260,9 @@ func build_wheels() -> void:
 
 func shock_pin(side:float) -> Vector3:
 	return Vector3(side*(tyre+.059),seat_r-.117,.434 if not sport else .283)
+
+func monoshock_top() -> Vector3:
+	return Vector3(.0,seat-.042,.186)
 
 func frame_pin(side:float) -> Vector3:
 	return Vector3(side*(tyre+.043),.389 if not tour else .418,.155)
@@ -268,15 +277,31 @@ func chassis() -> void:
 	var bar:=tyre+.044
 	var gearing:=Kit.new()
 	var link:=Kit.new()
-	var pin:=Vector3(-tyre-.046,.372,.104)
-	gearing.cylinder(-X*(tyre+.026),-X*(tyre+.041),.106,DARK,28)
-	gearing.torus(-X*(tyre+.041),X,.105,.008,ALLOY,36,6)
+	var pin:=Vector3(-tyre-.064,.372,.104)
+	sprocket=pin
+	gearing.cylinder(-X*(tyre+.038),-X*(tyre+.061),.106,DARK,28)
+	gearing.torus(-X*(tyre+.061),X,.105,.008,ALLOY,36,6)
 	for j in range(9):
-		var c:=-X*(tyre+.041)+Y.rotated(X,j*TAU/9.)*.068
+		var c:=-X*(tyre+.061)+Y.rotated(X,j*TAU/9.)*.068
 		gearing.cylinder(c,c-X*.002,.018,DEEP,12)
 	gearing.bake(hubs[1],"Final drive",Kit.solid(.327,.36))
-	for line:float in [-1.,1.]:
-		link.beam(pin+Y*.057*line,-X*(tyre+.046)+Z*axle_r+Y*(r+.106*line),.017,.012,CHARCOAL)
+	for strand in range(2):
+		drive_rows.append(Form.rod(self,"Drive chain",.008,Color("#505159"),-1.,true))
+	if mono:
+		var top:=monoshock_top()
+		for s:float in [-1.,1.]:
+			shadow.cylinder(shock_pin(s),top,.018,CHARCOAL,10)
+			shadow.cylinder(frame_pin(s),top,.019,DARK,10)
+		pipes.cylinder(top-X*.063,top+X*.063,.024,ALLOY,10)
+		var hugger:=Kit.new()
+		for i in range(13):
+			var a:=Y.rotated(X,-1.39+i*.152)*(r+.036)
+			var b:=Y.rotated(X,-1.39+(i+1)*.152)*(r+.036)
+			var width:=X*(tyre+.019)
+			hugger.patch(a-width,b-width,b+width,a+width,CHARCOAL,(a+b).normalized())
+			for s:float in [-1.,1.]:
+				hugger.patch(a+width*s,b+width*s,b+width*s-Y*.034,a+width*s-Y*.034,DARK,X*s)
+		hugger.bake(calipers[1],"Hugger",Kit.solid(.476,.039,false,true))
 	link.cylinder(pin,pin-X*.009,.061,DARK,26)
 	link.bake(self,"Chain",Kit.solid(.53,.18))
 	for s:float in [-1.,1.]:
@@ -300,8 +325,9 @@ func chassis() -> void:
 		for j in range(5):
 			alloy.cylinder(peg+X*s*(.026+.008*j),peg+X*s*(.029+.008*j),.023,ALLOY,12)
 		pipes.cylinder(shock_pin(s),shock_pin(s)+X*s*.019,.024,CHROME,6)
-		# Spring windings are part of the scaled strut. Its free end is
-		# attached to the rear axle and changes with damper length.
+		# The sporty and adventure frames use one shock on the
+		# swing-arm crosspiece. Roadster and commuter have two.
+		if mono and s>.0:continue
 		var coil:=Kit.new()
 		var route:=PackedVector3Array()
 		for j in range(83):
@@ -727,8 +753,14 @@ func move(dt:float) -> void:
 		Form.strut(sliders[i],foot,head)
 		var peg:=calipers[1].position+X*s*(tyre+.049)
 		Form.strut(arms[i],frame_pin(s),peg)
-		Form.strut(springs[i],shock_pin(s),peg)
+		if not mono:Form.strut(springs[i],shock_pin(s),peg)
+		Form.strut(drive_rows[i],sprocket+Y*(.057*s),calipers[1].position+X*sprocket.x+Y*(.106*s))
 		grips[i]=steering.transform*bar_ends[i]
+	if mono:
+		var base:=frame_pin(.0).lerp(calipers[1].position,.242)
+		var side:=X*(tyre+.047)
+		Form.strut(bridge,base-side,base+side,Vector3.UP)
+		Form.strut(springs[0],monoshock_top(),base)
 	rider.visible=show_rider
 	if show_rider:rider.pose(grips,dt,bike.freeze)
 	night_piece.visible=lamps_on
