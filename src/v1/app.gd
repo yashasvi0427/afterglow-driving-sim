@@ -380,7 +380,25 @@ func fly_in() -> void:
 	var tr:=player.global_transform
 	view.fov=lerpf(chase.fov,52.,s)
 	view.h_offset=0.
-	view.global_position=pos+Vector3.UP*pow(s,3.)*112.+tr.basis*Vector3(-s*6.,s*4.,s*18.)
+	var above:=pow(s,3.)*112.+s*4.
+	var site:=pos+Vector3.UP*above+tr.basis*Vector3(-s*6.,.0,s*18.)
+	var focus:=tr.origin+Vector3.UP*.387
+	if on_streets and s>.005:
+		# In narrow lanes keep the sightline close to the same road.
+		# A roof over the player calls for a short local descent.
+		var state:=player.get_world_3d().direct_space_state
+		var up:=PhysicsRayQueryParameters3D.create(focus,focus+Vector3.UP*117.,1|4)
+		var roof:=state.intersect_ray(up)
+		if not roof.is_empty():
+			site=pos.lerp(focus+Vector3.UP*maxf(1.03,roof.position.y-focus.y-.37)+tr.basis.z*2.94,s)
+		else:
+			site=site.lerp(focus+Vector3.UP*above,smoothstep(.0,.56,s)*.757)
+		var ray:=PhysicsRayQueryParameters3D.create(focus,site,1|4)
+		var hit:=state.intersect_ray(ray)
+		if not hit.is_empty():
+			site=hit.position+hit.normal*.52
+			if site.distance_squared_to(focus)<3.:site=pos
+	view.global_position=site
 	var aim:=tr.origin-tr.basis.z*3.+Vector3.UP*.5
 	view.look_at(aim,Vector3.UP)
 	view.quaternion=view.quaternion.slerp(chase.quaternion,smoothstep(.71,1.,u))

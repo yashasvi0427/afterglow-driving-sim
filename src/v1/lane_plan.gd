@@ -88,7 +88,7 @@ func build(streets:Net,lights:Signals,rng:RandomNumberGenerator,first:int,at:flo
 	for j in range(edges.size()):
 		var e:=edges[j]
 		ends.append(metres[sections[j]])
-		stops.append(ends[j]-lights.setback(e) if net.flags(e)&Net.SIGNAL else INF)
+		stops.append(ends[j]-lights.setback(e) if lights.controls(e) else INF)
 		var rank:=net.rank_of(e)
 		var speed:float=[7.21,8.78,10.21,12.27,16.36][clampi(rank-7,0,4)]
 		speed_limits.append(speed*driver_style*(.928 if bus else 1.))

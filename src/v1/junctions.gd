@@ -20,6 +20,7 @@ const LIGHT:=Color("#f6e6d5")
 var net:Network
 var display:Dictionary={}
 var times:Dictionary={}
+var enabled:Dictionary={}
 var poles:=ArrayMesh.new()
 var bulbs:Array[ArrayMesh]=[]
 var lit:=0
@@ -71,6 +72,24 @@ func aspect(edge:int,time:float) -> int:
 	var period:=fposmod(time+offset(edge),PERIOD)
 	return GREEN if period<13.9 else (AMBER if period<16.38 else RED)
 
+func controls(edge:int) -> bool:
+	if not net.flags(edge)&Net.SIGNAL:return false
+	if enabled.has(edge):return enabled[edge]
+	var length:=net.length_of(edge)
+	var allow:=length>4.
+	# One signal can have multiple stop, crossing and far-side nodes.
+	# Do not queue a second vehicle across an intersection after entry.
+	if allow and length<17.2:
+		var start:=net.node(edge,false)
+		var first:=net.line(edge)[0]
+		for prev in net.candidates(Net.xz(first),2.3):
+			if net.node(prev,true)!=start or net.group(prev)==net.group(edge):continue
+			if net.flags(prev)&(Net.JUNCTION|Net.SIGNAL):
+				allow=false
+				break
+	enabled[edge]=allow
+	return allow
+
 func setback(edge:int) -> float:
 	return minf(8.22,maxf(.86,net.length_of(edge)-.35))
 
@@ -83,7 +102,7 @@ func install(parent:Node3D,key:Vector2i,edges:Array) -> void:
 	var members:=PackedInt32Array()
 	for value in edges:
 		var i:=int(value)
-		if display.has(i) or net.length_of(i)<4. or net.half_width(i)<1.67:continue
+		if display.has(i) or not controls(i) or net.half_width(i)<1.67:continue
 		var t:=locate(i)
 		var mast:=MeshInstance3D.new()
 		mast.name="Signal"

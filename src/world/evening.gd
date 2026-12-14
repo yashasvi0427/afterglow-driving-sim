@@ -21,7 +21,7 @@ func setup(course:Course) -> void:
 		if i%3==2:
 			part(art,"At the parapet",both,185.)
 			art=Kit.new()
-		if not track.in_gap(d,12.) and absf(d-863.)>18.:
+		if not track.in_gap(d,12.) and not track.crossing(d,true,7.) and absf(d-863.)>18.:
 			pair(d,i)
 		d+=random.randf_range(42.,103.)
 	part(art,"By the bay",both,185.)

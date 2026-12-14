@@ -124,6 +124,7 @@ func breakwater() -> void:
 		mm.use_colors=true
 		mm.mesh=shape
 		mm.instance_count=82
+		var visible_count:=0
 		for i in range(82):
 			var s:=start+i*(85./82.)
 			var row:=float(i%2)
@@ -131,8 +132,12 @@ func breakwater() -> void:
 			var p:=track.at(s,x,-.949-.74*row+random.randf_range(-.19,.093))
 			var grey:=random.randf_range(.736,1.)
 			var axis:=Basis.from_euler(Vector3(random.randf()*TAU,random.randf()*TAU,random.randf()*TAU))
-			mm.set_instance_transform(i,Transform3D(axis,p))
-			mm.set_instance_color(i,Color(grey,grey,grey))
+			if track.crossing(s,true,4.):continue
+			mm.set_instance_transform(visible_count,Transform3D(axis,p))
+			mm.set_instance_color(visible_count,Color(grey,grey,grey))
+			visible_count+=1
+		if not visible_count:continue
+		mm.visible_instance_count=visible_count
 		var node:=MultiMeshInstance3D.new()
 		node.multimesh=mm
 		node.visibility_range_end=107.

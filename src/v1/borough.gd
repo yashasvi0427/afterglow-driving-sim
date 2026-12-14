@@ -78,6 +78,7 @@ func setup(session,graphics_on:bool) -> bool:
 		landmarks=load("res://src/v1/landmarks.gd").new()
 		add_child(landmarks)
 		landmarks.setup(city_blocks.archive.info.landmarks)
+	protect_plazas()
 	active=true
 	route.network_active=true
 	route.streets=streets
@@ -296,3 +297,30 @@ func measurements() -> Dictionary:
 		"longest_cell_us":longest_us,"cpu_build_us":generated_us,"decode_us":atlas.micros,
 		"buildings_read":city_blocks.archive.reads,"block_bytes":city_blocks.archive.bytes,"detail_cells":city_blocks.foreground.size(),"active_horizon":city_blocks.sky_nodes.size(),"decoded_bytes":atlas.bytes,"largest_cell":atlas.largest,"faults":faults,"lookups":streets.lookups,
 		"candidate_edges":streets.tested,"max_visible_cell_triangles":max_triangles}
+
+func protect_plazas() -> void:
+	# These plaza landmarks are not solid outline extrusions. Preserve
+	# the three actual openings in the Gateway in both test and play.
+	var body:=StaticBody3D.new()
+	body.name="Plaza architecture"
+	body.collision_layer=4
+	body.collision_mask=2
+	var n:=Vector3(-.615,0.,-.789).normalized()
+	var t:=Transform3D(Basis(Vector3.UP.cross(n),Vector3.UP,n),Vector3(1425.45,.0,628.38))
+	for side:float in [-1.,1.]:
+		for arch:Vector3 in [Vector3(7.401,4.504,14.871),Vector3(18.342,4.023,11.93)]:
+			var item:=CollisionShape3D.new()
+			var stone:=BoxShape3D.new()
+			stone.size=Vector3(arch.y,9.35,arch.z)
+			item.shape=stone
+			item.transform=t*Transform3D(Basis.IDENTITY,Vector3(arch.x*side,4.538,.0))
+			body.add_child(item)
+	for p:Vector3 in [Vector3(1102.88,.882,-537.),Vector3(485.,7.843,-1256.)]:
+		var piece:=CollisionShape3D.new()
+		var base:=CylinderShape3D.new()
+		base.height=p.y*2.12
+		base.radius=6.913 if p.y<2. else 85.
+		piece.shape=base
+		piece.position=p
+		body.add_child(piece)
+	add_child(body)
