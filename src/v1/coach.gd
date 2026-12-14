@@ -112,6 +112,12 @@ func strip(z:float,side:float) -> PackedVector3Array:
 	var swell:=.012 if not truck else .025
 	var edge:=half+swell*flare
 	var over:=maxf(shoulder+.024,bonnet-.02)
+	# The front wings clear the rotating tyre and inner lining even on the low V8.
+	var rim_over:=radius+sqrt(maxf(0.,pow(crown+.016,2)-d*d))+.032 if d<crown+.016 else .0
+	var upper_a:=maxf(lerpf(bonnet,over,.58)-.013,rim_over)
+	if code=="agni":
+		over=maxf(over,rim_over+.006)
+		shoulder=maxf(shoulder,rim_over-.013)
 	var border:=maxf(shoulder-.023,base+.006)
 	var bevel:=.83 if old else .881
 	var x0:=.51 if old else .556
@@ -119,7 +125,7 @@ func strip(z:float,side:float) -> PackedVector3Array:
 	return PackedVector3Array([
 		at_ground(0,bonnet,z),
 		at_ground(half*x0*side,bonnet-(.02 if old else .007),z),
-		at_ground(half*(bevel-.121)*side,lerpf(bonnet,over,.58)-.013,z),
+		at_ground(half*(bevel-.121)*side,upper_a,z),
 		at_ground(half*bevel*side,over+(flare*.041 if sport else .0),z),
 		at_ground(half*.968*side,lerpf(shoulder,over,.56),z),
 		at_ground(edge*side,shoulder,z),
@@ -158,10 +164,16 @@ func lower_body() -> void:
 			trim.patch(p,q,q+Y*size,p+Y*size,BLACK,n)
 			if old:
 				polished.beam(rows[i][6]+n*.004,rows[i+1][6]+n*.004,.011,.016,CHROME)
-			if code=="agni" and a.z>.174 and a.z<.749:
-				var left:Vector3=rows[i][8]+n*.031
-				var right:Vector3=rows[i+1][8]+n*.031
-				trim.patch(left,right,rows[i+1][6]+n*.008,rows[i][6]+n*.008,DEEP,n)
+			if code=="agni" and a.z>.276 and a.z<.807:
+				var t1:=smoothstep(.276,.742,a.z)
+				var t2:=smoothstep(.276,.742,b.z)
+				var left:Vector3=rows[i][7].lerp(rows[i][9],t1)+n*.03
+				var right:Vector3=rows[i+1][7].lerp(rows[i+1][9],t2)+n*.03
+				var cap_a:Vector3=rows[i][7].lerp(rows[i][6],t1)+n*.03
+				var cap_b:Vector3=rows[i+1][7].lerp(rows[i+1][6],t2)+n*.03
+				trim.patch(left,right,cap_b,cap_a,DEEP,n)
+				body.beam(left+n*.008,right+n*.008,.032,.025,Color.WHITE)
+				roof.beam(cap_a+n*.012,cap_b+n*.012,.024,.02,Color.WHITE)
 		for axle:float in [-car.spec.front_arm,car.spec.rear_arm]:
 			var last:=Vector3.ZERO
 			for j in range(36):
@@ -382,11 +394,17 @@ func faces() -> void:
 			polished.cylinder(a-Z*.192,a+Z*.039,.056 if sport else .044,CHROME,22)
 			trim.cylinder(a+Z*.037,a+Z*.044,.048 if sport else .038,DEEP,19)
 		if not old:
-			var v:=at_ground(s*(black_width-.052),centre_y,aft-.064)
-			var w:=at_ground(s*(body_width*.978),centre_y+.034,aft-.438)
-			trim.beam(v,w,.052,.097,BLACK)
-			lamps.beam(v+X*s*.03,w+X*s*.03,.024,.024,STRIP)
-			stop.beam(v+X*s*.036-Y*.034,w+X*s*.036-Y*.034,.029,.033,STRIP)
+			var v:=at_ground(s*(black_width-.014),centre_y+.016,aft+.029)
+			var w:=at_ground(s*(wing_width(aft-.44)+.012),centre_y+.054,aft-.44)
+			var joint:=at_ground(s*(wing_width(aft-.126)+.017),centre_y+.027,aft-.126)
+			var points:=[v,joint,w]
+			for j in range(2):
+				var a:Vector3=points[j]
+				var b:Vector3=points[j+1]
+				var n1:=Vector3(.87*s,0,.53 if j==0 else .05)
+				trim.beam(a,b,.053,.079,BLACK)
+				lamps.beam(a+n1*.036,b+n1*.036,.019,.021,STRIP)
+				stop.beam(a+n1*.036-Y*.025,b+n1*.036-Y*.025,.022,.022,STRIP)
 	var badge:String={"aara":"A A R A     G T","sahyadri":"S A H Y A D R I","vayu":"V A Y U    R S","meher":"M e h e r","tara":"T A R A","agni":"A G N I    V 8"}[code]
 	text_badge(badge,tail+Z*.055+Y*(centre_y-.124),.033 if not old else .047,Color("#ecdfc7"))
 
@@ -462,7 +480,10 @@ func utility_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 		var back:=tail+Y*cy+X*s*.738+Z*.051
 		lamps.box(back,Vector3(.278,.048,.033),STRIP)
 		lamps.box(back-X*s*.123-Y*.091,Vector3(.04,.194,.034),RED)
-		lamps.box(back+X*s*.112+Y*.166-Z*.152,Vector3(.061,.493,.101),RED)
+		var corner:=back+X*s*.111-Y*.133-Z*.073
+		trim.box(corner,Vector3(.119,.329,.147),BLACK)
+		lamps.box(corner+Z*.075,Vector3(.042,.303,.012),RED)
+		stop.box(corner+Z*.083,Vector3(.034,.219,.014),STRIP)
 		stop.box(back+Y*.048+Z*.012,Vector3(.281,.045,.021),STRIP)
 		steel.box(tail+Y*.644+X*(s*.022)+Z*.034,Vector3(.36,.021,.031),CHROME)
 	emblem(centre-Z*.078,-Z)
@@ -488,15 +509,19 @@ func modern_face(front:Vector3,tail:Vector3,cy:float,ly:float) -> void:
 		for j in range(3):steel.box(low+Y*(j-1)*.044-Z*.056,Vector3(.229,.011,.014),SATIN)
 		if agni:
 			# Swept projector pods, three fins and tall outboard intakes.
-			var p:=front+X*s*.559+Y*.314-Z*.028
-			var q:=front+X*s*.856+Y*.565+Z*.313
-			trim.beam(p,q,.179,.074,DEEP,Y)
+			var p:=front+X*s*.456+Y*.364-Z*.06
+			var q:=front+X*s*.864+Y*.554+Z*.288
+			var out:=Vector3(.351*s,.644,-.681).normalized()
+			var edge:=Vector3(.032*s,-.092,-.092)
+			trim.patch(p-X*s*.061,p+edge,q+edge,q-X*s*.083,DEEP,out)
+			trim.beam(p,q,.048,.077,DEEP)
 			for j in range(3):
-				var pp:=p.lerp(q,.2+.27*j)-Z*.058+Y*.046
-				projector(pp,.043,-Z)
-				lamp_kit.beam(pp-X*s*.088+Y*.054,pp+X*s*.061+Y*.061,.018,.017,IVORY)
-			lamp_kit.beam(p-X*s*.085+Y*.039-Z*.048,q-X*s*.06+Y*.064-Z*.05,.017,.013,IVORY)
-			polished.beam(p-Y*.026,q+Y*.039,.018,.014,SATIN)
+				var pp:=p.lerp(q,.28+.24*j)+edge*.38
+				steel.cylinder(pp-out*.015,pp+out*.023,.038,SATIN,18,.037)
+				lamp_kit.cylinder(pp+out*.023,pp+out*.029,.029,IVORY,16)
+			lamp_kit.beam(p-X*s*.059+out*.01,q-X*s*.074+out*.01,.014,.017,IVORY)
+			lamp_kit.beam(q-X*s*.074,q+edge,.017,.015,IVORY)
+			polished.beam(p+edge,q+edge,.018,.014,SATIN)
 		else:
 			var pivot:=front+X*s*.599+Y*ly-Z*.028
 			var tip:=pivot+X*s*.247+Y*.056+Z*.175
@@ -535,14 +560,12 @@ func extras() -> void:
 		for s:float in [-1.,1.]:
 			trim.beam(height_rod+X*s*.578-Y*.226-Z*.092,height_rod+X*s*.578,.039,.064,BLACK)
 			trim.box(height_rod+X*s*.961,Vector3(.021,.141,.273),BLACK)
-			var sink:=at_ground(s*.898,.5,.81)
-			var upper:=at_ground(s*.924,.768,.952)
-			var lower:=at_ground(s*.921,.292,.455)
-			trim.tri(sink+Z*.248,upper,lower,DEEP,X*s)
-			body.beam(lower,upper,.06,.051,Color.WHITE)
-			for j in range(5):
-				var p:=lower.lerp(upper,.21+.136*j)
-				trim.beam(p,p+Z*.267,.055,.014,BLACK)
+			for j in range(4):
+				var z:=.627+j*.055
+				var face:=strip(z,s)
+				var p:Vector3=face[6]+X*s*.043
+				var q:Vector3=face[8]+X*s*.056
+				steel.beam(q-Z*.012,p,.012,.012,Color("#485363"))
 		roof.box(height_rod,Vector3(1.918,.046,.217),Color.WHITE,Basis(X,-.12))
 	elif code=="vayu":
 		var edge:=at_ground(0,.934,aft-.142)
@@ -552,9 +575,9 @@ func extras() -> void:
 			trim.beam(vent+Y*.079,vent+Z*.293-Y*.138,.049,.042,DEEP,X)
 			polished.beam(vent+Y*.031,vent+Z*.198-Y*.119,.022,.015,CHROME,X)
 	elif truck:
-		var p:=at_ground(.854,1.874,-.696)
-		trim.beam(p,p-Y*.423-Z*.253,.049,.042,BLACK)
-		trim.box(p,Vector3(.071,.052,.101),BLACK)
+		var p:=at_ground(.0,1.874,1.159)
+		trim.beam(p,p-Y*.092-Z*.179,.049,.042,BLACK)
+		trim.box(p,Vector3(.071,.029,.077),BLACK)
 		for s:float in [-1.,1.]:
 			var foot:=at_ground(.851*s,.69,aft-.113)
 			trim.box(foot,Vector3(.084,.581,.118),BLACK)

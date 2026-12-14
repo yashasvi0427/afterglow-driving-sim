@@ -26,6 +26,7 @@ func run() -> void:
 		"stills":await stills()
 		"launch":await launch()
 		"stills-cars":await fleet_stills("car")
+		"stills-cabin":await cabin_stills()
 		_:
 			printerr("Unknown shot list")
 			flags+=1
@@ -122,3 +123,34 @@ func fleet_stills(kind:String) -> void:
 		await shot("%02d-%s-side"%[i,code])
 	game.open_compare()
 	await shot("20-Compare")
+
+func bench_drive(id:int,back:=false) -> void:
+	game.staged()
+	game.fleet.index=id
+	game.fleet.filter_kind=game.fleet.selected().kind
+	game.configure_player()
+	game.launch_index=1
+	game.launch_back=back
+	game.start_drive()
+	game.descent_time=2.39
+	game.fly_in()
+	game.spawn(1011. if back else 831.,back,42.)
+	game.driver.manual(.61,0,0)
+
+func camera(k:int) -> void:
+	game.chase.mode=k
+	game.chase.snap()
+
+func cabin_stills() -> void:
+	for i in game.fleet.entries("car"):
+		bench_drive(i,i%2==1)
+		camera(4)
+		var code:String=game.fleet.selected().id
+		await shot("%02d-%s-cockpit"%[i,code])
+		camera(0)
+		await shot("%02d-%s-drive"%[i,code])
+		if i in [2,3,6]:
+			camera(2)
+			await shot("%02d-%s-bonnet"%[i,code])
+			camera(5)
+			await shot("%02d-%s-cinema"%[i,code])

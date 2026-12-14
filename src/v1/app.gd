@@ -1,6 +1,8 @@
 extends "res://src/game/session.gd"
 ## Production entry point. The same body is inspected, started and driven.
 ## Menu movement never drives the chassis or steps physical traffic.
+const DriveCam=preload("res://src/v1/camera.gd")
+const Cabin=preload("res://src/v1/cockpit.gd")
 const Fleet=preload("res://src/v1/fleet.gd")
 const Studio=preload("res://src/v1/studio.gd")
 const TrafficArt=preload("res://src/v1/traffic_art.gd")
@@ -18,6 +20,9 @@ var shell:=Shell.new()
 var traffic:=Node3D.new()
 var soundscape:Ambience
 var body:Node3D
+var cabin:Node3D
+var fuel_litres:=40.
+var current_record:Dictionary
 var beam:SpotLight3D
 var page:="boot"
 var testing:=false
@@ -40,6 +45,10 @@ var launch_back:=false
 var descent_time:=0.
 var locations:=[["Nariman Point",276.7],["Churchgate",979.5],["Marine Lines",1723.],["Back Bay",3145.]]
 var was_trial:=false
+
+func _init() -> void:
+	chase.free()
+	chase=DriveCam.new()
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -113,7 +122,12 @@ func configure_player() -> void:
 		chase.target=null
 		player.free()
 	body=null
+	cabin=null
 	beam=null
+	current_record=fleet.selected()
+	fuel_litres=current_record.tank
+	hud.fuel_ratio=1.
+	hud.redline_hz=0.
 	player=fleet.create_vehicle()
 	player.process_mode=PROCESS_MODE_PAUSABLE
 	player.name=fleet.selected().id
@@ -136,10 +150,17 @@ func configure_player() -> void:
 		if DisplayServer.get_name()!="headless":
 			motor=MotorAudio.new()
 			add_child(motor)
+			motor.configure(fleet.selected())
 			motor.start(player)
 	hud.car=player
 	set_wet(hud.wet)
-	chase.bind(player)
+	var head:=Vector3(.36,.692,.04)
+	if graphics and current_record.kind=="car":
+		var dash:=Cabin.new()
+		cabin=dash
+		head=dash.build(player,current_record)
+	hud.redline_hz=player.spec.redline
+	(chase as DriveCam).setup(player,head,current_record.kind=="bike")
 	apply_quality()
 
 func set_lamps(value:bool) -> void:
@@ -170,6 +191,7 @@ func enter(next:String,keys:Array,first:="") -> void:
 	studio.visible=page=="studio" or page=="compare"
 	traffic.visible=(page in ["title","settings","controls"]) and not paused_game
 	hud.visible=page=="drive"
+	if cabin:cabin.visible=(page=="drive" or paused_game) and chase.mode==4 and not chase.rear_view
 	shell.visible=not hud.visible
 	shell.page(keys,first)
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
@@ -199,6 +221,7 @@ func open_studio(first:="select",reset:=true) -> void:
 	enter("studio",options,first)
 	studio.frame(view,0.,fleet.filter_kind=="bike",fleet.index>0 and fleet.filter_kind=="car")
 	start_time=1.13
+	if motor:motor.ignite()
 
 func open_city() -> void:
 	staged()
@@ -280,7 +303,9 @@ func fly_in() -> void:
 	var aim:=tr.origin-tr.basis.z*3.+Vector3.UP*.5
 	view.look_at(aim,Vector3.UP)
 	view.quaternion=view.quaternion.slerp(chase.quaternion,smoothstep(.71,1.,u))
-	if u>.65 and start_time<=0.:start_time=1.2
+	if u>.65 and start_time<=0.:
+		start_time=1.2
+		if motor:motor.ignite()
 	if u>=1.:
 		start_time=0.
 		player.freeze=false
@@ -551,6 +576,13 @@ func command(k:Key) -> void:
 
 func _physics_process(dt:float) -> void:
 	if page!="drive":return
+	if motor:motor.monsoon=hud.wet
+	if cabin:cabin.visible=chase.mode==4 and not chase.rear_view
+	# Consumption estimate, not a progression or payment mechanic.
+	var burn:float=current_record.litres100*player.speed/100000.*(.55+player.throttle*1.31)
+	if player.speed<.65:burn=.0002*(.6+current_record.cylinders*.093)
+	fuel_litres=maxf(0.,fuel_litres-burn*dt)
+	hud.fuel_ratio=fuel_litres/float(current_record.tank)
 	var original_trial:=challenge
 	super._physics_process(dt)
 	if original_trial!=0 and challenge==0 and density==0:position_cab(false)
@@ -564,6 +596,8 @@ func _physics_process(dt:float) -> void:
 
 func _process(dt:float) -> void:
 	if page=="drive":
+		if cabin:cabin.visible=chase.mode==4 and not chase.rear_view
+		if motor:motor.bonnet=chase.mode in [2,4]
 		super._process(dt)
 		return
 	if paused_game:return

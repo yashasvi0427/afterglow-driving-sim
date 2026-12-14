@@ -32,9 +32,34 @@ var samples:=PackedVector2Array()
 var cooldown:=0.
 var bonnet:=false
 var hill:=false
+var firing:=2.
+var character:=1.
+var lumpy:=.0
+var deep:=.0
+var blower:=.0
+var turbine:=.0
+var spool:=.0
+var previous_gear:=1
+var starter:=.0
+var clutch_pop:=.0
+var engine_name:="Kiran 1.3 S"
+var monsoon:=false
+
+func configure(record:Dictionary) -> void:
+	engine_name=record.name
+	firing=record.cylinders*.5
+	character=record.timbre
+	lumpy={"meher":.53,"tara":.29,"sahyadri":.27,"riva":.55,"raahi":.18,"ghat":.265,"kaze":.137}.get(record.id,.067)
+	deep={"meher":.35,"tara":.42,"sahyadri":.52,"aara":.14,"vayu":.54,"agni":.73,"riva":.68,"ghat":.39}.get(record.id,.168)
+	blower=.47 if record.id in ["aara","sahyadri","vayu"] else .0
+
+func ignite() -> void:
+	starter=.74
+	revs=213.
+	crank=.0
 
 func start(chassis:Car) -> void:
-	name="Kiran 1.3 sound"
+	name=engine_name+" sound"
 	random.seed=378338
 	car=chassis
 	car.struck.connect(crash)
@@ -80,6 +105,10 @@ func _process(_dt:float) -> void:
 	var wind:=dist*dist*.203
 	var coast:=.005 if hill else .018
 	var foley:=car.brake*smoothstep(1.5,6.,car.speed)*.056
+	if previous_gear!=car.gear:
+		clutch_pop=.067*character
+		snarl=maxf(snarl,.082)
+		previous_gear=car.gear
 	if car.shift_time>.241: snarl=maxf(snarl,.055)
 	var rpm_step:=(car.rpm-revs)/available
 	var pedal_step:=(car.throttle-accelerator)/available
@@ -104,13 +133,26 @@ func _process(_dt:float) -> void:
 		wind_phase=fmod(wind_phase+TAU*.229*INV_HZ,TAU)
 		squeal_phase=fmod(squeal_phase+TAU*(751.+revs*.022+rubber*298.)*INV_HZ,TAU)
 		knock_phase+=TAU*INV_HZ*(43.+knock*84.)
-		var cycle:=crank*2.+.105*sin(crank*.5)
+		var cycle:=crank*firing+(.105+lumpy*.192)*sin(crank*.5)
+		spool+=.00031*(accelerator-spool)
+		turbine=fmod(turbine+TAU*(648.+spool*1630.+intake*23.)*INV_HZ,TAU)
 		var intensity:=clampf((revs-840.)*.000163,0.,1.)
 		var ignition:=sin(cycle)+.37*sin(cycle*2.+.57)+.218*sin(cycle*3.-1.)+.093*sin(cycle*5.+.46)
 		var mechanical:=.082*sin(crank)+.083*sin(crank*3.-.762)+.056*sin(crank*7.+.237)+.053*sin(cycle*6.+.644)
-		var exhaust:=(ignition+mechanical)*(.076+.106*accelerator+.054*intensity)+intake*(.052+.087*accelerator)
+		var harmonic:=sin(crank*floorf(maxf(1.,firing*.5))+.21)
+		ignition+=deep*.24*harmonic+sin(cycle*4.-.57)*.171*(character-.75)
+		ignition*=1.+lumpy*(.62*sin(.5*crank+.431)+.22*pressure)
+		if firing<=1.:
+			ignition+=sin(crank+.13)*.524+sin(cycle*4.+.52)*.282+sin(cycle*7.+.21)*.102
+			ignition*=.767
+		var exhaust:=(ignition+mechanical*character)*(.076+.106*accelerator+.054*intensity)+intake*(.052+.087*accelerator)
 		exhaust+=(.035+.18*accelerator)*(.57+.41*sin(cycle+.6))*(hiss-intake)
 		exhaust+=sin(crank*8.)*.017*intensity*accelerator
+		exhaust+=blower*spool*spool*(.033*sin(turbine)+.163*(hiss-intake))
+		if starter>0.:
+			starter=maxf(0.,starter-INV_HZ)
+			var kick:=smoothstep(.31,.66,starter)
+			exhaust=exhaust*(1.-kick*.75)+kick*(sin(crank*9.)*.061+.236*belt+.043*sin(crank*12.))
 		var rolling:=(.074+.127*dist)*dist*(wheel_noise-pressure)+belt*foley
 		var bed:=(coast*(.71+.367*sin(wind_phase))+wind)*(whoosh+pressure+.39*belt)
 		var scrub:=slide*(.178*(b-belt)+.088*sin(squeal_phase)+.044*sin(squeal_phase*2.))
@@ -119,7 +161,9 @@ func _process(_dt:float) -> void:
 		crunch*=.99947
 		tick*=.99784
 		snarl*=.99862
-		var mono:=gain*exhaust+rolling+scrub+hit
+		if monsoon:rolling+=dist*.155*(hiss-whoosh)
+		var mono:=gain*exhaust+rolling+scrub+hit+clutch_pop*(sin(crank)+pressure)
+		clutch_pop*=.9983
 		var spread:=(air-n)*(.0038+.019*dist*dist+.042*crunch)+belt*slide*.065
 		samples[i]=Vector2(tanh(mono+bed+spread),tanh(mono+bed-spread))
 	playing_stream.push_buffer(samples)
