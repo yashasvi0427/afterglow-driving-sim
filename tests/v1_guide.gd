@@ -52,6 +52,8 @@ func verify(label:String) -> bool:
 	for j in range(ids.size()):
 		var id:=ids[j]
 		expect(net.can_take(history,id,sign),"permitted approach %d"%id)
+		if j and label.begins_with("Worli to Bandra"):
+			expect(net.group(ids[j-1])!=net.group(id),"avoid dead end reversal")
 		if sign==net.MOTO:expect(not net.way(id) in [56683663,289540742],"bike avoids car-only bridge")
 		details.store_csv_line(PackedStringArray([label,j,id,net.way(id),net.title(id),net.permits(id),net.length_of(id),net.node(id,false),net.node(id,true)]))
 		history.append(id)

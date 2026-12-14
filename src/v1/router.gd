@@ -117,6 +117,19 @@ func solve(starts:PackedInt32Array,end_node:int,target:Vector3,mode:int,avoid_co
 			var cosine:=(old[-1]-old[-2]).normalized().dot((pts[1]-pts[0]).normalized())
 			var turn:=maxf(0.,1.-cosine)*3.46
 			var class_cost:=1.+maxf(0.,9.-streets.rank_of(edge))*.087
+			if final_edge>=0:
+				# The graph permits reversing out of an otherwise sealed
+				# street. Avoid suggesting a detour down it just to turn
+				# around. Starting in a cul-de-sac still has a legal exit.
+				if streets.group(last)==streets.group(edge):turn+=24000.
+				# A pair of acute corners on a short divider cut can cost
+				# less than one block in metres, but leave little lock or
+				# braking distance. Prefer flowing turns on through roads.
+				var bend:=1.-clampf(cosine,-1.,1.)
+				turn+=6.*bend+12.*bend*bend*bend
+				var space:=minf(streets.length_of(last),streets.length_of(edge))
+				if space<14. and cosine<.47:turn+=64.*(1.-space/16.)*bend*bend
+				class_cost+=maxf(0.,9.-streets.rank_of(edge))*.063
 			var d:=float(row[1])+streets.length_of(edge)*class_cost+turn
 			var entry:=prefix(path,edge)
 			if d>=float(best.get(entry,INF)):continue
