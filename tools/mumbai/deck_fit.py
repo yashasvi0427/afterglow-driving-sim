@@ -173,7 +173,14 @@ def fit(g,traces,width,locks=None):
     # Expose every station where two ramp profiles were explicitly
     # made equal. A later curve cannot move one of them on its own.
     if locks is not None:
+        # Two halves of Gokhale share the same plateau and the same
+        # transition to street level. Their modelled edges overlap by
+        # about a metre. Round both ramps together around the common
+        # crest. Keep every lock to a third way, including an approach
+        # joining just one of the two carriageways.
+        paired={183286146,384525129}
         for pair0 in overlap.difference(remaining):
+            if {g.parts[original[groups[q]]][0] for q in pair0}==paired:continue
             for loc in pair0:
                 owner=original[groups[loc]]
                 locks.setdefault(owner,set()).add(knots[owner][0][loc-starts[owner]])
@@ -267,8 +274,11 @@ def vertical_curves(g,traces,locks):
     """
     sections=0
     displacement=0.
+    # Short overpasses on Swami Vivekanand Road reach only ~1.8 m
+    # after the grade envelope. They too can have two 7.7% slopes.
+    floor=1.04
     for key,source in traces.items():
-        if len(source)<3 or np.max(np.abs(source[:,1]))<1.85:continue
+        if len(source)<3 or np.max(np.abs(source[:,1]))<floor:continue
         if g.parts[key][0] in (56683663,289540742):continue
         d=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(source[:,[0,2]],axis=0),axis=1))]
         if d[-1]<8.:continue
@@ -287,7 +297,7 @@ def vertical_curves(g,traces,locks):
         for i,cluster in enumerate(clusters):
             a,b=d[cluster[0]],d[cluster[-1]]
             low=min(abs(source[cluster,1]))
-            if low<1.85:continue
+            if low<floor:continue
             reach=min(13.25,a-.1,d[-1]-b-.1,(low-.53)/.083)
             if i:reach=min(reach,.493*(a-d[clusters[i-1][-1]]))
             if i+1<len(clusters):reach=min(reach,.493*(d[clusters[i+1][0]]-b))
