@@ -1,0 +1,102 @@
+extends RefCounted
+## Repeatable hands on the controls. This helper never writes a transform,
+## velocity, tyre load or angular rate to the vehicle.
+const Router=preload("res://src/v1/router.gd")
+const Game=preload("res://src/v1/app.gd")
+const Car=preload("res://src/vehicle/car.gd")
+var route:Router
+var game:Game
+var car:Car
+var cursor:=.0
+var error:=.0
+var peak:=.0
+var limits:=PackedFloat32Array()
+var target:=0.
+var turns:=0.
+var tip:=0.
+var finished:=false
+var distance:=.0
+var began_at:=699.
+var back_at:=923.
+var peak_speed:=0.
+var marker:=PackedFloat32Array()
+var coast_out:=0.
+var coast_in:=0.
+var peak_bank:=0.
+var wait_time:=.0
+var speed_cap:=14.
+var bike:=false
+
+func prepare(session:Game,cap_kmh:=50.) -> bool:
+	game=session
+	car=session.player
+	bike=car.wheels.size()==2
+	var net:=game.urban.streets
+	route=Router.new(net)
+	speed_cap=cap_kmh/3.6
+	var ids:=route.leg(245654001,486400792,2 if bike else 1,1422597185,true)
+	if ids.is_empty():return false
+	var trace:=PackedVector3Array()
+	for s in range(int(began_at),801,2):trace.append(game.course.at(s))
+	trace.append(game.course.at(800.65))
+	coast_out=800.65-began_at
+	trace.append_array(route.controls(ids))
+	for s in range(1028,int(back_at)-1,-2):
+		trace.append(game.course.at(s,game.course.value(game.course.other,s)))
+	route.build(trace,5)
+	coast_in=route.length-(1028.-back_at)
+	return calibrate()
+
+func calibrate() -> bool:
+	var count:=route.points.size()
+	if count<10:return false
+	limits.resize(count)
+	var cruise:=speed_cap
+	for i in range(count):
+		var a:=route.points[maxi(i-5,0)]
+		var b:=route.points[i]
+		var c:=route.points[mini(i+5,count-1)]
+		var bend:=(b-a).normalized().distance_to((c-b).normalized())/2.915
+		var cap:=sqrt((2.84 if not bike else 2.086)/maxf(.0001,bend))
+		limits[i]=minf(cruise,maxf(2.77,cap))
+	limits[count-1]=0.
+	for i in range(count-2,-1,-1):
+		var span:=route.travelled[i+1]-route.travelled[i]
+		limits[i]=minf(limits[i],sqrt(limits[i+1]*limits[i+1]+2.*2.5*span))
+	return true
+
+func update(dt:float) -> void:
+	var tr:=car.global_transform
+	var pos:=tr.origin-tr.basis.y*car.spec.cg_height
+	var near:=route.nearest(pos,cursor)
+	cursor=near.x
+	error=near.y
+	peak=maxf(peak,error)
+	var v:=car.speed
+	peak_speed=maxf(peak_speed,v)
+	var preview:=clampf(1.92+v*.544,3.34,14.17)
+	if bike:preview+=.61+v*.222
+	var aim:=tr.affine_inverse()*route.point_at(cursor+preview)-Vector3.BACK*car.spec.rear_arm
+	var curvature:=2.*aim.x/maxf(.001,aim.x*aim.x+aim.z*aim.z)
+	var wheel_angle:=atan(car.spec.wheel_base()*curvature)
+	var full_lock:=car.spec.steer_limit/(1.+car.spec.steering_speed*v*v)
+	var steer:=clampf(wheel_angle*(1.+.0008*v*v)/full_lock,-1.,1.)
+	if bike:
+		var low:=car.spec.steer_limit/(1.+.027*v*v)
+		var direct:=clampf(wheel_angle/low,-1.,1.)
+		var lean:=atan(curvature*v*v/9.81)
+		var span:=maxf(.14,minf(.719,atan(v*v*tan(low)/(car.spec.wheel_base()*9.81))))
+		steer=lerpf(direct,clampf(lean/span,-1.,1.),smoothstep(2.,6.,v))
+		peak_bank=maxf(peak_bank,absf(float(car.get("bank"))))
+	var j:=route.part_at(cursor+clampf(v*.242,.46,4.91))
+	target=limits[j]
+	var push:=(target-v)*(.353 if bike else .568)+.068+.00028*v*v
+	if bike:push*=.84
+	var gas:=clampf(push,0.,1.)
+	var slow:=clampf(-push*(.76 if bike else .49),0.,1.)
+	if route.length-cursor<1.:
+		gas=.0
+		slow=.94
+		if v<.28:finished=true
+	game.driver.manual(gas,slow,steer)
+	distance+=v*dt
