@@ -24,13 +24,13 @@ func setup(hill:bool) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#adb6da") if not hill else Color("#b4bfda")
-	env.ambient_light_energy = .638 if not hill else .754
+	env.ambient_light_energy = .626 if not hill else .731
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
-	env.fog_density = .00168 if not hill else .00116
+	env.fog_density = .00112 if not hill else .00104
 	env.fog_light_color = Color("#efb497") if not hill else Color("#edb99e")
 	env.fog_light_energy = 1.0
-	env.fog_sun_scatter = .27
+	env.fog_sun_scatter = .185
 	env.fog_sky_affect = 0.0
 	env.fog_aerial_perspective = .11
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
@@ -38,15 +38,15 @@ func setup(hill:bool) -> void:
 	add_child(world)
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color("#ffb672") if not hill else Color("#ffc584")
-	sun.light_energy = 1.16 if not hill else 1.04
+	sun.light_energy = .965 if not hill else .996
 	sun.light_specular = .62
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 112.0
 	sun.directional_shadow_split_1 = .244
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_bias = .057
-	sun.shadow_normal_bias = 1.05
+	sun.shadow_bias = .034
+	sun.shadow_normal_bias = 1.33
 	sun.light_angular_distance = 0.0
 	add_child(sun)
 	var angle := towards_sun

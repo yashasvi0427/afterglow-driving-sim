@@ -17,7 +17,7 @@ void sky(){
 	float d=length(p-sun);
 	float h=max(.0,p.y);
 	float warm=exp(-1.38*d);
-	vec3 equator = mix(vec3(1.,.693,.53),vec3(1.,.816,.526),warm*1.25);
+	vec3 equator = mix(vec3(1.,.693,.53),vec3(1.,.764,.488),warm*1.25);
 	vec3 top = vec3(.155,.322,.525);
 	vec3 zenith = mix(vec3(.385,.532,.697),top,smoothstep(.28,1.0,h));
 	vec3 haze = mix(equator,vec3(.847,.593,.599),smoothstep(.0,.26,h));
@@ -36,9 +36,9 @@ void sky(){
 		sky=mix(sky,lit,banks*.69);
 		sky=mix(sky,vec3(.975,.755,.671),cirrus*.35);
 	}
-	sky+=vec3(.44,.27,.105)*exp(-4.95*d) + vec3(.62,.39,.17)*exp(-16.5*d);
+	sky+=vec3(.43,.212,.072)*exp(-4.65*d) + vec3(.573,.342,.176)*exp(-20.5*d);
 	float disc=1.-smoothstep(.031,.033,d);
-	sky=mix(sky,vec3(1.46,1.27,.99),disc);
+	sky=mix(sky,vec3(1.47,1.21,.84),disc);
 	float line=1.-smoothstep(.0,.044,abs(p.y+.004));
 	sky=mix(sky,vec3(1.,.781,.61),.33*line);
 	sky=mix(vec3(.235,.228,.318),sky,smoothstep(-.16,.002,p.y));

@@ -92,8 +92,8 @@ func tick(delta:float, instant:=false) -> void:
 		orbit = lerp_angle(orbit,0.0,1.0-exp(-5.0*delta))
 		elevation = lerpf(elevation,0.0,1.0-exp(-5.0*delta))
 	var blend := smoothstep(2.,37.,speed)
-	var boom := [5.84,5.08,0.0,7.66]
-	var heights := [2.12,1.19,0.0,3.48]
+	var boom := [6.59,5.28,0.0,8.29]
+	var heights := [2.18,1.29,0.0,3.61]
 	var lenses := [56.,52.,69.,59.]
 	var away := arm.rotated(up,orbit+(PI if rear_view else 0.0))
 	var fov_goal:float = lenses[mode]+blend*5.8
@@ -120,7 +120,7 @@ func tick(delta:float, instant:=false) -> void:
 		pos = (hit.position as Vector3)+hit.normal*.26
 	global_position = pos+Vector3(sin(timer*62.),cos(timer*51.),0)*jolt*.047
 	var aim := mount-away*3.5
-	aim.y = lerpf(mount.y,eye_y,.63)+.34 - base_pitch*3.5*heading.dot(away)
+	aim.y = lerpf(mount.y,eye_y,.63)+.532 - base_pitch*3.5*heading.dot(away)
 	aim += tr.basis.x * clampf(-target.angular_velocity.y*.82,-.34,.34)
 	if global_position.distance_to(aim)>.06:
 		look_at(aim,up)

@@ -172,7 +172,7 @@ func command(k:Key) -> void:
 			if k==KEY_1 or k==KEY_3:
 				spawn(course.start_at)
 			elif k==KEY_2:
-				spawn(course.mark(137188112)+68.,true)
+				spawn(course.mark(137188112)+83.,true)
 			else:
 				start_trial(k-KEY_1+1)
 			hud.odometer=0.
