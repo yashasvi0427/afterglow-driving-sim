@@ -2,6 +2,7 @@ extends RigidBody3D
 ## Guided traffic uses a low-cost lane follower until impact. On contact
 ## release the guide, leaving the normal rigid-body solver in charge.
 const Plan=preload("res://src/v1/lane_plan.gd")
+const Commuter=preload("res://src/v1/commuters.gd")
 const Art=preload("res://src/v1/traffic_art.gd")
 const Kit=preload("res://src/presentation/mesh_kit.gd")
 const Y:=Vector3.UP
@@ -45,7 +46,7 @@ var step_period:=.1
 var stop_lamps:MeshInstance3D
 var head_lamps:MeshInstance3D
 var body:MeshInstance3D
-var wheel_phase:=.0
+var commuter_lean:=.0
 var close:=true
 var wet:=false
 var last_signal:=-1
@@ -69,6 +70,16 @@ func setup(plan:Plan,type:int,number:int,render:bool,beams:bool,velocity:float) 
 	half_length=5.225 if bus else 2.006
 	half_width=1.213 if bus else .857
 	height=1.556 if bus else .771
+	if type==Commuter.TRIKE:
+		mass=496.
+		half_length=1.226
+		half_width=.604
+		height=.887
+	elif type==Commuter.SCOOTER:
+		mass=191.
+		half_length=.881
+		half_width=.312
+		height=.829
 	max_contacts_reported=8
 	can_sleep=false
 	continuous_cd=true
@@ -90,6 +101,8 @@ func setup(plan:Plan,type:int,number:int,render:bool,beams:bool,velocity:float) 
 	if render:
 		body=MeshInstance3D.new()
 		body.name="Coach" if bus else ("Meter taxi" if type==0 else "City car")
+		if kind==Commuter.TRIKE:body.name="Meter auto"
+		if kind==Commuter.SCOOTER:body.name="Scooter"
 		body.mesh=Art.mesh(type)
 		body.position=-Y*height
 		add_child(body)
@@ -125,6 +138,7 @@ func update(dt:float) -> void:
 	wait_control-=dt
 	var dv:=wanted-speed
 	var push:=1.31 if kind==1 else 2.28
+	if kind==Commuter.TRIKE:push=1.68
 	var slow:=3.153 if kind==1 else 4.25
 	if lead<.26+speed*.741:slow=5.698 if wet else 7.86
 	speed=move_toward(speed,wanted,dt*(push if dv>0 else slow))
@@ -146,6 +160,16 @@ func update(dt:float) -> void:
 		rolling=speed>.02
 	elapsed+=dt
 	guide=start.interpolate_with(planned,clampf(elapsed/interval,.0,1.))
+	# Lean the visual around the tyre contact during turns. The ambient
+	# scooter uses the inexpensive traffic body, independent of rider input.
+	if kind==Commuter.SCOOTER and body and close:
+		var delta:=trip.point(progress+2.)-2.*trip.point(progress)+trip.point(progress-2.)
+		var bend:=delta.dot(guide.basis.x)*.25
+		var lean:=-clampf(atan(bend*speed*speed/9.81),-.475,.475)
+		commuter_lean=move_toward(commuter_lean,lean,dt*1.42)
+		body.rotation.z=commuter_lean
+		stop_lamps.rotation.z=commuter_lean
+		head_lamps.rotation.z=commuter_lean
 
 func _integrate_forces(state:PhysicsDirectBodyState3D) -> void:
 	if unpiloted:

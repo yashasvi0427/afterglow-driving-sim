@@ -4,6 +4,7 @@ extends Node3D
 const Net=preload("res://src/v1/network.gd")
 const Plan=preload("res://src/v1/lane_plan.gd")
 const Signals=preload("res://src/v1/junctions.gd")
+const Commuter=preload("res://src/v1/commuters.gd")
 const Actor=preload("res://src/v1/road_actor.gd")
 const Y:=Vector3.UP
 const LIMIT:=[0,7,16,28]
@@ -25,6 +26,8 @@ var initial:=true
 var live:=0
 var boxes:=0
 var city_cabs:=0
+var three_wheels:=0
+var scooters:=0
 var coaches:=0
 var commuting:=0
 var candidates:=0
@@ -102,6 +105,22 @@ func make_plan(i:int,at:float,kind:int,inside:=false) -> Plan:
 	if not good:return null
 	return plan
 
+func variety(plan:Plan,kind:int) -> int:
+	# A short motorcar itinerary can double as a scooter itinerary only
+	# when every edge AND ordered turn permits motorcycles. The suburban
+	# tricycle zone is an art choice, without real-world permit claims.
+	if kind not in [2,3,4,5]:return kind
+	var auto:=kind in [3,4] and plan.path[0].z< -14300.
+	if not auto and kind not in [2,5]:return kind
+	if kind==2 and index%3==1:return kind
+	var past:=PackedInt32Array()
+	for e in plan.edges:
+		if streets.rank_of(e)>=11:return kind
+		if auto and (streets.flags(e)&(Net.UP|Net.DOWN|Net.COAST) or streets.rank_of(e)>=10):return kind
+		if not streets.can_take(past,e,Net.MOTO):return kind
+		past.append(e)
+	return Commuter.TRIKE if auto else Commuter.SCOOTER
+
 func insert(plan:Plan,kind:int,speed:float) -> Actor:
 	index+=1
 	var actor:=Actor.new()
@@ -113,7 +132,7 @@ func insert(plan:Plan,kind:int,speed:float) -> Actor:
 	residents.append(actor)
 	var prior:=PackedInt32Array()
 	for e in plan.edges:
-		if not streets.can_take(prior,e,Net.AUTO):illegal+=1
+		if not streets.can_take(prior,e,Net.MOTO if kind==Commuter.SCOOTER else Net.AUTO):illegal+=1
 		if plan.left(e)>.067:contraflow+=1
 		prior.append(e)
 		route_count+=1
@@ -121,6 +140,8 @@ func insert(plan:Plan,kind:int,speed:float) -> Actor:
 		if prior.size()>streets.longest:prior.remove_at(0)
 	if kind==0:city_cabs+=1
 	elif kind==1:coaches+=1
+	elif kind==Commuter.SCOOTER:scooters+=1
+	elif kind==Commuter.TRIKE:three_wheels+=1
 	else:commuting+=1
 	live=maxi(live,residents.size())
 	last_active=actor.ident
@@ -165,6 +186,9 @@ func populate(p:Vector3,eager:bool) -> bool:
 	if id<0:return false
 	var route:=make_plan(id,pos,pick,lane)
 	if route==null:return false
+	pick=variety(route,pick)
+	if pick==Commuter.TRIKE:
+		for k in range(route.speed_limits.size()):route.speed_limits[k]=minf(9.3,route.speed_limits[k])
 	var velocity:=minf(rng.randf_range(5.84,11.52),route.limit(0.,0.,signals,time,5.225 if pick==1 else 2.01))
 	var new_vehicle:=insert(route,pick,velocity)
 	new_vehicle.wanted=velocity
@@ -309,7 +333,7 @@ func tick(dt:float,now:float) -> void:
 
 func report() -> Dictionary:
 	return {"active":residents.size(),"max_active":live,"near":near,"distant":sparse,"admitted":index,
-		"seconds":road_time,"vehicle_metres":travelled,"taxis":city_cabs,"buses":coaches,"cars":commuting,
+		"seconds":road_time,"vehicle_metres":travelled,"taxis":city_cabs,"buses":coaches,"cars":commuting,"rickshaws":three_wheels,"scooters":scooters,
 		"edges":route_count,"illegal":illegal,"right_bias":contraflow,"red_passes":red_passes,
 		"red_stops":red_stops,"resumed":restarts,"in_contact":contact_count,"player_or_cab":car_contact,
 		"brake_commands":brake_changes,"route_time_us":plans_us,"max_plan_us":plan_peak_us,"decisions":computations}

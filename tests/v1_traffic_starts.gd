@@ -82,7 +82,7 @@ func scenario(number:int,place:String,moving:bool) -> void:
 			trace.store_csv_line(PackedStringArray([place,number,moving,i,car.speed*3.6,hits,actor.ident,actor.kind,actor.progress,actor.speed*3.6,actor.global_basis.z.z,p.x,-p.z,dir,actor.lead,actor.wanted,actor.unpiloted,actor.contact_type,actor.trip.edges[actor.trip.cx],-actor.global_basis.z.x,-actor.global_basis.z.z,actor.global_position.x,actor.global_position.z,actor.global_position.y,actor.released_for,actor.trip.next_stop]))
 	var r:={"place":place,"ticks":n,"seed":number,"moving":moving,"shift":initial.distance_to(car.global_position),"min_centre_gap":near,
 		"nearest_id":owner,"player_impacts":hits,"contacts":car.car_contacts,"zone":car.impact_zone,"peak_ns":worst,
-		"admitted":flow.index,"active":active,"traffic_incidents":flow.contact_count,"player_or_cab":flow.car_contact,"red":flow.red_passes,"forbidden":flow.illegal}
+		"rickshaws":flow.three_wheels,"scooters":flow.scooters,"admitted":flow.index,"active":active,"traffic_incidents":flow.contact_count,"player_or_cab":flow.car_contact,"red":flow.red_passes,"forbidden":flow.illegal}
 	results.append(r)
 	if active<3 or game.driver.backwards or flow.illegal or hits>0 or car.car_contacts or (not moving and r.shift>.43) or (moving and r.shift<14.):
 		faults+=1

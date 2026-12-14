@@ -747,7 +747,7 @@ func guide_stills() -> void:
 
 func traffic_stills() -> void:
 	game.density=3
-	if not await interior_launch(1,"Lower Parel"):return
+	if not await interior_launch(1,"Borivali"):return
 	await wait_frames(17)
 	game.hud.visible=false
 	game.view.current=true
@@ -763,12 +763,12 @@ func traffic_stills() -> void:
 		if seen.has(actor.kind):continue
 		seen[actor.kind]=true
 		var t:=actor.global_transform
-		var scale:=2.05 if actor.kind==1 else 1.
+		var scale:=2.05 if actor.kind==1 else (.717 if actor.kind>=7 else 1.)
 		var side:=-1. if actor.kind%2==1 else 1.
 		game.view.global_position=t*(Vector3(3.795*side,.77,-4.637)*scale)
 		game.view.look_at(t.origin,Vector3.UP)
 		await shot("21-Ambient-%d-front"%actor.kind)
-		if actor.kind in [0,1]:
+		if actor.kind in [0,1,7,8]:
 			game.view.global_position=t*(Vector3(2.76,.89,4.233)*scale)
 			game.view.look_at(t.origin,Vector3.UP)
 			await shot("22-Ambient-%d-rear"%actor.kind)

@@ -2,6 +2,7 @@ extends RefCounted
 ## A single cached batch per livery. Lighting, traffic and impact dynamics
 ## stay separate from the body mesh. Origins are on the road, -Z forward.
 const Kit=preload("res://src/presentation/mesh_kit.gd")
+const Commuter=preload("res://src/v1/commuters.gd")
 const Shape=preload("res://src/v1/forms.gd")
 const X:=Vector3.RIGHT
 const Y:=Vector3.UP
@@ -24,7 +25,9 @@ static var cache:Dictionary={}
 static func mesh(kind:int) -> ArrayMesh:
 	if cache.has(kind):return cache[kind]
 	var k:=Kit.new()
-	if kind==1:coach(k)
+	if kind==Commuter.TRIKE:Commuter.autorickshaw(k)
+	elif kind==Commuter.SCOOTER:Commuter.scooter(k)
+	elif kind==1:coach(k)
 	else:passenger_car(k,kind)
 	var built:=k.build(Kit.solid(.372,.226))
 	cache[kind]=built
@@ -205,6 +208,18 @@ static func beams(kind:int,braking:bool) -> ArrayMesh:
 	var key:=31+kind+15*int(braking)
 	if cache.has(key):return cache[key]
 	var kit:=Kit.new()
+	if kind in [Commuter.TRIKE,Commuter.SCOOTER]:
+		var colour:=Color("#ff3728") if braking else LENS
+		if kind==Commuter.TRIKE:
+			for s:float in [-1.,1.]:
+				if braking:kit.box(Vector3(s*.472,.646,1.238),Vector3(.137,.091,.015),colour)
+				else:
+					var at:=Vector3(s*.317,.795,-1.254)
+					kit.cylinder(at,at-Z*.01,.092,colour,10)
+		else:
+			kit.box(Vector3(.0,.659,.912) if braking else Vector3(.0,1.118,-.645),Vector3(.211,.099,.015),colour)
+		cache[key]=kit.build(Kit.solid(.414,.056,true))
+		return cache[key]
 	var bus:=kind==1
 	var p:=lamp_plane(kind,braking)
 	for side:float in [-1.,1.]:
