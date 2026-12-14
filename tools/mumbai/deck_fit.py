@@ -54,7 +54,7 @@ def fit(g,traces,width):
     gids=np.array(original)
     widths=np.array([width(g,g.parts[k][0])[0] for k in original])
     axes=geo.STRtree([geo.LineString(traces[k][:,[0,2]]) for k in original])
-    # The existing two-sided tunnel bores and the bespoke waterfront
+    # The existing waterfront tunnel bores and the bespoke waterfront
     # kerbs already fit one another. Do not raise a bore to ground level
     # because a road runs along the top of it. Freeze the complete
     # connected deck where it meets the hand-built Marine Drive section.
@@ -67,7 +67,7 @@ def fit(g,traces,width):
         a,b=g.parts[k][1][0],g.parts[k][1][-1]
         if abs(line[0,1])>.001:at_node[a].add(k)
         if abs(line[-1,1])>.001:at_node[b].add(k)
-        if np.min(line[:,1])<-.001 or axes.geometries[idx].distance(coast)<38.:
+        if axes.geometries[idx].distance(coast)<38.:
             reserved.add(k)
     todo=list(reserved)
     while todo:

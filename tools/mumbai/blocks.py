@@ -416,6 +416,7 @@ class District:
         for group in self.s.owners.get(key,[]):
             index=group[0]
             if self.s.grade.get(index,0)!=1:continue
+            if self.g.parts[index][0] in (56683663,289540742):continue
             q,_=self.s.segments[group]
             length=np.sum(delta(q))
             for d in np.arange(12.,length-4.,31.):
@@ -425,6 +426,7 @@ class District:
                 f=f/np.linalg.norm(f)
                 centre=xz(sub[0])
                 if len(self.s.street.tree.query(Point(centre),predicate='dwithin',distance=2.26)):continue
+                if self.s.clearance and not self.s.clearance.supports(sub[:1],index)[0]:continue
                 tile.info("pier",xy2(centre)+xy2(f)+[round(sub[0,1],2)])
     def tile(self,key):
         tile=Tile(key)

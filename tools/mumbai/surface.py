@@ -4,6 +4,7 @@ Coordinates use OSM-derived centre lines. Continuous profiles and widths
 are estimates. The game does not need GIS packages or a network connection.
 """
 from roads import *
+from guardrails import Openings
 from cartography import shores
 from shapely.geometry import box, Polygon, LineString, Point
 from shapely import STRtree
@@ -255,7 +256,7 @@ def strips(pts,low,high):
 def ribbon(a,b):return panels(a[:-1],b[:-1],b[1:],a[1:])
 
 
-def raised(tile,points,half,negative,rail_a,rail_b):
+def raised(tile,points,half,negative,rail_a,rail_b,clearance,group):
     pts=points.copy()
     a,b=strips(pts,-half-.06,half+.06)
     tile.add(DECK,ribbon(a,b))
@@ -266,12 +267,14 @@ def raised(tile,points,half,negative,rail_a,rail_b):
         back=edge+(edge-inside)*(.164/half)
         # No concrete barrier across a merge. Stop the cap short of any
         # intersection with a connected street or another approach.
-        for k in range(len(edge)-1):
+        where=clearance.runs(edge,group,negative) if clearance else ((k,.0,1.) for k in range(len(edge)-1))
+        for k,from_,to_ in where:
             start=4.6 if k==0 and not rail_a else .0
             end=4.6 if k==len(edge)-2 and not rail_b else .0
             span=math.dist(edge[k],edge[k+1])
             if span<start+end+.05:continue
-            u=start/span;v=1.-end/span
+            u=max(from_,start/span);v=min(to_,1.-end/span)
+            if (v-u)*span<.29:continue
             c=edge[k]+(edge[k+1]-edge[k])*u
             d=edge[k]+(edge[k+1]-edge[k])*v
             j=back[k]+(back[k+1]-back[k])*u
@@ -423,6 +426,7 @@ class Surface:
         self.trees=[]
         self.built=[]
         self.grade={}
+        self.clearance=Openings(g,p,lanes) if g.region=='mumbai' else None
         self.prepare()
 
     def prepare(self):
@@ -554,7 +558,7 @@ class Surface:
         grade=self.grade.get(group,0)
         half,n,left=lanes(g,w)
         start,end=first and self.junction(node0),last and self.junction(node1)
-        if grade:raised(tile,path,half,grade<0,not start,not end)
+        if grade:raised(tile,path,half,grade<0,not start,not end,self.clearance,group)
         kind=road_class(t)
         if w not in g.marine_ids:
             stencil(tile,path,half,n,direction(t),kind,4.9 if start else .11,4.9 if end else .11)
@@ -624,6 +628,7 @@ class Surface:
         info=dict(source=DATA_SHA,region=self.g.region,tagged_controls=len(self.signals),
             signal_approaches=len(self.beacons),estimated_grade_sections=len(self.raised),
             pits=self.cut_dips)
+        if self.clearance:print('PARAPETS',self.clearance.total,self.clearance.blocked,flush=True)
         print('SURFACE_DETAILS',info,flush=True)
         return archive.export(info)
 
