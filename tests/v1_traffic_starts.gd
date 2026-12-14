@@ -23,7 +23,7 @@ func run() -> void:
 			root.add_child(game1)
 			game1.open_locations()
 			for i in range(game1.picker.num_sites):locations.append(game1.picker.dests[i].title)
-			remove_child(game1)
+			root.remove_child(game1)
 			game1.queue_free()
 			await process_frame
 		for title:String in locations:
@@ -48,7 +48,7 @@ func scenario(number:int,place:String,moving:bool) -> void:
 	var okay:=await interior_launch(1,place)
 	if not okay:
 		printerr("FAIL playing ",place)
-		remove_child(game)
+		root.remove_child(game)
 		game.queue_free()
 		await process_frame
 		return
@@ -86,6 +86,6 @@ func scenario(number:int,place:String,moving:bool) -> void:
 		faults+=1
 		print("WAIT_UNSAFE ",JSON.stringify(r))
 	else:print("WAIT ",JSON.stringify(r))
-	remove_child(game)
+	root.remove_child(game)
 	game.queue_free()
 	await process_frame
