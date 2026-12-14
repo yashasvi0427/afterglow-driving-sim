@@ -409,6 +409,8 @@ class Surface:
         self.all_tiles=set()
         self.owners=defaultdict(list)
         self.trench=[]
+        self.channels=[]
+        self.segments={}
         self.raised=[]
         self.pads=[]
         self.disabled=0
@@ -432,7 +434,16 @@ class Surface:
             loc=xz(geometry)
             centreline=LineString(loc)
             self.all_tiles.update(tiles_for(centreline,16.))
-            self.owners[cell(geometry[len(geometry)//2-1] if len(geometry)==2 else geometry[len(geometry)//2])].append(group)
+            # A straight segment can span several tiles. Split only its
+            # generated faces and keep the graph link and restriction intact.
+            dist=float(np.sum(delta(geometry)))
+            count=max(1,math.ceil(dist/146.))
+            pieces=[geometry] if count==1 else [stretch(geometry,dist*k/count,dist*(k+1)/count) for k in range(count)]
+            for index,part in enumerate(pieces):
+                if part is None:continue
+                owner=cell((part[0]+part[-1])*.5)
+                self.owners[owner].append((group,index))
+                self.segments[group,index]=(part,count)
             half,n,left=lanes(g,w)
             if w in g.marine_ids:continue
             raised_height=np.max(np.abs(geometry[:,1]))
@@ -527,22 +538,26 @@ class Surface:
     def junction(self,u):
         return len({self.g.edges[i].group for i in self.g.nfrom[u]+self.g.nto[u]})>=3
 
-    def render_group(self,tile,group):
+    def render_group(self,tile,token):
+        group,index=token
+        path,pieces=self.segments[token]
+        first=index==0
+        last=index==pieces-1
         g=self.g
         w,seq,mask=g.parts[group]
         ids=g.part_edges[group]
         t=g.ways[w][0]
-        path=self.p[group]
         node0,node1=seq[0],seq[-1]
         grade=self.grade.get(group,0)
         half,n,left=lanes(g,w)
-        start,end=self.junction(node0),self.junction(node1)
+        start,end=first and self.junction(node0),last and self.junction(node1)
         if grade:raised(tile,path,half,grade<0,not start,not end)
         kind=road_class(t)
         if w not in g.marine_ids:
             stencil(tile,path,half,n,direction(t),kind,4.9 if start else .11,4.9 if end else .11)
         for idx in ids:
             e=g.edges[idx]
+            if not (first if e.rev else last):continue
             sig=signal(g.control.get(e.v,{}))
             if not sig:continue
             points=path[::-1] if e.rev else path
@@ -554,6 +569,7 @@ class Surface:
                 self.beacons.append(idx)
         # Small, deterministic rough patches on selected minor streets.
         # Avoid junctions, central pavement, bridge ramps and tile borders.
+        if pieces>1:return
         length=g.edges[ids[0]].span
         if (w in g.marine_ids or grade or kind>8 or length<43. or (w+17*group)%22 or half<2.19):return
         p=stretch(path,length*.451,length*.491)

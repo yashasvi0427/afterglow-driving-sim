@@ -73,7 +73,8 @@ def zlayer(t):
     level=int(t.get('layer',0))
     if t.get('bridge','') in ('yes','viaduct'):return max(1,min(3,level))
     if t.get('tunnel','')=='yes':return min(-1,max(-3,level))
-    if level and t.get('tunnel')!='building_passage':return min(3,max(-3,level))
+    # layer alone describes draw order (some local streets even use -4).
+    # It gives no evidence of a physical tunnel or a raised carriageway.
     return 0
 
 

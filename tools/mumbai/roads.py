@@ -13,7 +13,8 @@ import hashlib
 TILE=192
 STRIDE=56
 GRADE=.077
-HEIGHT=6.18
+LIP=.96
+HEIGHT=6.18+LIP
 UP=1
 DOWN=2
 COAST=4
@@ -125,7 +126,18 @@ def path3(g,group,alt):
                     v[1]=math.copysign(h,rank)
                     raised.append(v)
             raised.append(b)
-        points=np.array(raised)
+        # Preserve a short flat mouth before the ramp. Shared junctions
+        # must not expose an overlapping ground cap halfway down a slope.
+        samples=[raised[0]]
+        for a,b in zip(raised,raised[1:]):
+            if abs(a[1]-b[1])>.0001:
+                for h in ([LIP,HEIGHT] if abs(b[1])>abs(a[1]) else [HEIGHT,LIP]):
+                    if min(abs(a[1]),abs(b[1]))+.005<h<max(abs(a[1]),abs(b[1]))-.005:
+                        k=(h-abs(a[1]))/(abs(b[1])-abs(a[1]))
+                        samples.append(a+(b-a)*k)
+            samples.append(b)
+        points=np.array(samples)
+        points[:,1]=np.sign(points[:,1])*np.maximum(np.abs(points[:,1])-LIP,.0)
     return deglitch(np.round(points,3))
 
 
@@ -164,6 +176,32 @@ def blocks(g):
         if len(points)<2:raise RuntimeError(f"Zero points {group} {g.parts[group]}")
         traces[group]=points
     return traces
+
+
+def walkway_crossings(g,geometry):
+    # The Marine Lines approach runs briefly *beside* the waterfront
+    # axis in the strip formerly occupied by the promenade. Include those
+    # parallel overlaps even though neither end is a coastal junction.
+    rows=np.asarray(g.marine['rows'])
+    path=rows[:,[1,3]]
+    v=np.gradient(path,axis=0)
+    side=np.stack([-v[:,1],v[:,0]],axis=1)/np.linalg.norm(v,axis=1)[:,None]
+    corridors=[]
+    for group,p in geometry.items():
+        w=g.parts[group][0]
+        if w in g.marine_ids:continue
+        if np.max(p[:,1])>2. and np.min(p[:,1])>1.1:continue
+        if p[:,0].min()>380. or p[:,0].max()<-1050. or p[:,2].min()>300. or p[:,2].max()<-3280.:continue
+        half=lanes(g,w)[0]
+        corridors.append(geo.buffer(geo.LineString(p[:,[0,2]]),half+.32,quad_segs=2))
+    tree=geo.STRtree(corridors)
+    gaps=[]
+    for i,(d,x,y,z,width,left,*_) in enumerate(rows):
+        sweep=geo.LineString([path[i]-side[i]*(left+.05),path[i]-side[i]*(left+9.)])
+        if not len(tree.query(sweep,predicate="intersects")):continue
+        if gaps and d-gaps[-1][1]<6.:gaps[-1][1]=round(float(d+2.8),2)
+        else:gaps.append([round(float(d-2.8),2),round(float(d+2.8),2)])
+    return gaps
 
 
 def save_graph(g,geometry,out):
@@ -233,7 +271,7 @@ def save_graph(g,geometry,out):
     info={'source':g.raw['meta'],'region':g.region,'crop_sha':DATA_SHA,'bounds':g.box,
         'counts':g.counts,'names':names,'native':flavour,
         'bookmarks':[[n,b] for n,(_,b) in sorted(titles.items(),key=lambda it:names[it[0]].lower())],
-        'blocked':g.forbid,'portals':g.coast,'signals':signal_count,'surface_classes':dict(surface_count),
+        'blocked':g.forbid,'portals':g.coast,'sea_cuts':walkway_crossings(g,geometry),'signals':signal_count,'surface_classes':dict(surface_count),
         'examples':{k:sorted(v,key=lambda i:-g.edges[i].span)[:7] for k,v in special.items()},
         'strokes':strokes,'sha':hashlib.sha256(data).hexdigest(),'bytes':len(data),'segments':len(points)//12,
         'cells':len(cells),'bytes_unpacked':len(plain)}

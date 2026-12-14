@@ -92,6 +92,7 @@ func read_index(route) -> bool:
 	# The quick-start coast is still constructed by the original road
 	# generator. Open only the strips touched by real branches.
 	portals()
+	course=null
 	if meta.has("districts"):
 		for item:Array in meta.districts:areas.append([Vector2(item[0],item[1]),item[2],item[3]])
 	else:
@@ -136,6 +137,7 @@ func portals() -> void:
 	coast_ranges.append(Vector2(course.length-24.,course.length+20.))
 	inland.append(Vector2(course.length-24.,course.length+20.))
 	seaward.append(Vector2(course.length-5.,course.length+8.))
+	for cut:Array in meta.get("sea_cuts",[]):seaward.append(Vector2(cut[0],cut[1]))
 	for list:Array in [coast_ranges,inland,seaward]:
 		list.sort_custom(func(a:Vector2,b:Vector2):return a.x<b.x)
 		for n in range(list.size()-1,0,-1):
