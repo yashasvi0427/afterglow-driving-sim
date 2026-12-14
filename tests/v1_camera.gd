@@ -42,6 +42,8 @@ func run() -> void:
 		"stills-network":await road_stills()
 		"stills-sights":await monuments()
 		"stills-south":await south_views()
+		"stills-skyline":await city_art()
+		"stills-sites":await locations_stills()
 		"south":await south_movie()
 		"sample-south":await south_fixtures()
 		"probe-south":await traffic_options()
@@ -578,3 +580,72 @@ func traffic_options() -> void:
 		var dots:=game.urban.traffic_flow.report()
 		print("CONTEXT ",seq," min=",snappedf(distance_min,.01)," traffic=",dots.active," stopped=",dots.red_stops," contact_bodies=",dots.in_contact-before)
 		stop_take()
+
+func city_art() -> void:
+	game.range_level=2
+	game.apply_quality()
+	game.action("start")
+	game.action("car")
+	game.action("select")
+	game.action("city")
+	await select_point("Worli")
+	game.set_physics_process(false)
+	game.player.freeze=true
+	game.hud.visible=false
+	game.player.visible=false
+	game.view.h_offset=0.
+	var k:=1
+	var marks=game.urban.landmarks
+	print("BRIDGE ",marks.spines.size()," ",marks.anchor_count," ",marks.lamp_count," ",marks.stays)
+	if marks.spines.size()!=2 or marks.anchor_count!=6 or marks.lamp_count<160 or marks.stays!=368:flags+=1
+	var lineup:=[
+		["Link-south",Vector3(-424.1,7.91,-11899.65),Vector3(-486.,36.72,-11663.),45.],
+		["Link-north",Vector3(-698.,14.35,-10993.),Vector3(-515.,36.,-11542.),32.],
+		["Arabian-sea",Vector3(147.,39.42,-11429.),Vector3(-462.,32.,-11580.),32.],
+		["Bandra",Vector3(-532.,31.94,-12737.67),Vector3(-169.,12.4,-12631.),45.],
+		["Haji-Ali",Vector3(-1189.2,8.04,-5958.732),Vector3(-1277.,11.3,-6098.),29.],
+		["Worli",Vector3(-698.,27.17,-9241.),Vector3(0.,81.,-8799.),34.],
+		["Science",Vector3(-743.,11.78,-6992.),Vector3(-658.,13.,-6912.),31.],
+		["BKC",Vector3(4650.,71.,-15406.),Vector3(4732.,22.,-15557.),61.],
+		["Lower-Parel",Vector3(285.,144.,-8889.),Vector3(866.,105.,-8302.),36.],
+		["Fountain",Vector3(1071.71,1.877,-543.),Vector3(1102.9,3.85,-537.),34.],
+		["Cinema",Vector3(1237.11,3.73,299.),Vector3(1209.2,8.,337.1),47.],
+		["Gateway",Vector3(1342.1,3.8,568.6),Vector3(1425.4,11.,628.4),38.],
+		["Juhu",Vector3(-155.,9.27,-20214.),Vector3(448.,4.8,-20277.),27.],
+		["Powai",Vector3(9113.,74.,-21267.),Vector3(9362.,13.,-22122.),43.]]
+	for row in lineup:
+		game.urban.teleport(row[1])
+		game.view.current=true
+		game.view.far=4800.
+		await wait_frames(2)
+		game.view.global_position=row[1]
+		game.view.fov=row[3]
+		game.view.look_at(row[2],Vector3.UP)
+		await shot("%02d-%s"%[k,row[0]])
+		k+=1
+
+func locations_stills() -> void:
+	game.action("start")
+	game.action("car")
+	game.action("select")
+	game.action("city")
+	game.range_level=2
+	game.apply_quality()
+	game.density=2
+	var i:=0
+	for row in [[3,"Bandra–Worli Sea Link"],[2,"Haji Ali"],[11,"Worli"],[1,"Lower Parel"],
+			[10,"Dadar"],[0,"Shivaji Park"],[7,"Mahim"],[5,"Bandra"],[6,"BKC"],[4,"Juhu"],
+			[7,"Andheri"],[8,"Powai"],[9,"Chembur"],[11,"Borivali"],[6,"Mulund"]]:
+		i+=1
+		if i==7:
+			game.day=true
+			game.twilight()
+		if not await interior_launch(row[0],row[1]):continue
+		game.driver.manual(.635,.0,.0)
+		await wait_frames(12)
+		await shot("%02d-%s"%[i,row[1].replace(" ","-")])
+		if i==1:
+			camera(4)
+			await shot("01-Cockpit")
+			camera(0)
+	print("STREAMED ",JSON.stringify(game.urban.measurements()))
