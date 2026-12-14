@@ -59,7 +59,7 @@ func clear() -> void:
 
 func pin(pose:Dictionary,title:String) -> Dictionary:
 	if pose.get("kind","")=="street":
-		return {"edge":int(pose.edge),"d":float(pose.distance),"name":title}
+		return {"edge":int(pose.edge),"d":float(pose.distance),"name":title,"first_pass":not pose.get("explicit_heading",false)}
 	if pose.get("kind","")!="marine":return {}
 	var tr:Transform3D=pose.transform
 	var mooring:=network.local(tr.origin,-tr.basis.z)
@@ -76,7 +76,7 @@ func from_here(tr:Transform3D,to:Dictionary,kind:int) -> bool:
 	clear()
 	target=to
 	pending={"from_edge":int(at.edge),"initial":float(at.d),"to_edge":int(to.edge),"target":float(to.d),"mode":kind,"name":to.name,
-		"serial":serial,"approach":seen}
+		"serial":serial,"approach":seen,"first_pass":to.get("first_pass",false)}
 	hud.gps_name=to.name
 	hud.gps_instruction="Finding a route…"
 	launch()

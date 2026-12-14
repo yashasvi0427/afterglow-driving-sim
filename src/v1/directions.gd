@@ -23,7 +23,23 @@ func plan(job:Dictionary) -> Dictionary:
 	var target:=float(job.target)
 	var around:=from_edge==to_edge and initial>target+2.5
 	var edges:=route.join_edges(from_edge,to_edge,job.mode,around,job.approach)
-	var result:={"serial":job.serial,"edges":edges,"length":.0,"visits":route.visits,"time_us":route.time_us,"mode":job.mode,
+	# A target on the return side of a dead end may be crossed on
+	# entry. Stop on that same physical road at the exact pin instead
+	# of sending a driver onwards for a needless three-point turn.
+	# A manually chosen heading always takes priority.
+	var first_pass:=false
+	if job.get("first_pass",false) and not around and edges.size()>2:
+		var reverse:=graph.opposite(to_edge)
+		var entry:=edges.find(reverse) if reverse>=0 else -1
+		if entry>=0 and (entry>0 or graph.length_of(reverse)-target>initial+.2):
+			for j in range(entry+1,edges.size()):
+				if graph.opposite(edges[j-1])!=edges[j]:continue
+				edges=edges.slice(0,entry+1)
+				target=graph.length_of(reverse)-target
+				to_edge=reverse
+				first_pass=true
+				break
+	var result:={"first_pass":first_pass,"serial":job.serial,"edges":edges,"length":.0,"visits":route.visits,"time_us":route.time_us,"mode":job.mode,
 		"initial":initial,"target":target,"to_edge":to_edge,"name":job.name,"approach":job.approach}
 	if edges.is_empty():return result
 	var marks:=PackedFloat32Array()

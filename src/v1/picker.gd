@@ -243,6 +243,7 @@ func install(item:Dictionary,word:String,i:=-1,focus:=true) -> void:
 		notify_player(guard.blocked)
 		return
 	current=item
+	current.explicit_heading=false
 	selected=i
 	map_only=-1
 	changed=true
@@ -316,6 +317,7 @@ func flip() -> void:
 		notify_player("Opposite lane unavailable")
 		return
 	install(candidate,start_name,selected,false)
+	current.explicit_heading=true
 	if not SHEET.has_point(point(current.point)) or zoom>.71:centre=candidate.point
 	pick_at=candidate.point
 	invalidate()

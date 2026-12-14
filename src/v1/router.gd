@@ -129,6 +129,19 @@ func solve(starts:PackedInt32Array,end_node:int,target:Vector3,mode:int,avoid_co
 				turn+=6.*bend+12.*bend*bend*bend
 				var space:=minf(streets.length_of(last),streets.length_of(edge))
 				if space<14. and cosine<.47:turn+=64.*(1.-space/16.)*bend*bend
+				# Check the whole return across a divider, too. Treating the
+				# two 90-degree turns in isolation can recommend a reversal
+				# on a three-metre median with no room for a turning circle.
+				var prior:PackedInt32Array=parent[path]
+				if streets.length_of(last)<13. and not prior.is_empty():
+					var entry_edge:=prior[-1]
+					var previous:=streets.line(entry_edge)
+					var fwd:=(previous[-1]-previous[-2]).normalized()
+					var after:=(pts[1]-pts[0]).normalized()
+					if fwd.dot(after)<-.76:
+						var separation:=absf(fwd.cross(old[-1]-old[0]).y)
+						var useable:=separation+absf(lane(entry_edge))+absf(lane(edge))
+						if useable<10.4:turn+=(10.4-useable)*450.
 				class_cost+=maxf(0.,9.-streets.rank_of(edge))*.063
 			var d:=float(row[1])+streets.length_of(edge)*class_cost+turn
 			var entry:=prefix(path,edge)

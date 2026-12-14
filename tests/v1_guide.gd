@@ -78,6 +78,7 @@ func start_trip(a:String,b:String,id:int,pad:bool) -> void:
 	game.picker.landmark(identify(b))
 	expect(game.picker.map_only<0 and game.picker.changed,"active target "+b)
 	var edge:=int(game.picker.current.get("edge",-1))
+	var station:=float(game.picker.current.get("distance",.0))
 	if pad:
 		press(JOY_BUTTON_DPAD_DOWN)
 		expect(game.shell.focus()=="guide","d-pad route")
@@ -87,7 +88,16 @@ func start_trip(a:String,b:String,id:int,pad:bool) -> void:
 	expect(game.player.global_position.distance_to(loc)<.01,"navigation never relocates")
 	await await_guide()
 	if not verify("%s to %s"%[a,b]):return
-	if edge>=0:expect(game.guide.plan.to_edge==edge,"destination of route")
+	if edge>=0:
+		var nav:=game.guide.plan
+		var net:=game.urban.streets
+		if nav.first_pass:
+			expect(nav.to_edge==net.opposite(edge),"arrival on opposite side of same physical street")
+			expect(nav.line[-1].distance_to(net.sample(edge,station).origin)<.015,"same pin on first pass")
+		else:expect(nav.to_edge==edge,"destination of route")
+		if b=="Mulund":
+			for i in range(1,nav.edges.size()):
+				expect(net.opposite(nav.edges[i-1])!=nav.edges[i],"avoid out-and-back past destination")
 	keyboard(KEY_G)
 	expect(not game.picker.changed and game.guide.active(),"route retained")
 	var inside:=true
