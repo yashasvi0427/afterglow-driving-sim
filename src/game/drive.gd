@@ -12,8 +12,10 @@ const Light = preload("res://src/presentation/light.gd")
 const MotorAudio = preload("res://src/presentation/motor_audio.gd")
 const Chase = preload("res://src/presentation/chase.gd")
 const HUD = preload("res://src/presentation/hud.gd")
+const Pursuit=preload("res://src/game/pursuit.gd")
 const Driver = preload("res://src/game/driver.gd")
 const Bindings = preload("res://src/game/controls.gd")
+const StopPractice = preload("res://src/game/stop_practice.gd")
 const Study = preload("res://src/locations.tscn")
 signal route_loaded(key:String)
 signal recovered(station:float, returning:bool)
@@ -41,8 +43,14 @@ var test_peak := 0.0
 var last_stop := 0.0
 var hits := 0
 var hold_taxi := true
+var cab_pilot:=Pursuit.new()
+var cab_controls:=Driver.new()
+var cab_station:=0.
+var cab_error:=0.
+var cab_active:=false
 var boundary_toast := false
 var on_return := false
+var practice: StopPractice
 
 func _ready() -> void:
 	load_road(initial_route)
@@ -109,6 +117,10 @@ func set_wet(on:bool) -> void:
 	road.tar.set_shader_parameter("rain",float(on))
 
 func spawn(m:float, back:=false, speed_kmh:=0., extra:=0., reset_other:=true) -> void:
+	if is_instance_valid(practice): practice.free()
+	practice=null
+	hud.pickup=false
+	if challenge!=0: reset_other=true
 	station=clampf(m,9.,course.length-9.)
 	lateral=course.lane(station,back,extra)
 	on_return=back
@@ -126,14 +138,17 @@ func spawn(m:float, back:=false, speed_kmh:=0., extra:=0., reset_other:=true) ->
 	if reset_other or taxi.global_position.distance_to(player.global_position)<8.0:
 		var s := clampf(station+(-83. if back else 83.),11.,course.length-11.)
 		if absf(s-station)<42: s=station+(82. if back else -82.)
-		# The cab waits by the opposite kerb, leaving the player's line clear.
-		var offset:=0.0
-		if not course.mountain:
-			var edge := -course.value(course.left,s)+1.32 if back else course.value(course.other,s)+course.value(course.right,s)-1.32
-			offset=edge-course.lane(s,not back)
-		taxi.place(course.spawn(s,not back,offset,taxi.spec.cg_height))
-		taxi.controls(0,1,0)
-		hold_taxi=true
+		cab_controls.reset()
+		cab_controls.still_holding=false
+		cab_pilot.assign(taxi,cab_controls,course,not back,26. if course.mountain else 39.)
+		cab_station=s
+		cab_error=0.
+		var offset:=cab_pilot.centre(s)-course.lane(s,not back)
+		cab_pilot.ending=clampf(s+215.*cab_pilot.sign_d,11.,course.length-11.)
+		cab_active=absf(cab_pilot.ending-s)>18.
+		taxi.place(course.spawn(s,not back,offset,taxi.spec.cg_height),2.4 if cab_active else 0.)
+		hold_taxi=not cab_active
+		if hold_taxi: taxi.controls(0,1,0)
 	hud.s=station
 	hud.lateral=lateral
 	hud.temporary=0
@@ -174,7 +189,7 @@ func command(k:Key) -> void:
 		set_pause(not get_tree().paused)
 		return
 	if study: return
-	if k in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_R,KEY_T]:
+	if k in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_R,KEY_T]:
 		set_pause(false)
 	match k:
 		KEY_R,KEY_T:
@@ -182,15 +197,21 @@ func command(k:Key) -> void:
 			var m := clampf(station,13.,course.length-13.)
 			spawn(m,returning,0,0,false)
 			hud.display("Turned around" if k==KEY_T else "Back on the road")
-		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
+		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7:
 			if (k==KEY_3)!=course.mountain: load_road("jibhi" if k==KEY_3 else "marine")
 			if k==KEY_1 or k==KEY_3:
 				spawn(course.start_at)
+			elif k==KEY_7:
+				start_pickup()
 			elif k==KEY_2:
 				spawn(course.mark(137188112)+83.,true)
 			else:
 				start_trial(k-KEY_1+1)
 			hud.odometer=0.
+		KEY_F:
+			if DisplayServer.get_name()!="headless":
+				var current_mode:=DisplayServer.window_get_mode()
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if current_mode in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN] else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		KEY_C: hud.display(chase.next_view())
 		KEY_H: hud.quiet=not hud.quiet
 		KEY_F3: hud.diagnostic=not hud.diagnostic
@@ -207,6 +228,18 @@ func command(k:Key) -> void:
 		KEY_V:
 			set_wet(not hud.wet)
 			hud.display("Wet grip" if hud.wet else "Dry grip")
+
+func start_pickup() -> void:
+	var d:=course.mark(StopPractice.M03)+96.
+	var x:=course.value(course.other,d)+course.value(course.right,d)-StopPractice.OFFSET
+	spawn(d,true,0.,x-course.lane(d,true))
+	practice=StopPractice.new()
+	area.add_child(practice)
+	practice.configure(course,graphics)
+	hud.pickup=true
+	hud.goal=practice.anchor
+	hud.mode="PICKUP PRACTICE    /    SOONA MAHAL"
+	hud.challenge="Stop in the marked box"
 
 func start_trial(test:int) -> void:
 	var at:=258.0
@@ -231,6 +264,28 @@ func start_trial(test:int) -> void:
 		hud.mode="KERB    /    127 MM"
 		hud.challenge="Approaching at 7°"
 	challenge=test
+	cab_active=false
+	if test!=4:
+		taxi.place(course.spawn(at+79.,true,0.,taxi.spec.cg_height))
+		hold_taxi=true
+
+func drive_cab(dt:float) -> void:
+	# One oncoming car for a single pass. Once it stops, it remains part
+	# of the world. An impact disengages steering and applies the brake.
+	if cab_active:
+		var near:=course.nearest(taxi.global_position,cab_station)
+		cab_station=near.x
+		cab_pilot.chase(near.x,near.y)
+		cab_error=near.y-cab_pilot.centre(near.x)
+		var delta:=taxi.global_basis.inverse()*(player.global_position-taxi.global_position)
+		var gap:=-delta.z
+		var blocked:=gap>0. and gap<5.62+taxi.speed*1.11 and absf(delta.x)<2.13
+		if cab_pilot.finished or taxi.impact_count>0 or absf(cab_error)>1.24:
+			cab_active=false
+			hold_taxi=true
+		elif blocked: taxi.controls(0,1,0)
+		else: cab_controls.apply(taxi,dt)
+	if hold_taxi: taxi.controls(0,1,0)
 
 func _on_struck(_body:Object,_zone:String,impulse:float,_at:Vector3) -> void:
 	chase.jolt=clampf(impulse/3800.,.07,1.)
@@ -270,7 +325,7 @@ func _physics_process(dt:float) -> void:
 		motor.hill=course.mountain
 		motor.bonnet=chase.mode==2
 	driver.read()
-	if hold_taxi: taxi.controls(0,1,0)
+	drive_cab(dt)
 	if challenge!=0:
 		trial_step()
 	else:
@@ -284,6 +339,16 @@ func _physics_process(dt:float) -> void:
 	hud.s=station
 	hud.lateral=lateral
 	hud.odometer+=player.speed*dt
+	if practice:
+		if practice.step(dt,station,lateral,player):
+			practice.free()
+			practice=null
+			hud.pickup=false
+			hud.mode="FREE DRIVE"
+			hud.challenge=""
+		else:
+			hud.challenge=practice.prompt
+			hud.challenge_color=practice.colour
 	var remaining := station if on_return else course.length-station
 	if remaining<90 and not boundary_toast:
 		hud.display("End of section ahead    ·    T    Turn around",4.)

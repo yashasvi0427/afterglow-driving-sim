@@ -59,6 +59,7 @@ func start() -> void:
 	game=Drive.new()
 	game.initial_route="jibhi" if profile=="hill" else "marine"
 	root.add_child(game)
+	game.hud.filming=true
 	game.driver.override_inputs=true
 	var audio_rate:float=AudioServer.get_mix_rate()
 	print("CAPTURE ",profile," ",root.size," ",audio_rate," Hz")

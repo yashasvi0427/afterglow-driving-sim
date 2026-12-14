@@ -314,6 +314,7 @@ func cabin() -> void:
 		trim.box(Vector3(0,1.04,.25),Vector3(.57,.162,.25),BLACK)
 		lamps.box(Vector3(0,1.055,.25),Vector3(.534,.107,.26),AMBER)
 		text_badge("T A X I",Vector3(0,1.05,.39),.086,BLACK)
+		text_badge("T A X I",Vector3(0,1.05,.11),.086,BLACK,true)
 
 func text_badge(words: String, at:Vector3, height:float, tone:Color, front:=false) -> void:
 	var label := Label3D.new()
@@ -325,6 +326,8 @@ func text_badge(words: String, at:Vector3, height:float, tone:Color, front:=fals
 	label.position = at
 	label.no_depth_test = false
 	label.shaded = false
+	label.visibility_range_end=36.
+	label.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	label.double_sided = false
 	if front: label.rotation.y = PI
 	add_child(label)

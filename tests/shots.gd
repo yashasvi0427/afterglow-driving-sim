@@ -54,6 +54,19 @@ func shot(key:String) -> void:
 		"hilltop": game.spawn(w.length-125.)
 		"hillbridge": game.spawn(126.)
 		"hillroad": game.spawn(2577.)
+		"pickup": game.command(KEY_7)
+		"bonnet":
+			game.chase.mode=2
+			game.spawn(2700.,false,57.)
+		"hillhood":
+			game.chase.mode=2
+			game.spawn(150.,false,32.)
+		"pickupclose":
+			game.command(KEY_7)
+			var d:=game.practice.station+20.
+			var tr:=w.spawn(d,true,game.practice.lane(d)-w.lane(d,true))
+			game.player.place(tr,6.)
+			game.chase.snap()
 		"impact": game.command(KEY_4)
 		"kerb": game.command(KEY_6)
 		"brake": game.command(KEY_5)

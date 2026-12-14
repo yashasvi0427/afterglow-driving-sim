@@ -34,6 +34,9 @@ var run_age := 0.0
 var fade_in := 0.0
 var popup := ""
 var hud_mask := false
+var pickup := false
+var goal := Vector3.ZERO
+var filming := false
 
 func _ready() -> void:
 	name = "Instruments"
@@ -165,7 +168,13 @@ func local_map() -> void:
 		var w := (1.0 if i==1 else 1.34)
 		draw_colored_polygon(PackedVector2Array([c+Vector2(0,-12)*w,c+Vector2(-8,8)*w,c+Vector2(0,5)*w,c+Vector2(8,8)*w]),MINT if i==1 else INK)
 	if not track.mountain:
-		for mark_id in [137188112,753875938]:
+		if pickup:
+			var point:=mini_point(goal)
+			var dir:=(point-c).limit_length(76.)
+			if dir.length()>10:
+				draw_arc(c+dir,6,0,TAU,32,SUN,2.5,true)
+				draw_circle(c+dir,2.3,SUN)
+		for mark_id in ([] if pickup else [137188112,753875938]):
 			var pos := mini_point(track.at(track.mark(mark_id),32))
 			if pos.distance_to(c)<78:
 				draw_circle(pos,4.5,SUN,true,-1,true)
@@ -207,7 +216,8 @@ func top() -> void:
 func debug_draw() -> void:
 	box(Rect2(935,25,318,244),PANEL,11)
 	text(Vector2(954,55),"VEHICLE  /  120 HZ",15,SUN)
-	text(Vector2(954,82),"%.1f km/h     %4d rpm     %.1f fps"%[car.speed*3.6,car.rpm,Engine.get_frames_per_second()],16)
+	var live:="Drive log" if filming else "%.1f fps"%Engine.get_frames_per_second()
+	text(Vector2(954,82),"%.1f km/h     %4d rpm     %s"%[car.speed*3.6,car.rpm,live],16)
 	text(Vector2(954,107),"Station %d m    %+.1f m     %.2f g"%[s,lateral,car.forward_accel/9.81],15,SUB)
 	for i in range(4):
 		var wheel := car.wheels[i]
@@ -227,12 +237,12 @@ func book() -> void:
 	draw_line(Vector2(235,181),Vector2(1044,181),Color(1,1,1,.15),1)
 	text(Vector2(236,221),"DRIVING",15,SUN)
 	text(Vector2(670,221),"ROADBOOK",15,SUN)
-	var controls := [["W   S","Accelerate  /  brake, hold to reverse"],["A   D","Steer, or use the arrow keys"],["SPACE","Handbrake"],["C   Q","Cycle camera  /  look back"],["DRAG","Orbit  ·  scroll to zoom"],["R   T","Recover on road  /  turn around"],["H   F3","Hide HUD  /  inspect suspension"],["M   P","Sound %s  /  %s"%["off" if muted else "on","economy" if economy else "quality"]]]
-	var roads := [["1","Nariman Point  ·  free drive"],["2","Soona Mahal  ·  Churchgate"],["3","Jibhi to Shoja  ·  hill road"],["4","Two-car impact  ·  repeatable"],["5","60 km/h brake test"],["6","Kerb crossing  ·  left wheels"],["V   G","Grip %s  /  location study"%["wet" if wet else "dry"]],["ESC","Return to the road"]]
+	var controls := [["W   S","Accelerate  /  brake, hold to reverse"],["A   D","Steer, or use the arrow keys"],["SPACE","Handbrake"],["C   Q","Cycle camera  /  look back"],["DRAG","Orbit  ·  scroll to zoom"],["R   T","Recover on road  /  turn around"],["H   F3","Hide HUD  /  inspect suspension"],["F","Toggle full screen"],["M   P","Sound %s  /  %s"%["off" if muted else "on","economy" if economy else "quality"]]]
+	var roads := [["1","Nariman Point  ·  free drive"],["2","Soona Mahal  ·  Churchgate"],["3","Jibhi to Shoja  ·  hill road"],["4","Two-car impact  ·  repeatable"],["5","60 km/h brake test"],["6","Kerb crossing  ·  left wheels"],["7","Pickup practice  ·  Soona Mahal"],["V   G","Grip %s  /  location study"%["wet" if wet else "dry"]],["ESC","Return to the road"]]
 	for i in range(controls.size()):
 		for pair in [[236,controls[i]],[670,roads[i]]]:
 			var x:float=pair[0]
-			var y:=257+i*34
+			var y:=254+i*31
 			box(Rect2(x,y-19,67,26),Color("#273648"),5)
 			text(Vector2(x+33,y),pair[1][0],14,MINT,0,1,false)
 			text(Vector2(x+83,y),pair[1][1],17,BRIGHT,0,0,false)

@@ -1,5 +1,6 @@
 extends SceneTree
 ## Integration checks for the playable roads, shortcuts and trial director.
+const Pilot=preload("res://tests/pilot.gd")
 const Drive = preload("res://src/game/drive.gd")
 var g: Drive
 var checks:=0
@@ -35,6 +36,9 @@ func sample(seconds:float) -> Dictionary:
 	var hit:=-1
 	var peak_offset:=0.
 	var peak_tangent:=0.
+	var cab_s:=g.cab_station
+	var cab_error:=0.
+	var cab_speed:=0.
 	for k in range(roundi(120.*seconds)):
 		await physics_frame
 		ticks+=1
@@ -48,6 +52,9 @@ func sample(seconds:float) -> Dictionary:
 		if k>8 and not fl.touching: lost+=1
 		peak_offset=maxf(peak_offset,absf(g.lateral-g.course.lane(g.station,g.on_return)))
 		peak_tangent=maxf(peak_tangent,absf(car.global_basis.x.dot(car.linear_velocity)))
+		if g.cab_active:
+			cab_error=maxf(cab_error,absf(g.cab_error))
+			cab_speed=maxf(cab_speed,g.taxi.speed)
 		if hit<0 and car.car_contacts>0: hit=k
 		var speeds:=Vector2(car.speed,g.taxi.speed)*3.6
 		if hit<0: early=speeds
@@ -60,6 +67,7 @@ func sample(seconds:float) -> Dictionary:
 	var report:={"start_m":p0,"end_m":g.station,"s":seconds,"kmh":car.speed*3.6,"peak_kmh":max_speed*3.6,"min_kmh":min_speed*3.6,
 		"delta_m":car.global_position.distance_to(begin),"offset_peak_m":peak_offset,"bump_mm":1000.*max_bump,"no_fl_ticks":lost,"steer_deg":rad_to_deg(max_steer),
 		"roll_deg":rad_to_deg(max_roll),"yaw_peak_rad_s":max_yaw,"peak_lateral_mps":peak_tangent,"impulse_Ns":car.impact_peak,"region":car.impact_zone,
+		"cab_station_delta_m":g.cab_station-cab_s,"cab_max_error_m":cab_error,"cab_peak_kmh":3.6*cab_speed,
 		"cab_contact_tick":hit,"message":g.hud.challenge}
 	if hit>=0:
 		report["approach_kmh"]=[early.x,early.y]
@@ -89,6 +97,7 @@ func operator_checks() -> void:
 	g.driver.manual(1,0,0)
 	phase="accelerate"
 	var gas:=await sample(2.9)
+	check(gas.cab_station_delta_m< -14. and gas.cab_max_error_m<.63 and gas.cab_peak_kmh>19.,"cab follows the opposite carriageway")
 	check(gas.peak_kmh>29. and gas.delta_m>12.,"accelerator moves chassis")
 	g.driver.manual(0,0,1)
 	phase="right"
@@ -135,6 +144,49 @@ func operator_checks() -> void:
 	check(g.hud.quiet and g.hud.diagnostic,"HUD toggles")
 	press(KEY_H)
 	press(KEY_F3)
+
+func pickup_checks() -> void:
+	press(KEY_7)
+	await process_frame
+	if not g.practice:
+		check(false,"key 7")
+		return
+	var zone:=g.practice
+	var at:=zone.station
+	var x:=zone.lane(at)
+	check(not g.course.in_gap(at,8.),"box clear of junction")
+	check(zone.classify(at,g.course.lane(at),-1.,0.,true)!="Holding","pickup across divider rejected")
+	check(zone.classify(at,x,1.,0.,true)!="Holding","wrong heading rejected")
+	check(zone.classify(at,x+1.9,-1.,0.,true)!="Holding","footway rejected")
+	check(zone.classify(at,x,-1.,4.,true)!="Holding","passing through rejected")
+	check(zone.classify(at,x,-1.,0.,false)!="Holding","upturned rejected")
+	var drive:=Pilot.new()
+	drive.bind(g,true,38.)
+	drive.ending=at
+	var peak:=0.
+	var anchor:=g.station
+	var t:=0
+	for k in range(2650):
+		if drive.finished:
+			g.driver.manual(0.,0.,0.,1.)
+		else:
+			drive.follow()
+		await physics_frame
+		t+=1
+		ticks+=1
+		peak=maxf(peak,g.player.speed)
+		if zone.done or g.hits>0: break
+	var observation:={"start_m":anchor,"target_m":at,"end_m":g.station,"box_error_m":g.lateral-x,
+		"seconds":t/120.,"kmh":g.player.speed*3.6,"peak_kmh":peak*3.6,"dwell_s":zone.linger,
+		"prompt":zone.prompt,"hits":g.hits,"taxi_hits":g.taxi.impact_count,"taxi_distance_m":g.taxi.driven_distance}
+	print("PICKUP ",JSON.stringify(observation))
+	results["pickup"]=observation
+	check(zone.done and drive.finished and absf(g.station-at)<1.1 and g.hits==0,"pickup using pedals and steering")
+	check(g.taxi.impact_count==0 and g.taxi.driven_distance>86.,"cab passes during approach")
+	g.driver.manual(0,0,0)
+	press(KEY_R)
+	await process_frame
+	check(not g.practice and not g.hud.pickup,"pickup cancelled on reset")
 
 func trials() -> void:
 	g.driver.manual(0,0,0)
@@ -187,6 +239,7 @@ func run() -> void:
 	g.graphics=args.has("art")
 	root.add_child(g)
 	await operator_checks()
+	await pickup_checks()
 	await trials()
 	await hill_start()
 	print("ROAD_CHECK ",checks," checks ",failures.size()," failures ",ticks," ticks")

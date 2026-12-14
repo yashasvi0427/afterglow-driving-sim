@@ -46,7 +46,7 @@ func apply(car:Car,dt:float) -> void:
 		car.controls(0.0,1.0,steer)
 		return
 	# Always stop before engaging reverse. A tap on S at a junction holds the car.
-	if slow>.05 and gas<.03 and car.speed<.45:
+	if slow>.05 and gas<.03 and park<.08 and car.speed<.45:
 		reverse_wait += dt
 		if reverse_wait>.43: backwards=true
 	else:

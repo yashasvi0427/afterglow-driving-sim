@@ -45,7 +45,7 @@ def road(key):
     worst=0.
     shortest=math.inf
     bends=[]
-    yaw=None
+    last_chord=None
     for previous,p in zip(rows,rows[1:]):
         require(all(math.isfinite(v) for v in p),"non-finite")
         ds=p[0]-previous[0]
@@ -54,21 +54,25 @@ def road(key):
         require(.45<ds<3.2 and abs(ds-ds_ground)<.003,"station distance")
         shortest=min(shortest,ds)
         grades.append(100*dy/ds)
-        heading=math.atan2(dx,-dz)
-        if yaw is not None:
-            angle=abs(math.remainder(heading-yaw,2*math.pi))
-            if angle>1e-6: bends.append(ds/angle)
-        yaw=heading
+        # Nonuniform sampling at the hairpins. Use the circumcircle through
+        # three consecutive points, not a one-sided length/angle estimate.
+        chord=complex(dx,dz)
+        if last_chord is not None:
+            cross=abs((last_chord*chord.conjugate()).imag)
+            if cross>1e-9:
+                radius=abs(last_chord)*abs(chord)*abs(last_chord+chord)/(2*cross)
+                bends.append((radius,previous[0]))
+        last_chord=chord
         length_3d+=math.hypot(ds_ground,dy)
         require(min(p[5:7])>3.25,"carriageway")
         if not mountain: require(p[4]>=p[5]+p[6]+1.14,"insufficient median")
         worst=max(worst,abs(ds-ds_ground))
-    require(min(bends)>5.95,"hairpin radius")
+    require(min(bends)[0]>5.95,"hairpin radius")
     require(max(map(abs,grades))<17.9,"grade envelope")
     return {"source_date":layer["timestamp"],"sha256_extract":src["sha256"],"ways_in_clip":len(src["ways"]),
         "restrictions":len(src["restrictions"]),"unique_ways_used":len(set(sum(routes,[]))),
         "stations":len(rows),"horizontal_m":rows[-1][0],"length_3d_m":round(length_3d,3),
-        "min_station_step_m":round(shortest,3),"min_radius_m":round(min(bends),3),"grade_pct":[round(min(grades),3),round(max(grades),3)],
+        "min_station_step_m":round(shortest,3),"min_radius_m":round(min(bends)[0],3),"tightest_station_m":min(bends)[1],"grade_pct":[round(min(grades),3),round(max(grades),3)],
         "rise_m":rows[-1][2]-rows[0][2],"rounding_error_m":round(worst,5),
         "route_limits_lonlat":layer["limits_ll"],"max_smoothing_error_m":layer["smoothing_offset_m"]}
 
