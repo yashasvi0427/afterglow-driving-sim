@@ -75,9 +75,10 @@ func setup(session,graphics_on:bool) -> bool:
 	material.shader=Asphalt
 	if graphics:
 		material.set_shader_parameter("grain",Grain.get_texture())
-		landmarks=load("res://src/v1/landmarks.gd").new()
+		landmarks=load("res://src/v1/city_icons.gd").new()
 		add_child(landmarks)
 		landmarks.setup(city_blocks.archive.info.landmarks)
+		landmarks.fill_city(streets)
 	protect_plazas()
 	active=true
 	route.network_active=true
