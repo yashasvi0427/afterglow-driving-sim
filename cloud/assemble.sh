@@ -44,10 +44,13 @@ pathlib.Path('chapters.ffmeta').write_text('\n'.join(header+chapter)+'\n')
 pathlib.Path('takes.json').write_text(json.dumps(dict(frames=offset,fps=30,cuts=takes),indent=2)+'\n')
 PY
 read -r city hill trials <lengths.txt
+# The concat demuxer may shift H.264 timestamps by the first clip's
+# AAC encoder delay. Anchor both time stamps to the first picture while
+# preserving B-frame reordering and each original compressed picture.
 ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i clips.ffconcat -f ffmetadata -i chapters.ffmeta \
   -i city.mp4 -i hill.mp4 -i trials.mp4 \
   -filter_complex "[2:a]atrim=duration=$city,asetpts=PTS-STARTPTS[a];[3:a]atrim=duration=$hill,asetpts=PTS-STARTPTS[b];[4:a]atrim=duration=$trials,asetpts=PTS-STARTPTS[c];[a][b][c]concat=n=3:v=0:a=1[sound]" \
-  -map 0:v:0 -map "[sound]" -map_metadata 1 -map_chapters 1 -c:v copy -c:a aac -b:a 192k -movflags +faststart Afterglow-Gameplay.mp4
+  -map 0:v:0 -map "[sound]" -map_metadata 1 -map_chapters 1 -c:v copy -bsf:v 'setts=pts=PTS-STARTPTS:dts=DTS-STARTPTS' -c:a aac -b:a 192k -movflags +faststart Afterglow-Gameplay.mp4
 ffmpeg -v error -xerror -i Afterglow-Gameplay.mp4 -map 0:v:0 -map 0:a:0 -f null -
 ffmpeg -hide_banner -i Afterglow-Gameplay.mp4 -map 0:a:0 -af volumedetect -f null - 2>&1 | grep -E 'mean_volume|max_volume'
 ffprobe -v error -show_chapters -show_format -show_streams -of json Afterglow-Gameplay.mp4 >video.json
@@ -57,6 +60,7 @@ movie=json.load(open('video.json'))
 takes=json.load(open('takes.json'))
 video,sound=movie['streams'][:2]
 assert int(video['nb_frames'])==takes['frames']
+assert abs(float(sound['start_time']))<.0005 and abs(float(video['start_time']))<.0005
 assert abs(float(sound['duration'])-takes['frames']/30.)<.0335
 assert abs(float(video['duration'])-takes['frames']/30.)<.0335
 assert len(movie['chapters'])==len(takes['cuts'])

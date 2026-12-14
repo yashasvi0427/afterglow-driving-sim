@@ -82,10 +82,12 @@ def audit(folder, parts):
         check(video["avg_frame_rate"]=="30/1" and video["codec_name"]=="h264", "video format")
         check(audio["codec_name"]=="aac" and int(audio["sample_rate"])==48000, "audio format")
         for stream in (video,audio):
+            check(abs(float(stream["start_time"]))<.0005, "start time")
             check(abs(float(stream["duration"])-offset/FPS)<.0335,"duration")
         check(len(probe["chapters"])==len(chapters),"chapter count")
         for idx,((name,frame),chapter) in enumerate(zip(chapters,probe["chapters"])):
             check(abs(frame/FPS-float(chapter["start_time"]))<.003,name+" chapter start")
+            check(abs(takes["cuts"][idx]["end_exclusive"]/FPS-float(chapter["end_time"]))<.003,name+" chapter end")
             check(chapter["tags"]["title"]==takes["cuts"][idx]["title"],name+" chapter title")
         result={"fps":FPS,"frames":offset,"width":video["width"],"height":video["height"],
                 "seconds":offset/FPS,"chapters":len(chapters),"traces":report}
