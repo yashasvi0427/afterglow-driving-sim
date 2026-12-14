@@ -194,6 +194,7 @@ func leave() -> void:
 
 func keys() -> Array:
 	var out:=["begin","search"]
+	if live:out.insert(1,"guide")
 	for i in matches:out.append("site:%d"%i)
 	out.append_array(["direction","drop","recentre","city_view","minus","plus"])
 	return out
@@ -335,12 +336,34 @@ func submit_search() -> void:
 	if not matches.is_empty():landmark(matches[0])
 	else:notify_player("No locations found")
 
+func guidance() -> void:
+	if not live:return
+	if not changed and game.guide.active():
+		game.guide.clear()
+		notify_player("Route cleared")
+		game.shell.pick("begin")
+		game.shell.queue_redraw()
+		return
+	if not changed or current.is_empty() or map_only!=-1:
+		notify_player("Choose a destination on a playable road")
+		return
+	var label:String=dests[selected].title if selected>=0 else current.street
+	if label in ["Local street","Service lane","Connecting road","Unnamed road"]:label=start_name
+	var dest:Dictionary=game.guide.pin(current,label)
+	var ready:bool=game.guide.from_here(game.player.global_transform,dest,chart.network.mode)
+	if ready:
+		game.resume()
+		game.hud.run_age=12.
+		game.hud.temporary=0.
+	else:notify_player("Return to a permitted road to start guidance")
+
 func action(key:String) -> bool:
 	if key.begins_with("site:"):
 		landmark(int(key.get_slice(":",1)))
 		return true
 	match key:
 		"begin":go()
+		"guide":guidance()
 		"direction":flip()
 		"drop":drop(centre)
 		"search":
@@ -485,6 +508,7 @@ func handle(event:InputEvent) -> bool:
 		KEY_PLUS,KEY_EQUAL,KEY_KP_ADD:zoom_at(1.)
 		KEY_MINUS,KEY_KP_SUBTRACT:zoom_at(-1.)
 		KEY_LEFT,KEY_RIGHT:flip()
+		KEY_N:guidance()
 		KEY_P:drop(centre)
 		KEY_R:action("recentre")
 		KEY_SLASH,KEY_F:action("search")
@@ -589,6 +613,15 @@ func map_overlay(ui) -> void:
 	elif zoom<.047:
 		ui.t(512,350,"A R A B I A N",13,Color("#5d95a6"),false,1)
 		ui.t(512,374,"S E A",13,Color("#5d95a6"),false,1)
+	if live and not game.guide.plan.is_empty():
+		var chart_path:PackedVector2Array=game.guide.plan.chart
+		if chart_path.size()>1:
+			var projected:=PackedVector2Array()
+			for v in chart_path:projected.append(point(v))
+			ui.draw_polyline(projected,INK,8.,true)
+			ui.draw_polyline(projected,MINT,4.25,true)
+			ui.draw_circle(projected[-1],8.44,MINT,true,-1.,true)
+			ui.draw_circle(projected[-1],3.91,INK,true,-1.,true)
 	road_labels(ui)
 	if not current.is_empty() and map_only<0:
 		var p:=point(current.point)
@@ -610,6 +643,9 @@ func map_overlay(ui) -> void:
 	ui.draw_line(Vector2(579,51),Vector2(605,51),DIM,3.)
 	ui.t(617,56,"Mapped only",15,SUB)
 	tag(ui,"city_view",771,30,118,42,"Whole city",15)
+	if live:
+		var help:="End route" if game.guide.active() and not changed else "Guide me"
+		tag(ui,"guide",903,30,143,42,help if ui.pad else help+"    N",15)
 	ui.back_btn()
 	var n:=Vector2(1210,135)
 	ui.draw_circle(n,28,Color(INK,.93),true,-1,true)
@@ -701,7 +737,8 @@ func sidebar(ui) -> void:
 		ui.t(36,568,"No launch point selected",20,PAPER)
 		button_label="Find nearest road"
 	else:
-		ui.t(36,516,"CURRENT LOCATION" if live and not changed else "STARTING LOCATION",13,GOLD)
+		var title:="SELECTED PIN" if live and changed else ("CURRENT LOCATION" if live else "STARTING LOCATION")
+		ui.t(36,516,title,13,GOLD)
 		ui.t(35,551,start_name,35,PAPER,true,0,332)
 		ui.t(36,586,current.street,16,SUB,false,0,162)
 		tag(ui,"direction",218,561,151,38,current.heading,15)

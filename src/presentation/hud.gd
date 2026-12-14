@@ -45,6 +45,9 @@ var traffic_icons:=PackedVector3Array()
 var gps_path:=PackedVector3Array()
 var gps_distance:=-1.
 var gps_name:=""
+var gps_turn:=0
+var gps_next:=-1.
+var gps_instruction:=""
 var seated:=false
 var fuel_ratio:=-1.
 var redline_rpm:=0.
@@ -216,6 +219,39 @@ func emblem(at:Vector2) -> void:
 		var size1 := 17.0-i*4.
 		draw_line(at+Vector2(-size1,5+i*4),at+Vector2(size1,5+i*4),Color(1.,.84,.57,.91-.16*i),2.0,true)
 
+func distance_text(metres:float) -> String:
+	return "%.1f km"%(metres*.001) if metres>=997. else "%d m"%maxi(0,roundi(metres))
+
+func directions() -> void:
+	var waiting:=gps_distance<0.
+	var arrive:=gps_turn==0
+	var p:=Vector2(491,58)
+	box(Rect2(457,26,366,64),Color(.025,.046,.079,.88),12.)
+	var tag:="ROUTE" if waiting else distance_text(gps_distance)+"  /  "+gps_name.to_upper()
+	if arrive and not waiting:tag="DESTINATION    ·    "+distance_text(gps_distance)
+	draw_string(fonts[0],Vector2(525,50),tag,HORIZONTAL_ALIGNMENT_LEFT,281.,13,MINT)
+	if waiting or arrive:
+		draw_circle(p,10.,MINT,false,2.4,true)
+		draw_circle(p,4.1,MINT,true,-1.,true)
+		if not waiting:draw_line(p+Vector2(0,9.7),p+Vector2(0,17.),MINT,2.4,true)
+		draw_string(fonts[0],Vector2(524,76),gps_instruction,HORIZONTAL_ALIGNMENT_LEFT,282.,19,BRIGHT)
+		return
+	var side:=-1. if gps_turn<0 else 1.
+	var delta:=Vector2(side,0.)
+	var pts:=PackedVector2Array()
+	if gps_turn==2:
+		delta=Vector2.DOWN
+		pts.append_array(PackedVector2Array([p+Vector2(10,15),p+Vector2(10,-6),p+Vector2(4,-13),p+Vector2(-5,-13),p+Vector2(-10,-6),p+Vector2(-10,4)]))
+	else:
+		pts.append_array(PackedVector2Array([p+Vector2(-7*side,15),p+Vector2(-7*side,-2),p+Vector2(-2*side,-7),p+Vector2(11*side,-7)]))
+	draw_polyline(pts,MINT,3.55,true)
+	var at:=pts[-1]
+	draw_colored_polygon(PackedVector2Array([at+delta*8.,at-delta*3.5+delta.orthogonal()*7.5,at-delta*3.5-delta.orthogonal()*7.5]),MINT)
+	var where:=distance_text(gps_next)
+	text(Vector2(524,76),where,19,BRIGHT,1,0,false)
+	var width:=fonts[1].get_string_size(where,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+	draw_string(fonts[0],Vector2(536+width,76),gps_instruction,HORIZONTAL_ALIGNMENT_LEFT,270.-width,17,SUB)
+
 func top() -> void:
 	var street:String=track.route_name
 	var label := track.place_name(s).to_upper()
@@ -244,6 +280,7 @@ func top() -> void:
 		text(Vector2(640,75),challenge,21,challenge_color,0,1,false)
 	elif clock_text!="":
 		text(Vector2(1247,49),clock_text,16,BRIGHT,0,2)
+	if gps_name!="" and mode=="FREE DRIVE":directions()
 	if temporary>0:
 		var w := fonts[0].get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+40.
 		box(Rect2(640-w*.5,601,w,42),PANEL,11)

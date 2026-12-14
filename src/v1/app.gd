@@ -13,6 +13,8 @@ const Guard=preload("res://src/v1/spawn_guard.gd")
 const Shell=preload("res://src/v1/shell.gd")
 const Borough=preload("res://src/v1/borough.gd")
 const Network=preload("res://src/v1/network.gd")
+const Guidance=preload("res://src/v1/guidance.gd")
+var guide:=Guidance.new()
 var urban:=Borough.new()
 var on_streets:=false
 var side_clock:=0.
@@ -79,6 +81,7 @@ func _ready() -> void:
 		push_error("Mumbai world data unavailable")
 		get_tree().quit(1)
 		return
+	guide.setup(urban.streets,hud)
 	road=Road.new()
 	area.add_child(road)
 	road.generate(course,graphics)
@@ -203,6 +206,7 @@ func set_lamps(value:bool) -> void:
 	if is_instance_valid(body):body.set("lamps_on",value)
 
 func staged() -> void:
+	if guide.active():guide.clear()
 	urban.traffic_flow.clear()
 	cancel_test()
 	paused_game=false
@@ -667,6 +671,7 @@ func command(k:Key) -> void:
 		KEY_R,KEY_T:
 			restart_at_road(k==KEY_T)
 		KEY_1,KEY_2,KEY_4,KEY_5,KEY_6,KEY_7:
+			guide.clear()
 			if k==KEY_1:spawn(course.start_at)
 			elif k==KEY_2:spawn(course.mark(137188112)+83.,true)
 			elif k==KEY_7:start_pickup()
@@ -729,7 +734,11 @@ func _physics_process(dt:float) -> void:
 			chase.elevation=y*1.18
 			chase.delay=.33
 
+func _exit_tree() -> void:
+	guide.finish()
+
 func _process(dt:float) -> void:
+	if guide.worker:guide.poll()
 	urban.stream()
 	if page=="drive":
 		if cabin:cabin.visible=chase.mode==4 and not chase.rear_view
@@ -854,6 +863,7 @@ func restart_at_road(reverse_heading:bool) -> void:
 
 func street_position(dt:float) -> bool:
 	urban.tick(dt)
+	if guide.active():guide.tick(dt,player.global_transform,urban.streets.mode)
 	if not urban.near_coast and challenge==0 and not practice:
 		on_streets=true
 		side_clock+=dt

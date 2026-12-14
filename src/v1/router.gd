@@ -72,11 +72,11 @@ func leg(start:int,goal:int,mode:int,via_way:=-1,avoid_coast:=false) -> PackedIn
 	if end.is_empty():return PackedInt32Array()
 	return solve(incoming,goal,streets.line(end[0])[0],mode,avoid_coast)
 
-func join_edges(from_edge:int,to_edge:int,mode:int) -> PackedInt32Array:
+func join_edges(from_edge:int,to_edge:int,mode:int,loop_back:=false,approach:=PackedInt32Array()) -> PackedInt32Array:
 	if from_edge<0 or to_edge<0:return PackedInt32Array()
-	return solve(PackedInt32Array([from_edge]),streets.node(to_edge,true),streets.line(to_edge)[-1],mode,false,to_edge)
+	return solve(PackedInt32Array([from_edge]),streets.node(to_edge,true),streets.line(to_edge)[-1],mode,false,to_edge,loop_back,approach)
 
-func solve(starts:PackedInt32Array,end_node:int,target:Vector3,mode:int,avoid_coast:bool,final_edge:=-1) -> PackedInt32Array:
+func solve(starts:PackedInt32Array,end_node:int,target:Vector3,mode:int,avoid_coast:bool,final_edge:=-1,loop_back:=false,approach:=PackedInt32Array()) -> PackedInt32Array:
 	var began:=Time.get_ticks_usec()
 	queue.clear()
 	route.clear()
@@ -88,7 +88,10 @@ func solve(starts:PackedInt32Array,end_node:int,target:Vector3,mode:int,avoid_co
 	var parent:={}
 	for i in starts:
 		if not streets.permits(i)&mode:continue
-		var state:=PackedInt32Array([i])
+		var state:=prefix(approach,i)
+		# A pin behind the vehicle on its current directed edge requires a
+		# real loop. Distinguish the starting state from a later return.
+		if loop_back:state.insert(0,-1)
 		best[state]=streets.length_of(i)
 		parent[state]=PackedInt32Array()
 		insert([best[state],best[state],state])
@@ -98,7 +101,7 @@ func solve(starts:PackedInt32Array,end_node:int,target:Vector3,mode:int,avoid_co
 		if float(row[1])>best[path]+.00001:continue
 		visits+=1
 		var last:int=path[-1]
-		if streets.node(last,true)==end_node and (final_edge<0 or last==final_edge):
+		if streets.node(last,true)==end_node and (final_edge<0 or last==final_edge) and (not loop_back or path[0]!=-1):
 			var selected:=path
 			while not selected.is_empty():
 				var edge:int=selected[-1]
