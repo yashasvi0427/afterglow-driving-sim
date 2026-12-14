@@ -72,7 +72,7 @@ func leg(start:int,goal:int,mode:int,via_way:=-1,avoid_coast:=false) -> PackedIn
 	if end.is_empty():return PackedInt32Array()
 	return solve(incoming,goal,streets.line(end[0])[0],mode,avoid_coast)
 
-func connect(from_edge:int,to_edge:int,mode:int) -> PackedInt32Array:
+func join_edges(from_edge:int,to_edge:int,mode:int) -> PackedInt32Array:
 	if from_edge<0 or to_edge<0:return PackedInt32Array()
 	return solve(PackedInt32Array([from_edge]),streets.node(to_edge,true),streets.line(to_edge)[-1],mode,false,to_edge)
 
